@@ -1,0 +1,200 @@
+"""PHD Gatlin one-PC setup core (Windows edition). Used by the setup wizard page and by the one elevated step.
+
+Steps, each safe to re-run:
+  hardware()        what this PC has, and which model backend it will use (said plainly, never guessed)
+  download(...)     resumable download, SHA-256 checked before the file is kept
+  make_ca(...)      a local root limited to home.arpa names (critical nameConstraints, same rule as Pin 0)
+                    and a leaf certificate for phd.home.arpa
+  hosts_add/remove  one marked block in the hosts file, with a one-time backup
+  admin_apply(...)  the ONE elevated step: trust the root (certutil), add the hosts line, Firefox enterprise roots
+Nothing here sends data anywhere except the pinned downloads in components.json.
+"""
+import datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NAME = "phd.home.arpa"
+BEGIN, END = "# PHD Gatlin BEGIN (managed; remove with the uninstaller)", "# PHD Gatlin END"
+MIN_VRAM_MIB = 12 * 1024       # gpt-oss-20b fit a 12 GB card with about 2 GB spare (Pin 0 boxes, Dec 22)
+MIN_RAM_MIB = 16 * 1024
+MODEL_DISK_MIB = 14 * 1024
+
+class SetupError(Exception):
+    pass
+
+# ---------------------------------------------------------------- hardware
+def _nvidia(run=subprocess.run):
+    try:
+        out = run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    gpus = []
+    for line in out.strip().splitlines():
+        m = re.match(r"\s*(.+?),\s*(\d+)\s*$", line)
+        if m: gpus.append({"name": m.group(1), "vram_mib": int(m.group(2))})
+    return gpus
+
+def _ram_mib():
+    if os.name == "nt":
+        import ctypes
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        s = MS(); s.dwLength = ctypes.sizeof(MS); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)); return s.ullTotalPhys // 1048576
+    try:
+        return int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) // 1024
+    except (OSError, AttributeError):
+        return 0
+
+def hardware(install_dir=None, run=subprocess.run, ram_mib=None, free_mib=None):
+    gpus = _nvidia(run)
+    ram = _ram_mib() if ram_mib is None else ram_mib
+    free = (shutil.disk_usage(install_dir or HERE).free // 1048576) if free_mib is None else free_mib
+    best = max(gpus, key=lambda g: g["vram_mib"]) if gpus else None
+    if best and best["vram_mib"] >= MIN_VRAM_MIB:
+        backend, verdict = "cuda", f"Fast: your {best['name']} ({best['vram_mib'] // 1024} GB) runs the expert model on the graphics card."
+    elif best:
+        backend, verdict = "cpu", (f"Your {best['name']} has {best['vram_mib'] // 1024} GB; the model needs about 12 GB on the card, so it will run on the processor instead. "
+                                   "That works, but answers will be much slower (we have not measured how much slower yet).")
+    else:
+        backend, verdict = "cpu", "No NVIDIA graphics card found, so the model runs on the processor. That works, but answers will be much slower (not yet measured)."
+    problems = []
+    if ram and ram < MIN_RAM_MIB: problems.append(f"This PC has {ram // 1024} GB of memory; 16 GB or more is needed.")
+    if free < MODEL_DISK_MIB: problems.append(f"About 14 GB of free disk space is needed; {free // 1024} GB is free.")
+    return {"os": platform.platform(), "gpus": gpus, "ram_mib": ram, "free_mib": free, "backend": backend, "verdict": verdict, "problems": problems, "ok": not problems}
+
+# ---------------------------------------------------------------- downloads
+def download(url, dest, sha256, size=None, progress=None, chunk=1 << 20, opener=None):
+    """Resumable: keeps dest + '.part' and continues with an HTTP Range request. The file is only renamed into place
+    after its SHA-256 matches. A mismatch deletes the partial file and raises."""
+    if os.path.exists(dest) and _sha_file(dest) == sha256: return dest
+    if not url.startswith("https://"): raise SetupError("refusing a non-HTTPS download")
+    part = dest + ".part"; have = os.path.getsize(part) if os.path.exists(part) else 0
+    if size and have > size: os.remove(part); have = 0
+    req = urllib.request.Request(url, headers={"User-Agent": "PHD-Gatlin-setup", **({"Range": f"bytes={have}-"} if have else {})})
+    op = opener or urllib.request.build_opener()
+    with op.open(req, timeout=60) as r:
+        if have and r.status != 206: have = 0          # server ignored Range: start over
+        with open(part, "ab" if have else "wb") as f:
+            done = have
+            while True:
+                b = r.read(chunk)
+                if not b: break
+                f.write(b); done += len(b)
+                if progress: progress(done, size)
+    if _sha_file(part) != sha256:
+        os.remove(part); raise SetupError(f"{os.path.basename(dest)}: the download does not match its pinned SHA-256, so it was deleted. Try again.")
+    os.replace(part, dest); return dest
+
+def _sha_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
+
+# ---------------------------------------------------------------- local certificates (home.arpa only)
+def make_ca(folder, now=None):
+    """Creates root.crt/root.key (once) and a fresh phd.home.arpa leaf. The root can only vouch for *.home.arpa names
+    and never for any IP address (critical nameConstraints), the same rule Pin 0's Connect enforces byte for byte."""
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    import ipaddress
+    os.makedirs(folder, exist_ok=True)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    rk, rc = os.path.join(folder, "root.key"), os.path.join(folder, "root.crt")
+    if not os.path.exists(rc):
+        key = ec.generate_private_key(ec.SECP256R1())
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "PHD Gatlin Local Root (home.arpa only)")])
+        nc = x509.NameConstraints(permitted_subtrees=[x509.DNSName("home.arpa")],
+                                  excluded_subtrees=[x509.IPAddress(ipaddress.ip_network("0.0.0.0/0")), x509.IPAddress(ipaddress.ip_network("::/0"))])
+        cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(x509.random_serial_number())
+                .not_valid_before(now - datetime.timedelta(minutes=5)).not_valid_after(now + datetime.timedelta(days=3650))
+                .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+                .add_extension(x509.KeyUsage(digital_signature=False, content_commitment=False, key_encipherment=False, data_encipherment=False, key_agreement=False,
+                                             key_cert_sign=True, crl_sign=True, encipher_only=False, decipher_only=False), critical=True)
+                .add_extension(nc, critical=True)
+                .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
+                .sign(key, hashes.SHA256()))
+        _write_secret(rk, key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+        open(rc, "wb").write(cert.public_bytes(serialization.Encoding.PEM))
+    rkey = serialization.load_pem_private_key(open(rk, "rb").read(), None); rcert = x509.load_pem_x509_certificate(open(rc, "rb").read())
+    lkey = ec.generate_private_key(ec.SECP256R1())
+    leaf = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, NAME)])).issuer_name(rcert.subject)
+            .public_key(lkey.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - datetime.timedelta(minutes=5)).not_valid_after(now + datetime.timedelta(days=397))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(NAME)]), critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(rkey.public_key()), critical=False)
+            .sign(rkey, hashes.SHA256()))
+    _write_secret(os.path.join(folder, "leaf.key"), lkey.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    open(os.path.join(folder, "leaf.crt"), "wb").write(leaf.public_bytes(serialization.Encoding.PEM))
+    fp = rcert.fingerprint(hashes.SHA256()).hex().upper()
+    return {"root": rc, "leaf": os.path.join(folder, "leaf.crt"), "key": os.path.join(folder, "leaf.key"), "root_sha256": fp, "leaf_expires": leaf.not_valid_after_utc.date().isoformat()}
+
+def leaf_needs_renewal(folder, days=30, now=None):
+    from cryptography import x509
+    try: c = x509.load_pem_x509_certificate(open(os.path.join(folder, "leaf.crt"), "rb").read())
+    except OSError: return True
+    return c.not_valid_after_utc - (now or datetime.datetime.now(datetime.timezone.utc)) < datetime.timedelta(days=days)
+
+def _write_secret(path, data):
+    with open(path, "wb") as f: f.write(data)
+    try: os.chmod(path, 0o600)
+    except OSError: pass
+
+# ---------------------------------------------------------------- hosts file
+def hosts_path():
+    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
+
+def _strip_block(text):
+    return re.sub(r"\r?\n?" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\r?\n?", "\n", text, flags=re.S)
+
+def hosts_add(path=None, name=NAME, ip="127.0.0.1"):
+    path = path or hosts_path(); text = open(path, encoding="utf-8", errors="replace", newline="").read() if os.path.exists(path) else ""
+    bak = path + ".phd-backup"
+    if not os.path.exists(bak): shutil.copy2(path, bak) if os.path.exists(path) else open(bak, "w").close()
+    nl = "\r\n" if "\r\n" in text or os.name == "nt" else "\n"
+    body = _strip_block(text).rstrip("\r\n")
+    new = (body + nl if body else "") + BEGIN + nl + f"{ip} {name}" + nl + END + nl
+    with open(path, "w", encoding="utf-8", newline="") as f: f.write(new)
+    return path
+
+def hosts_remove(path=None):
+    path = path or hosts_path()
+    if not os.path.exists(path): return path
+    text = open(path, encoding="utf-8", errors="replace", newline="").read()
+    with open(path, "w", encoding="utf-8", newline="") as f: f.write(_strip_block(text).rstrip("\r\n") + ("\r\n" if "\r\n" in text else "\n"))
+    return path
+
+# ---------------------------------------------------------------- the one elevated step (Windows)
+FIREFOX_POLICY = {"policies": {"Certificates": {"ImportEnterpriseRoots": True}}}
+
+def firefox_policy(ff_dir):
+    """Merge ImportEnterpriseRoots into Firefox's policies.json so Firefox trusts the Windows store (it keeps its own)."""
+    d = os.path.join(ff_dir, "distribution"); os.makedirs(d, exist_ok=True); f = os.path.join(d, "policies.json")
+    try: cur = json.load(open(f))
+    except (OSError, ValueError): cur = {}
+    cur.setdefault("policies", {}).setdefault("Certificates", {})["ImportEnterpriseRoots"] = True
+    json.dump(cur, open(f, "w"), indent=2); return f
+
+def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None):
+    if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
+    r = run(["certutil", "-addstore", "-f", "Root", os.path.join(cert_dir, "root.crt")], capture_output=True, text=True)
+    if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
+    hosts_add(hosts)
+    for ff in ff_dirs if ff_dirs is not None else [os.path.join(os.environ.get(v, ""), "Mozilla Firefox") for v in ("ProgramFiles", "ProgramFiles(x86)")]:
+        if ff and os.path.isdir(ff): firefox_policy(ff)
+    return True
+
+def admin_remove(root_sha256, run=subprocess.run, hosts=None):
+    run(["certutil", "-delstore", "Root", root_sha256], capture_output=True, text=True)
+    hosts_remove(hosts)
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "hardware": print(json.dumps(hardware(), indent=1))
+    elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply": admin_apply(sys.argv[2]); print("ok")
+    elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
+    else: sys.exit("usage: phd_setup.py hardware | admin-apply <cert dir> | admin-remove <root sha256>")

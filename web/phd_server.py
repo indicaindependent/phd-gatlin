@@ -209,6 +209,12 @@ def serve(bind=None, port=None, refresh=True):
     State.reload()
     if refresh: threading.Thread(target=refresh_on_open, daemon=True).start()
     srv = ThreadingHTTPServer((bind or os.environ.get("PHD_BIND", "127.0.0.1"), int(port if port is not None else os.environ.get("PHD_PORT", "8470"))), H)
+    cert, key = os.environ.get("PHD_TLS_CERT"), os.environ.get("PHD_TLS_KEY")
+    if cert and key:   # HTTPS on the local domain (phd.home.arpa), with the home.arpa-only local root
+        import ssl
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version = ssl.TLSVersion.TLSv1_2; ctx.load_cert_chain(cert, key)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        os.environ.setdefault("PHD_SECURE_COOKIE", "1")
     return srv
 
 if __name__ == "__main__":

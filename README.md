@@ -22,7 +22,9 @@
 | Web app: chat, the belt strip with freshness labels, the drum, sign-in once per 30 days (`web/phd_server.py`) | working against stub models | `python3 tests/run_server_offline.py` |
 | Document studio: notes, make a document, edit, download .md/.html, print or save as PDF | working | same |
 | Automatic belt refresh on start (signed index, Ed25519 checked in pure Python, SHA-256, safe unzip, test-load, archive the old belt) | working; switched on when the publisher key ships | `python3 tests/run_update_offline.py` |
-| Windows installer, PHD tab for Pin 0 | next | |
+| Windows one-PC setup core (`windows/phd_setup.py`): hardware check with a plain verdict, resumable SHA-256-checked downloads, a local root limited to home.arpa (same rule as Pin 0), the hosts line with backup, the one elevated step, HTTPS on `phd.home.arpa` | working, tested on Linux CI; not yet run on Windows | `python3 tests/run_windows_setup_offline.py` |
+| Pinned downloads (`windows/components.json`): llama.cpp b13707 for Windows (CPU, CUDA 12.4, Vulkan), gpt-oss-20b MXFP4 (Apache-2.0), EmbeddingGemma 300M (Gemma Terms of Use, downloaded on your PC, not redistributed) | pinned with SHA-256 | |
+| Setup wizard page, launcher, compiled installer; PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
 PHD Gatlin is built from [Pin 0](https://github.com/indicaindependent/pin0)'s design, without the app builder. Existing Pin 0 chamber packs load unchanged.
