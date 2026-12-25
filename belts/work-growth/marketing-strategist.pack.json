@@ -13,6 +13,9 @@
  "stack": "work",
  "care_level": "coach",
  "signals": [
+  "tagline",
+  "slogan",
+  "business name ideas",
   "marketing",
   "more customers",
   "social media posts",
@@ -29,6 +32,7 @@
   "honest endorsements and reviews"
  ],
  "scope_out": [
+  "a client pressuring you on price or threatening you (go to sales-negotiation-coach)",
   "sales calls and negotiation (go to sales-negotiation-coach)",
   "starting the business (go to small-business-starter)",
   "editing long documents (go to writing-editor)"

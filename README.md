@@ -32,7 +32,7 @@
 | Belt 1 Home Front (`belts/home-front/`, 14 experts, v2026.12.25.3) | **draft**; high-risk experts graded once, changed since, re-check pending | `python3 tests/run_belts_offline.py` |
 | Belt 2 Paperwork and Rights (`belts/paperwork-rights/`, 14 experts, v2026.12.25.3) | **draft**; high-risk experts graded once, changed since, re-check pending | `python3 tests/run_belts_offline.py` |
 | Belt 3 Work and Growth (`belts/work-growth/`, 14 experts, all low risk) | **draft** | `python3 tests/run_belts_offline.py` |
-| Belt 4 Mind, Body and Everyday Life (`belts/mind-body-everyday-life/`, 14 experts, 5 high risk) | **draft, not yet graded**. Routing across all 4 belts on 336 questions: 259 right, 6 wrong, 71 need the chat tie-break (right expert offered in 61) | `python3 tests/run_belts_offline.py` |
+| Belt 4 Mind, Body and Everyday Life (`belts/mind-body-everyday-life/`, 14 experts, 5 high risk) | **draft, not yet graded**. Routing across all four belts (v2.5 lineup, pack d05aaedd), 336 questions, real embedding model: 262 right, 5 wrong, 69 need the chat tie-break (right expert offered in 59). Target before release: 90% right with no high-risk misroutes. | `python3 tests/run_belts_offline.py` |
 | PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
