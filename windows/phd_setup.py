@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "phd.home.arpa"
 BEGIN, END = "# PHD Gatlin BEGIN (managed; remove with the uninstaller)", "# PHD Gatlin END"
 MIN_VRAM_MIB = 12 * 1024       # gpt-oss-20b fit a 12 GB card with about 2 GB spare (Pin 0 boxes, Dec 22)
-MIN_RAM_MIB = 16 * 1024
+MIN_RAM_MIB = 15 * 1024       # a "16 GB" PC reports about 15.6-15.9 GB after hardware reservations (measured 15,982 MiB on a 16 GB CI runner)
 MODEL_DISK_MIB = 14 * 1024
 
 class SetupError(Exception):
