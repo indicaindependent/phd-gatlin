@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Offline tests for the Windows one-PC setup core (runs on Linux CI): hardware verdicts, resumable SHA-256-checked
+downloads, the home.arpa-only local root (same nameConstraints bytes as Pin 0), the hosts block, the elevated step
+(with a recorded certutil), and the web server over HTTPS on phd.home.arpa."""
+import datetime, hashlib, http.server, importlib.util, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, HERE)
+import phd_fixtures as F
+ok = bad = 0
+def t(name, cond, info=""):
+    global ok, bad
+    if cond: ok += 1; print("PASS", name)
+    else: bad += 1; print("FAIL", name, "|", str(info)[:300])
+sp = importlib.util.spec_from_file_location("phd_setup", os.path.join(ROOT, "windows", "phd_setup.py")); S = importlib.util.module_from_spec(sp); sp.loader.exec_module(S)
+tmp = tempfile.mkdtemp(prefix="phd-win-")
+
+# ---- hardware
+class R:
+    def __init__(self, out): self.stdout = out; self.returncode = 0
+fake = lambda out: (lambda *a, **k: R(out))
+def nosmi(*a, **k): raise FileNotFoundError
+h = S.hardware(run=fake("NVIDIA GeForce RTX 3060, 12288\n"), ram_mib=32768, free_mib=200000)
+t("12 GB NVIDIA card: runs on the graphics card", h["backend"] == "cuda" and h["ok"] and "RTX 3060" in h["verdict"], h)
+h = S.hardware(run=fake("NVIDIA GeForce RTX 3070, 8192\n"), ram_mib=32768, free_mib=200000)
+t("8 GB card: processor fallback, said plainly, speed marked unmeasured", h["backend"] == "cpu" and "much slower" in h["verdict"] and "not measured" in h["verdict"], h)
+h = S.hardware(run=nosmi, ram_mib=8192, free_mib=5000)
+t("no NVIDIA, low memory and disk: both problems named", h["backend"] == "cpu" and not h["ok"] and len(h["problems"]) == 2, h)
+
+# ---- downloads over local HTTPS with Range support
+crt, ck = os.path.join(tmp, "c.pem"), os.path.join(tmp, "ck.pem")
+subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", ck, "-out", crt, "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+BLOB = os.urandom(3 * 1024 * 1024 + 123); SHA = hashlib.sha256(BLOB).hexdigest(); SEEN = []
+class Srv(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        rg = self.headers.get("Range"); SEEN.append(rg)
+        if rg:
+            start = int(rg.split("=")[1].split("-")[0]); body = BLOB[start:]; self.send_response(206)
+        else: body = BLOB; self.send_response(200)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Srv); sc = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); sc.load_cert_chain(crt, ck); srv.socket = sc.wrap_socket(srv.socket, server_side=True)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=crt)))
+URL = f"https://127.0.0.1:{srv.server_address[1]}/model.gguf"; dest = os.path.join(tmp, "model.gguf")
+S.download(URL, dest, SHA, len(BLOB), opener=op)
+t("a download is kept only when its SHA-256 matches", os.path.exists(dest) and S._sha_file(dest) == SHA)
+os.remove(dest); open(dest + ".part", "wb").write(BLOB[:1000000]); SEEN.clear()
+S.download(URL, dest, SHA, len(BLOB), opener=op)
+t("an interrupted download resumes with a Range request", SEEN == ["bytes=1000000-"] and S._sha_file(dest) == SHA, SEEN)
+os.remove(dest)
+try: S.download(URL, dest, "0" * 64, len(BLOB), opener=op); t("a wrong SHA-256 is refused and the partial file deleted", False)
+except S.SetupError: t("a wrong SHA-256 is refused and the partial file deleted", not os.path.exists(dest) and not os.path.exists(dest + ".part"))
+try: S.download("http://example.org/x", dest, SHA); t("a non-HTTPS download is refused", False)
+except S.SetupError: t("a non-HTTPS download is refused", True)
+srv.shutdown()
+
+# ---- local root and leaf
+cdir = os.path.join(tmp, "certs"); c = S.make_ca(cdir)
+der = subprocess.run(["openssl", "x509", "-in", c["root"], "-outform", "DER"], capture_output=True, check=True).stdout
+i = der.index(bytes.fromhex("0603551d1e")) + 5; crit = der[i:i + 3] == b"\x01\x01\xff"; i += 3; L = der[i + 1]; nc = der[i + 2:i + 2 + L].hex().upper()
+PIN0_NC = "3041A00D300B8209686F6D652E61727061A130300A87080000000000000000302287200000000000000000000000000000000000000000000000000000000000000000"
+t("the local root's name constraint is critical and byte-identical to Pin 0's (home.arpa only, no IPs)", crit and nc == PIN0_NC, nc)
+v = subprocess.run(["openssl", "verify", "-CAfile", c["root"], "-verify_hostname", "phd.home.arpa", c["leaf"]], capture_output=True, text=True)
+t("the phd.home.arpa leaf verifies against the root", v.returncode == 0, v.stdout + v.stderr)
+fp1 = c["root_sha256"]; c2 = S.make_ca(cdir)
+t("re-running setup keeps the same root (no new trust prompt)", c2["root_sha256"] == fp1)
+t("the leaf is renewed only near expiry", not S.leaf_needs_renewal(cdir) and S.leaf_needs_renewal(cdir, now=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=380)))
+
+# ---- hosts
+hp = os.path.join(tmp, "hosts"); open(hp, "w", newline="").write("# Copyright (c) Microsoft\r\n127.0.0.1 localhost\r\n")
+S.hosts_add(hp); S.hosts_add(hp); txt = open(hp, newline="").read()
+t("hosts: one managed block, even after two runs, other lines kept, CRLF kept", txt.count(S.BEGIN) == 1 and "127.0.0.1 phd.home.arpa\r\n" in txt and "127.0.0.1 localhost" in txt, txt)
+t("hosts: a one-time backup is taken", open(hp + ".phd-backup").read().count("phd.home.arpa") == 0)
+S.hosts_remove(hp); t("hosts: uninstall removes only our block", "phd.home.arpa" not in open(hp).read() and "localhost" in open(hp).read())
+
+# ---- the elevated step, with a recorded certutil
+calls = []
+def rec(args, **k): calls.append(args); return R("CertUtil: -addstore command completed successfully.")
+ff = os.path.join(tmp, "Mozilla Firefox"); os.makedirs(os.path.join(ff, "distribution"))
+json.dump({"policies": {"DisableTelemetry": True}}, open(os.path.join(ff, "distribution", "policies.json"), "w"))
+S.admin_apply(cdir, run=rec, hosts=hp, ff_dirs=[ff])
+pol = json.load(open(os.path.join(ff, "distribution", "policies.json")))
+t("elevated step: certutil adds the root to the machine Root store", calls and calls[0][:4] == ["certutil", "-addstore", "-f", "Root"], calls)
+t("elevated step: Firefox trusts Windows roots, its other policies kept", pol["policies"]["Certificates"]["ImportEnterpriseRoots"] is True and pol["policies"]["DisableTelemetry"] is True, pol)
+t("elevated step: hosts line added", "phd.home.arpa" in open(hp).read())
+
+# ---- the web server over HTTPS on phd.home.arpa
+stubs = F.start_stubs(); home = os.path.join(tmp, "home"); os.environ["PHD_HOME"] = home; F.make_belt(os.path.join(home, "belts", "b"))
+os.environ["PHD_TLS_CERT"], os.environ["PHD_TLS_KEY"] = c["leaf"], c["key"]
+sp2 = importlib.util.spec_from_file_location("phd_server", os.path.join(ROOT, "web", "phd_server.py")); W = importlib.util.module_from_spec(sp2); sp2.loader.exec_module(W)
+ws = W.serve("127.0.0.1", 0, refresh=False); threading.Thread(target=ws.serve_forever, daemon=True).start(); port = ws.server_address[1]
+cu = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", c["root"], "--resolve", f"phd.home.arpa:{port}:127.0.0.1", f"https://phd.home.arpa:{port}/"], capture_output=True, text=True)
+t("PHD Gatlin answers over HTTPS on phd.home.arpa with the local root", cu.stdout == "200", cu.stdout + cu.stderr)
+cu2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", c["root"], f"https://127.0.0.1:{port}/"], capture_output=True, text=True)
+t("the certificate is not valid for a bare IP address", cu2.stdout == "000", cu2.stdout)
+ws.shutdown(); [x.shutdown() for x in stubs]; shutil.rmtree(tmp, ignore_errors=True)
+print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

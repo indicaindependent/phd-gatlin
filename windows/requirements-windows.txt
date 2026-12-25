@@ -1,0 +1,2 @@
+# Bundled into the Windows edition's embedded Python (wheels pinned at build time).
+cryptography==50.0.1
