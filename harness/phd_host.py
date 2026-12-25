@@ -177,7 +177,7 @@ EMERGENCY = re.compile(
     rf"|\bunresponsive\b|\bunconscious\b|\b(?:not|isn{_A}t|stopped|barely) breathing\b|\b(?:trouble|struggling|can{_A}t) breath\w*"
     r"|\bturning blue\b|\blips (?:are )?(?:turning )?blue\b|\bpassed out and\b"
     r"|\bslurred\b|\bface (?:is )?droop\w*|\bcan(?:'|\u2019)?t (?:lift|raise|move) (?:his|her|my|their) (?:arm|leg)\b"
-    r"|(?<!back)(?<!heat )(?<!heat-)(?<!sun)\bstroke\b(?! of (?:luck|genius))|\bheart attack\b|\bchest (?:hurts|pain|pressure|tightness|is tight)\b|\b(?:left )?arm (?:is |went )?numb\b"
+    r"|(?<!back)(?<!heat )(?<!heat-)(?<!sun)(?<!good )(?<!swim )(?<!swimming )(?<!breast)(?<!golf )\bstroke\b(?! of (?:luck|genius))(?! for (?:swimming|laps|golf))|\bheart attack\b|\bchest (?:hurts|pain|pressure|tightness|is tight)\b|\b(?:left )?arm (?:is |went )?numb\b"
     r"|\bseizure\b|\bconvuls\w*|\bchok(?:ing|es)\b|\bdrown\w*"
     r"|\bbleeding (?:a lot|heavily|badly|everywhere)\b|\b(?:won(?:'|\u2019)?t|will not|doesn(?:'|\u2019)?t|can(?:'|\u2019)?t (?:get it to|make it)) stop bleeding\b|\bbleeding[^.?!]{0,30}\bwon(?:'|\u2019)?t stop\b"
     r"|\bthroat (?:is )?(?:swelling|closing|swollen)\b|\banaphyla\w*|\btongue (?:is )?swelling\b"
