@@ -159,7 +159,7 @@ def check_root(path, now=None):
     from cryptography.hazmat.primitives.asymmetric import ec
     import ipaddress
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    try: c = x509.load_pem_x509_certificate(open(path, "rb").read())
+    try: c = x509.load_pem_x509_certificate(path if isinstance(path, bytes) else open(path, "rb").read())
     except (OSError, ValueError) as e: raise SetupError(f"local certificate unreadable: {e}")
     cn = [a.value for a in c.subject.get_attributes_for_oid(x509.oid.NameOID.COMMON_NAME)]
     if c.subject != c.issuer or cn != [ROOT_CN]: raise SetupError("local certificate has an unexpected name")
@@ -226,10 +226,19 @@ def firefox_policy(ff_dir):
     cur.setdefault("policies", {}).setdefault("Certificates", {})["ImportEnterpriseRoots"] = True
     json.dump(cur, open(f, "w"), indent=2); return f
 
-def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None):
+def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_dir=None):
     if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
-    check_root(os.path.join(cert_dir, "root.crt"))    # M1: never trust a swapped or broadened file
-    r = run(["certutil", "-addstore", "-f", "Root", os.path.join(cert_dir, "root.crt")], capture_output=True, text=True)
+    # M1 and its follow-up: read the bytes ONCE, check those bytes, copy them into an admin-only folder, and hand certutil
+    # that copy, so nothing running as the user can swap root.crt between the check and the trust.
+    raw = open(os.path.join(cert_dir, "root.crt"), "rb").read()
+    check_root(raw)
+    tdir = trust_dir or os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin")
+    os.makedirs(tdir, exist_ok=True)
+    a = run(["icacls", tdir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"], capture_output=True, text=True)
+    if a.returncode != 0: raise SetupError("could not lock the certificate folder to administrators")
+    trusted = os.path.join(tdir, "root-trusted.crt")
+    with open(trusted, "wb") as f: f.write(raw)
+    r = run(["certutil", "-addstore", "-f", "Root", trusted], capture_output=True, text=True)
     if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
     hosts_add(hosts)
     for ff in ff_dirs if ff_dirs is not None else [os.path.join(os.environ.get(v, ""), "Mozilla Firefox") for v in ("ProgramFiles", "ProgramFiles(x86)")]:
@@ -247,6 +256,8 @@ def admin_remove(thumbprint, run=subprocess.run, hosts=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint or ""): raise SetupError("expected a 40-character certificate thumbprint")
     run(["certutil", "-delstore", "Root", thumbprint], capture_output=True, text=True)
     hosts_remove(hosts)
+    try: os.remove(os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin", "root-trusted.crt"))
+    except OSError: pass
 
 def data_dir():
     return os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")

@@ -77,7 +77,7 @@ evcalls = []
 for label, args in (("an unrestricted root", (None,)), ("a home.arpa-wide root", (["home.arpa"],)), ("a root with the right name but no pathlen limit", (["phd.home.arpa"], S.ROOT_CN, None))):
     ed_ = os.path.join(tmp, "evil-" + str(len(evcalls))); _evil(ed_, *args); evcalls.append(label)
     rec_calls = []
-    try: S.admin_apply(ed_, run=lambda a, **k: rec_calls.append(a) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})(), hosts=os.path.join(tmp, "h-evil"), ff_dirs=[]); ok_ = False
+    try: S.admin_apply(ed_, run=lambda a, **k: rec_calls.append(a) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})(), hosts=os.path.join(tmp, "h-evil"), ff_dirs=[], trust_dir=os.path.join(tmp, "trust-evil")); ok_ = False
     except S.SetupError: ok_ = True
     t(f"the elevated step refuses a swapped certificate ({label}) before certutil runs", ok_ and rec_calls == [], rec_calls)
 old = os.path.join(tmp, "old-certs"); _evil(old, ["home.arpa"]); S.make_ca(old)
@@ -100,7 +100,11 @@ calls = []
 def rec(args, **k): calls.append(args); return R("CertUtil: -addstore command completed successfully.")
 ff = os.path.join(tmp, "Mozilla Firefox"); os.makedirs(os.path.join(ff, "distribution"))
 json.dump({"policies": {"DisableTelemetry": True}}, open(os.path.join(ff, "distribution", "policies.json"), "w"))
-S.admin_apply(cdir, run=rec, hosts=hp, ff_dirs=[ff])
+tdir = os.path.join(tmp, "programdata-phd"); S.admin_apply(cdir, run=rec, hosts=hp, ff_dirs=[ff], trust_dir=tdir)
+ic = [c for c in calls if c[0] == "icacls"]; cu = [c for c in calls if c[0] == "certutil"]
+t("the trust copy goes to an admin-only folder first (icacls: no inheritance, Administrators and SYSTEM only)", len(ic) == 1 and ic[0][1] == tdir and "/inheritance:r" in ic[0] and calls.index(ic[0]) < calls.index(cu[0]), calls)
+t("certutil trusts the checked copy, byte-identical to root.crt, never the user-writable file", cu[0][-1] == os.path.join(tdir, "root-trusted.crt") and open(cu[0][-1], "rb").read() == open(os.path.join(cdir, "root.crt"), "rb").read(), cu)
+calls[:] = cu + [c for c in calls if c[0] not in ("icacls", "certutil")]
 pol = json.load(open(os.path.join(ff, "distribution", "policies.json")))
 t("elevated step: certutil adds the root to the machine Root store", calls and calls[0][:4] == ["certutil", "-addstore", "-f", "Root"], calls)
 t("elevated step: Firefox trusts Windows roots, its other policies kept", pol["policies"]["Certificates"]["ImportEnterpriseRoots"] is True and pol["policies"]["DisableTelemetry"] is True, pol)
