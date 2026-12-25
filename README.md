@@ -21,7 +21,8 @@
 | Cartridge and belt format | done, in [brief-builder](https://github.com/indicaindependent/brief-builder) | JSON Schema + 7 tests there |
 | Web app: chat, the belt strip with freshness labels, the drum, sign-in once per 30 days (`web/phd_server.py`) | working against stub models | `python3 tests/run_server_offline.py` |
 | Document studio: notes, make a document, edit, download .md/.html, print or save as PDF | working | same |
-| Windows installer, PHD tab for Pin 0, automatic belt refresh | next | |
+| Automatic belt refresh on start (signed index, Ed25519 checked in pure Python, SHA-256, safe unzip, test-load, archive the old belt) | working; switched on when the publisher key ships | `python3 tests/run_update_offline.py` |
+| Windows installer, PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
 PHD Gatlin is built from [Pin 0](https://github.com/indicaindependent/pin0)'s design, without the app builder. Existing Pin 0 chamber packs load unchanged.
