@@ -1,0 +1,21 @@
+:root{--bg:#0B1015;--card:#152029;--line:#2B3A48;--fg:#E9EFF5;--mut:#9AA9B7;--amb:#F5A524;--grn:#4ADE80;--blu:#60A5FA;--red:#F87171}
+@media (prefers-color-scheme: light){:root{--bg:#F7F9FB;--card:#FFFFFF;--line:#C9D3DC;--fg:#0B1015;--mut:#4A5866;--amb:#B45309;--grn:#15803D;--blu:#1D4ED8;--red:#B91C1C}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wiz{max-width:44rem;margin:2.5rem auto;padding:1.5rem 2rem;background:var(--card);border:2px solid var(--line);border-left:10px solid var(--amb);border-radius:12px}
+.kicker{font:700 .8rem ui-monospace,monospace;letter-spacing:.18em;color:var(--grn);margin:0}
+h1{font-size:1.7rem;margin:.4rem 0 .6rem}
+.steps{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0;margin:.8rem 0 1.2rem;font:600 .78rem ui-monospace,monospace}
+.steps li{border:2px solid var(--line);border-radius:6px;padding:.15rem .45rem;color:var(--mut)}
+.steps li.done{border-color:var(--grn);color:var(--fg)}.steps li.done::before{content:"\2713 ";color:var(--grn)}
+.steps li.now{border-color:var(--amb);color:var(--fg)}
+button{background:var(--grn);color:#0B1015;border:0;border-radius:6px;padding:.65rem 1.3rem;font:700 1rem system-ui,sans-serif;cursor:pointer;margin-top:.8rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+label{display:block;margin:.6rem 0;font-weight:600}label.check{font-weight:400}
+input[type=password]{display:block;width:100%;margin-top:.25rem;background:var(--bg);color:var(--fg);border:2px solid var(--line);border-radius:6px;padding:.55rem .65rem;font:1rem system-ui,sans-serif}
+.verdict{border:2px solid var(--line);border-radius:8px;padding:.7rem .9rem}
+.problems li{color:var(--red)}.err{color:var(--red)}.small{font-size:.9rem;color:var(--mut)}
+.dlrow{margin:.6rem 0}.dlrow span{display:block;font-size:.9rem}progress{width:100%;height:1rem;accent-color:var(--grn)}
+code{font-family:ui-monospace,monospace}
+[hidden]{display:none!important}

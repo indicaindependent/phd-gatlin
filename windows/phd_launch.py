@@ -36,7 +36,7 @@ def healthy(port):
         return False
 
 def model_cmds(cfg):
-    llama = os.path.join(LLAMA_DIR, "llama-server" + EXE)
+    llama = os.path.join(os.environ.get("PHD_LLAMA_DIR") or cfg.get("llama_dir") or LLAMA_DIR, "llama-server" + EXE)
     gpu = cfg.get("backend") == "cuda"
     chat = [llama, "-m", os.path.join(DATA, "models", "gpt-oss-20b-MXFP4.gguf"), "--host", "127.0.0.1", "--port", str(CHAT_PORT),
             "-c", "8192", "-ngl", "99" if gpu else "0", "-fa", "on", "--jinja"] + (["--n-cpu-moe", "4"] if gpu else [])

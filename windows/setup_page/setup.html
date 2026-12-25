@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up PHD Gatlin</title><link rel="stylesheet" href="setup.css"></head>
+<body>
+<main class="wiz">
+  <p class="kicker">PHD GATLIN . SETUP</p>
+  <ol class="steps" id="steps" aria-label="Setup steps"></ol>
+
+  <section data-step="1">
+    <h1>Experts at home, on this PC</h1>
+    <p>PHD Gatlin runs entirely on this computer. Setup takes about 20 minutes, most of it one large download (about 13 GB). You'll be asked for Windows admin permission once.</p>
+    <button data-next>Start</button>
+  </section>
+
+  <section data-step="2" hidden>
+    <h1>This PC</h1>
+    <p id="hw-verdict" class="verdict">Checking...</p>
+    <ul id="hw-problems" class="problems"></ul>
+    <button data-next id="hw-next" disabled>Next</button>
+  </section>
+
+  <section data-step="3" hidden>
+    <h1>Choose your belts</h1>
+    <p>Each belt holds 14 experts. You can change this later.</p>
+    <div id="belts"></div>
+    <p id="belts-none" class="small" hidden>No belts are bundled with this build yet. You can add them later; PHD Gatlin also downloads new belts when it opens online.</p>
+    <button id="belts-next">Next</button>
+  </section>
+
+  <section data-step="4" hidden>
+    <h1>Downloads</h1>
+    <p>The expert model and its engine. Each file is checked before it's used; if your connection drops, setup picks up where it left off.</p>
+    <div id="dl"></div>
+    <p id="dl-error" class="err" role="alert"></p>
+    <button id="dl-go">Download</button> <button data-next id="dl-next" disabled>Next</button>
+  </section>
+
+  <section data-step="5" hidden>
+    <h1>Address and padlock</h1>
+    <p>PHD Gatlin will live at <strong>https://phd.home.arpa</strong>. Setup makes a certificate that can only vouch for <code>home.arpa</code> names on this PC, then Windows asks once for admin permission to trust it and add the address.</p>
+    <p id="fp" class="small"></p>
+    <p id="el-msg" role="status"></p>
+    <button id="el-go">Set up the address</button> <button data-next id="el-next" disabled>Next</button>
+  </section>
+
+  <section data-step="6" hidden>
+    <h1>Your passphrase</h1>
+    <p>You'll type it once per browser; PHD Gatlin then remembers you for 30 days on this PC.</p>
+    <label>Passphrase (12+ characters) <input id="pw1" type="password" autocomplete="new-password"></label>
+    <label>Again <input id="pw2" type="password" autocomplete="new-password"></label>
+    <p id="pw-msg" class="err" role="alert"></p>
+    <button id="pw-go">Save</button>
+  </section>
+
+  <section data-step="7" hidden>
+    <h1>Start with Windows?</h1>
+    <label class="check"><input id="st-on" type="checkbox" checked> Start PHD Gatlin when I sign in</label>
+    <button id="st-go">Next</button>
+  </section>
+
+  <section data-step="8" hidden>
+    <h1>Ready</h1>
+    <p id="done-msg">PHD Gatlin is set up. Open it from the Start menu, or it opens by itself next time you sign in.</p>
+    <p class="small">Expert briefs, not licensed professionals. In danger? In the US call or text 988, or call 911.</p>
+    <button id="finish">Finish</button>
+  </section>
+</main>
+<script type="module" src="setup.js"></script>
+</body>
+</html>

@@ -6,6 +6,8 @@
 
 <img src="docs/assets/phd-gatlin-app.png" alt="PHD Gatlin: a belt of 14 experts across the top with freshness labels, the drum of experts by stack on the left, the chat in the middle, notes and documents on the right" width="1440">
 
+<img src="docs/assets/phd-setup-wizard.png" alt="The PHD Gatlin setup wizard on step 2, This PC: a plain verdict that the graphics card runs the expert model" width="1100">
+
 ## How it works
 - **Cartridge:** one expert brief (`pin0-pack/2`): what the expert knows, its sources, warning signs and who to refer you to. Build your own with the [Universal Brief Builder](https://indicaindependent.github.io/brief-builder/).
 - **Belt:** 14 cartridges linked together. Each file is checked against its fingerprint before it loads.
@@ -25,7 +27,8 @@
 | Windows one-PC setup core (`windows/phd_setup.py`): hardware check with a plain verdict, resumable SHA-256-checked downloads, a local root limited to home.arpa (same rule as Pin 0), the hosts line with backup, the one elevated step, HTTPS on `phd.home.arpa` | working, tested on Linux CI; not yet run on Windows | `python3 tests/run_windows_setup_offline.py` |
 | Pinned downloads (`windows/components.json`): llama.cpp b13707 for Windows (CPU, CUDA 12.4, Vulkan), gpt-oss-20b MXFP4 (Apache-2.0), EmbeddingGemma 300M (Gemma Terms of Use, downloaded on your PC, not redistributed) | pinned with SHA-256 | |
 | Launcher (`windows/phd_launch.py`): one launcher at a time, each model server started only if its port is free (a healthy one is reused, a foreign one stops the launch with a plain message), Pin 0's model flags, HTTPS page on `phd.home.arpa`, opens the browser | working, tested on Linux CI with stand-in model servers | `python3 tests/run_launch_offline.py` |
-| Setup wizard page, compiled installer; PHD tab for Pin 0 | next | |
+| Setup wizard (`windows/setup_server.py` + `setup_page/`): 8 steps on a local page (this PC, belts, downloads with progress, address and padlock with ONE admin prompt, passphrase, start with Windows, done); token-protected, 127.0.0.1 only | working, tested on Linux CI | `python3 tests/run_wizard_offline.py` |
+| Compiled installer (MSI) that installs the app and opens the wizard; PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
 PHD Gatlin is built from [Pin 0](https://github.com/indicaindependent/pin0)'s design, without the app builder. Existing Pin 0 chamber packs load unchanged.

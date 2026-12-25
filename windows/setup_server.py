@@ -1,0 +1,178 @@
+"""PHD Gatlin setup wizard: a local page (http://127.0.0.1:<port>/?t=<token>) that walks one PC through setup.
+
+Steps: 1 Welcome  2 This PC (hardware verdict)  3 Belts  4 Downloads (resumable, SHA-256 checked)
+       5 Address and padlock (local certificates, then ONE Windows admin prompt)  6 Passphrase  7 Start with Windows  8 Done
+Only this machine can reach it (127.0.0.1), and every API call needs the random token from the URL the installer opened.
+"""
+import hmac, importlib.util, json, os, secrets, shutil, subprocess, sys, threading, time, zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
+def _load(name, path):
+    sp = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+S = _load("phd_setup", os.path.join(HERE, "phd_setup.py"))
+W = _load("phd_server_for_pass", os.path.join(APP, "web", "phd_server.py"))
+
+class Wizard:
+    def __init__(self, data, components=None, belts_src=None, run=subprocess.run, opener=None, on_windows=None):
+        self.data = data; self.token = secrets.token_urlsafe(24); self.run = run; self.opener = opener
+        self.comp = components or json.load(open(os.path.join(HERE, "components.json")))
+        self.belts_src = belts_src or os.path.join(APP, "belts")
+        self.win = (os.name == "nt") if on_windows is None else on_windows
+        self.progress = {"state": "idle", "files": {}, "error": None}; self.lock = threading.Lock()
+        self.launch = self._launch_default
+        os.makedirs(data, exist_ok=True)
+
+    # settings.json is shared with the launcher
+    def settings(self):
+        try: return json.load(open(os.path.join(self.data, "settings.json")))
+        except (OSError, ValueError): return {}
+    def save(self, **kw):
+        s = self.settings(); s.update(kw); json.dump(s, open(os.path.join(self.data, "settings.json"), "w"), indent=1); return s
+
+    def hardware(self):
+        h = S.hardware(self.data, run=self.run); self.save(backend=h["backend"]); return h
+
+    def belts(self):
+        out = []
+        for n in sorted(os.listdir(self.belts_src)) if os.path.isdir(self.belts_src) else []:
+            try: b = json.load(open(os.path.join(self.belts_src, n, "belt.json"))); out.append({"belt_id": b["belt_id"], "title": b["title"], "version": b["version"], "folder": n})
+            except (OSError, ValueError, KeyError): pass
+        return out
+
+    def choose_belts(self, ids):
+        avail = {b["belt_id"]: b for b in self.belts()}
+        dest = os.path.join(self.data, "belts"); os.makedirs(dest, exist_ok=True); done = []
+        for i in ids:
+            if i not in avail: raise ValueError(f"unknown belt {i}")
+            t = os.path.join(dest, i)
+            if os.path.exists(t): shutil.rmtree(t)
+            shutil.copytree(os.path.join(self.belts_src, avail[i]["folder"]), t); done.append(i)
+        self.save(belts=done); return done
+
+    def plan(self):
+        s = self.settings(); lc = self.comp["llama_cpp"]["files"]
+        files = [("llama", lc["cuda"]), ("cudart", lc["cudart"])] if s.get("backend") == "cuda" else [("llama", lc["cpu"])]
+        return files + [("chat", self.comp["models"]["chat"]), ("embed", self.comp["models"]["embed"])]
+
+    def start_downloads(self):
+        with self.lock:
+            if self.progress["state"] == "running": return self.progress
+            self.progress = {"state": "running", "files": {k: {"name": f["name"], "done": 0, "size": f["size"]} for k, f in self.plan()}, "error": None}
+        threading.Thread(target=self._download_all, daemon=True).start(); return self.progress
+
+    def _download_all(self):
+        try:
+            mdir = os.path.join(self.data, "models"); ldir = os.path.join(self.data, "llama"); ddir = os.path.join(self.data, "downloads")
+            for d in (mdir, ldir, ddir): os.makedirs(d, exist_ok=True)
+            for key, f in self.plan():
+                dest = os.path.join(mdir if key in ("chat", "embed") else ddir, f["name"])
+                def prog(done, size, key=key): self.progress["files"][key]["done"] = done
+                S.download(f["url"], dest, f["sha256"], f["size"], progress=prog, opener=self.opener)
+                self.progress["files"][key]["done"] = f["size"]
+                if key in ("llama", "cudart"):
+                    with zipfile.ZipFile(dest) as z:
+                        for i in z.infolist():
+                            n = i.filename
+                            if i.is_dir() or n.startswith("/") or ".." in n.replace("\\", "/").split("/"): continue
+                            target = os.path.join(ldir, os.path.basename(n))     # llama.cpp zips are flat: exe + dlls
+                            with open(target, "wb") as out: out.write(z.read(i))
+            self.save(llama_dir=ldir); self.progress["state"] = "done"
+        except Exception as e:
+            self.progress.update(state="error", error=str(e))
+
+    def certs(self):
+        c = S.make_ca(os.path.join(self.data, "certs")); self.save(root_sha256=c["root_sha256"]); return {"root_sha256": c["root_sha256"]}
+
+    def elevate(self):
+        """The ONE admin prompt: trust the root, add the hosts line, Firefox policy. Runs this same Python elevated."""
+        cdir = os.path.join(self.data, "certs")
+        if not self.win: return {"ok": False, "error": "This step runs on Windows."}
+        ps = ("$p = Start-Process -FilePath '{py}' -ArgumentList @('\"{script}\"','admin-apply','\"{cdir}\"') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; exit $p.ExitCode"
+              .format(py=sys.executable.replace("'", "''"), script=os.path.join(HERE, "phd_setup.py").replace("'", "''"), cdir=cdir.replace("'", "''")))
+        r = self.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True)
+        if r.returncode != 0:
+            return {"ok": False, "error": "Windows did not finish the admin step (it may have been cancelled). You can try again."}
+        self.save(elevated=True); return {"ok": True}
+
+    def passphrase(self, p):
+        if len(p) < 12: raise ValueError("Use at least 12 characters.")
+        f = os.path.join(self.data, "pass.json"); json.dump(W.hash_pass(p), open(f, "w"))
+        try: os.chmod(f, 0o600)
+        except OSError: pass
+        self.save(passphrase_set=True); return {"ok": True}
+
+    def startup(self, on):
+        """Start PHD Gatlin when you sign in to Windows: a shortcut in your own Startup folder (no admin needed)."""
+        if not self.win: self.save(start_with_windows=bool(on)); return {"ok": True, "simulated": True}
+        lnk = os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")
+        if on:
+            ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{l}');$s.TargetPath='{py}';$s.Arguments='\"{la}\"';$s.WindowStyle=7;$s.Save()"
+                  .format(l=lnk.replace("'", "''"), py=sys.executable.replace("python.exe", "pythonw.exe").replace("'", "''"), la=os.path.join(HERE, "phd_launch.py").replace("'", "''")))
+            r = self.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
+            if r.returncode != 0: return {"ok": False, "error": "Could not add the startup shortcut."}
+        elif os.path.exists(lnk): os.remove(lnk)
+        self.save(start_with_windows=bool(on)); return {"ok": True}
+
+    def state(self):
+        s = self.settings()
+        return {"settings": {k: s.get(k) for k in ("backend", "belts", "llama_dir", "root_sha256", "elevated", "passphrase_set", "start_with_windows", "setup_complete")},
+                "belts_available": self.belts(), "progress": self.progress}
+
+    def finish(self):
+        s = self.settings(); missing = [k for k in ("backend", "llama_dir", "root_sha256", "passphrase_set") if not s.get(k)]
+        if self.win and not s.get("elevated"): missing.append("elevated")
+        if missing: raise ValueError("Not finished yet: " + ", ".join(missing))
+        self.save(setup_complete=True)
+        if self.launch: self.launch()
+        return {"ok": True}
+
+    def _launch_default(self):
+        exe = sys.executable.replace("python.exe", "pythonw.exe") if os.name == "nt" else sys.executable
+        subprocess.Popen([exe, os.path.join(HERE, "phd_launch.py")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         **({"creationflags": 0x08000000} if os.name == "nt" else {}))
+
+def handler(wz, static_dir):
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def send(self, code, body, ctype="application/json"):
+            b = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(code)
+            for k, v in (("Content-Type", ctype), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
+                         ("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"), ("Referrer-Policy", "no-referrer")):
+                self.send_header(k, v)
+            self.end_headers(); self.wfile.write(b)
+        def authed(self): return hmac.compare_digest(self.headers.get("X-PHD-Setup", ""), wz.token)
+        def do_GET(self):
+            p = self.path.split("?")[0]
+            files = {"/": ("setup.html", "text/html; charset=utf-8"), "/setup.js": ("setup.js", "text/javascript"), "/setup.css": ("setup.css", "text/css")}
+            if p in files: return self.send(200, open(os.path.join(static_dir, files[p][0]), "rb").read(), files[p][1])
+            if not self.authed(): return self.send(403, {"error": "setup token required"})
+            if p == "/api/state": return self.send(200, wz.state())
+            return self.send(404, {"error": "not found"})
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0); b = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
+            if not self.authed(): return self.send(403, {"error": "setup token required"})
+            p = self.path
+            try:
+                if p == "/api/hardware": return self.send(200, wz.hardware())
+                if p == "/api/belts": return self.send(200, {"installed": wz.choose_belts([str(x) for x in b.get("ids", [])])})
+                if p == "/api/download": return self.send(200, wz.start_downloads())
+                if p == "/api/certs": return self.send(200, wz.certs())
+                if p == "/api/elevate": return self.send(200, wz.elevate())
+                if p == "/api/passphrase": return self.send(200, wz.passphrase(str(b.get("p", ""))))
+                if p == "/api/startup": return self.send(200, wz.startup(bool(b.get("on"))))
+                if p == "/api/finish": return self.send(200, wz.finish())
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            return self.send(404, {"error": "not found"})
+    return H
+
+def serve(wz, port=0):
+    srv = ThreadingHTTPServer(("127.0.0.1", port), handler(wz, os.path.join(HERE, "setup_page")))
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}/?t={wz.token}"
+
+if __name__ == "__main__":
+    import webbrowser
+    data = os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
+    wz = Wizard(data); srv, url = serve(wz); print("PHD Gatlin setup:", url); webbrowser.open(url); srv.serve_forever()
