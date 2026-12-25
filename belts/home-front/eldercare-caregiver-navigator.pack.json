@@ -29,6 +29,7 @@
   "preparing for a care meeting"
  ],
  "scope_out": [
+  "your own aging and senior living plans (go to aging-well-senior-living)",
   "medical decisions (go to family-health-navigator)",
   "wills, powers of attorney and estate planning (Estate and End-of-Life Planning, Belt 2)",
   "Medicare and benefits paperwork (Benefits and Public Assistance Navigator, Belt 2)"
@@ -85,7 +86,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "Belt 1 Home Front v1.1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

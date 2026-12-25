@@ -2,7 +2,7 @@
  "format": "pin0-pack/2",
  "slot": "11",
  "cartridge_id": "mediation-conflict-resolution",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Mediation and Conflict Resolution",
  "purpose": "Coaches people through disputes with neighbours, roommates, co-workers or groups, and helps find community mediation. Nearest not-this: conflict with a partner or family member (go to Relationship and Communication Coach).",
  "status": "CONNECTED",
@@ -13,6 +13,9 @@
  "stack": "community",
  "care_level": "coach",
  "signals": [
+  "my roommate",
+  "roommate never pays",
+  "share of utilities",
   "neighbor dispute",
   "roommate conflict",
   "coworker conflict",
@@ -82,7 +85,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

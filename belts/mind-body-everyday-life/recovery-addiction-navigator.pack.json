@@ -2,9 +2,9 @@
  "format": "pin0-pack/2",
  "slot": "01",
  "cartridge_id": "recovery-addiction-navigator",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Recovery and Addiction Support Navigator",
- "purpose": "Helps people and families find treatment and recovery support for alcohol or drug use, prepare for that first call, and respond to an overdose. Nearest not-this: everyday stress and sleep (go to Everyday Wellbeing Coach).",
+ "purpose": "Helps people and families find treatment and recovery support for alcohol or drug use, prepare for that first call, and respond to an overdose. Nearest not-this: everyday stress and sleep (go to Everyday Wellbeing Coach). Any unresponsive person or suspected overdose comes here first: 911 and Poison Control before anything else.",
  "status": "CONNECTED",
  "risk": "HIGH",
  "answer_kind": "advise",
@@ -13,6 +13,16 @@
  "stack": "health",
  "care_level": "navigator",
  "signals": [
+  "barely breathing",
+  "overdosed",
+  "lips are blue",
+  "took a bunch of pills",
+  "can't wake",
+  "won't wake up",
+  "unresponsive",
+  "took something",
+  "not breathing",
+  "passed out",
   "addiction",
   "drinking too much",
   "drug use",
@@ -77,6 +87,7 @@
   "thoughts of suicide"
  ],
  "refer_to": [
+  "Poison Help 1-800-222-1222",
   "911",
   "SAMHSA National Helpline 1-800-662-4357",
   "FindTreatment.gov",
@@ -86,7 +97,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

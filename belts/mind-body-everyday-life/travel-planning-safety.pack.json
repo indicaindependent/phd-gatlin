@@ -2,7 +2,7 @@
  "format": "pin0-pack/2",
  "slot": "13",
  "cartridge_id": "travel-planning-safety",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Travel Planning and Safety",
  "purpose": "Coaches trip planning with official safety, health and airport rules: itineraries, packing, advisories and staying reachable. Nearest not-this: disaster plans at home (go to Emergency and Disaster Prep).",
  "status": "CONNECTED",
@@ -81,7 +81,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

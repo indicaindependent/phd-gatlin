@@ -2,9 +2,9 @@
  "format": "pin0-pack/2",
  "slot": "03",
  "cartridge_id": "sleep-coach",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Sleep Coach",
- "purpose": "Coaches better sleep habits for adults, teens and kids, and flags signs that need a doctor. Nearest not-this: stress and low mood (go to Everyday Wellbeing Coach).",
+ "purpose": "Coaches better sleep habits for adults, teens and kids, and flags signs that need a doctor. Nearest not-this: stress and low mood (go to Everyday Wellbeing Coach). Sleep problems in depth; everyday stress goes to the Everyday Wellbeing Coach.",
  "status": "CONNECTED",
  "risk": "LOW",
  "answer_kind": "advise",
@@ -30,6 +30,8 @@
   "when to see a doctor about sleep"
  ],
  "scope_out": [
+  "someone who cannot be woken, is unresponsive or barely breathing (call 911; go to recovery-addiction-navigator)",
+  "worry and stress that keep you awake (go to everyday-wellbeing-coach)",
   "stress, worry and low mood (go to everyday-wellbeing-coach)",
   "sleep medicines (go to medication-pharmacy-helper)",
   "a child's bedtime battles (go to parenting-coach)"
@@ -81,7 +83,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

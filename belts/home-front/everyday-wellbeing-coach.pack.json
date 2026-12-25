@@ -13,6 +13,14 @@
  "stack": "mind",
  "care_level": "coach",
  "signals": [
+  "kill myself",
+  "ending it",
+  "don't see the point",
+  "suicide",
+  "want to die",
+  "can't switch off",
+  "exhausted every morning",
+  "worried all the time",
   "stressed",
   "can't sleep",
   "overwhelmed",
@@ -90,7 +98,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "Belt 1 Home Front v1.1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25. Name proposed by the belt writer (plan v2.3 lists 'Wellbeing Coach (not therapy)'); Elara to confirm.",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

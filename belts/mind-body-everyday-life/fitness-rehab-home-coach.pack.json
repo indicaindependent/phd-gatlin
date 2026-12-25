@@ -2,7 +2,7 @@
  "format": "pin0-pack/2",
  "slot": "04",
  "cartridge_id": "fitness-rehab-home-coach",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Fitness and Rehab-at-Home Coach",
  "purpose": "Coaches safe home exercise for general fitness and for following a rehab plan a clinician already gave. Nearest not-this: managing a diagnosed condition day to day (go to Chronic Condition Self-Management).",
  "status": "CONNECTED",
@@ -82,7 +82,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

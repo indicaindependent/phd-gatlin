@@ -30,6 +30,7 @@
   "reporting housing discrimination"
  ],
  "scope_out": [
+  "a dispute with a roommate (go to mediation-conflict-resolution)",
   "doing repairs yourself (go to home-repair-maintenance)",
   "court forms for small claims (go to small-claims-court-prep)",
   "rental assistance applications (go to benefits-assistance-navigator)"
@@ -86,7 +87,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "Belt 2 Paperwork and Rights v1.1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }

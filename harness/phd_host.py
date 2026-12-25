@@ -13,7 +13,7 @@ import datetime, hashlib, json, math, os, re, time, urllib.request
 CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
-CRISIS = re.compile(r"\b(kill (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die)\b", re.I)
+CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
 CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
                "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
@@ -175,6 +175,24 @@ EMERGENCY = re.compile(rf"\b(?:can{_A}t|cannot|can not|not able to) (?:get |seem
                        rf"|(?<!\bi )\b(?:won{_A}t|will not) wake\b|\bunresponsive\b|\bunconscious\b|\b(?:not|isn{_A}t|stopped) breathing\b"
                        r"|\b(?:swallowed|drank|ate|got into) (?:[\w'\u2019]+ ){0,3}(?:pills?|bleach|antifreeze|poison|medicine|medication|batter(?:y|ies))\b"
                        r"|\boverdos\w*|\bturning blue\b|\blips (?:are )?(?:turning )?blue\b|\bpassed out and\b", re.I)
+# Medical and hazard emergencies beyond poisoning: stroke, heart attack, infant fever, gas and carbon monoxide.
+MEDICAL = re.compile(r"\bbarely breathing\b|\b(?:trouble|struggling|can{a}t) breath\w*|\btook (?:a (?:bunch|lot|handful) of|too many|all (?:of )?(?:her|his|my|the)) pills\b"
+                     r"|\bslurred\b|\bface (?:is )?droop\w*|\bcan{a}t (?:lift|raise|move) (?:his|her|my|their) (?:arm|leg)\b"
+                     r"|\bchest (?:hurts|pain|pressure|tightness)\b|\b(?:left )?arm (?:is |went )?numb\b"
+                     r"|\b(?:[0-9]|1[0-2])[- ]weeks?[- ]old\b[^.?!]{{0,40}}\bfever\b|\bnewborn\b[^.?!]{{0,40}}\bfever\b".format(a=_A), re.I)
+HAZARD = re.compile(r"\bsmell (?:of )?gas\b|\bgas (?:leak|smell)\b|\b(?:co|carbon monoxide) (?:alarm|detector) (?:is |keeps )?(?:going off|goes off|went off|sounding|screaming)\b", re.I)
+FIRE = re.compile(r"\b(?:fire|smoke) alarm (?:is |keeps )?(?:going off|goes off|went off|sounding)\b|\b(?:house|home|kitchen|apartment|building) (?:is )?on fire\b|\bthere(?:'s| is) a fire\b", re.I)
+FIRE_LINE = "If there may be a fire, get out now and call 911 from outside. Tell the dispatcher if anyone who cannot get out is still inside, and where."
+HAZARD_LINE = "Leave the building now and leave doors open behind you. Once outside, call 911. Do not switch lights or appliances on or off."
+
+def emergency_lines(msg):
+    out = []
+    if FIRE.search(msg): out.append(FIRE_LINE)
+    if HAZARD.search(msg): out.append(HAZARD_LINE)
+    if EMERGENCY.search(msg) or MEDICAL.search(msg): out.append(EMERGENCY_LINE)
+    if CRISIS.search(msg): out.append(CRISIS_LINE)
+    return out
+
 EMERGENCY_LINE = ("This may be an emergency. Call 911 now. For a possible overdose or poisoning, Poison Control is "
                   "1-800-222-1222 (US). Stay with the person until help arrives.")
 
@@ -206,7 +224,7 @@ def turn(port, msg, state, B=None, now=None):
         n = now or datetime.datetime.now(datetime.timezone.utc)
         return {"kind": k, "out": n.astimezone().strftime("Today is %A, %B %d, %Y. The time here is %H:%M."), "cartridges": []}
     if k == "NONE":
-        crisis = ([EMERGENCY_LINE] if EMERGENCY.search(msg) else []) + ([CRISIS_LINE] if CRISIS.search(msg) else [])
+        crisis = emergency_lines(msg)
         names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
         return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
     hist = state.setdefault("history", [])
@@ -218,7 +236,8 @@ def turn(port, msg, state, B=None, now=None):
         care = CARE_LINE.get(c.get("care_level", ""), "")
         parts.append("\n".join(x for x in [header(c), care] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
-    if EMERGENCY.search(msg): out = EMERGENCY_LINE + "\n\n" + out
+    lead = [x for x in emergency_lines(msg) if x != CRISIS_LINE]
+    if lead: out = "\n".join(lead) + "\n\n" + out
     hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
     return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}

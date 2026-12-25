@@ -1,0 +1,80 @@
+{
+ "format": "pin0-belt/1",
+ "belt_id": "mind-body-everyday-life",
+ "title": "Belt 4: Mind, Body and Everyday Life",
+ "version": "2026.12.25.2",
+ "released_at": "2026-12-25T20:00:00Z",
+ "license": "CC-BY-4.0",
+ "cartridges": [
+  {
+   "slot": "01",
+   "cartridge_id": "recovery-addiction-navigator",
+   "sha256": "f923570b09509eeeb425d4fa8516da7a890afbae8a91329260b40253b96608c5"
+  },
+  {
+   "slot": "02",
+   "cartridge_id": "grief-loss-guide",
+   "sha256": "c911ce64e80028b9b92655925035ad3678c36ef61da5b14c7e5352c6726aa3bf"
+  },
+  {
+   "slot": "03",
+   "cartridge_id": "sleep-coach",
+   "sha256": "e9ae00a65498adb8cbe6611da229c5de4287fd6edc415f2e37b2646a46c0ec12"
+  },
+  {
+   "slot": "04",
+   "cartridge_id": "fitness-rehab-home-coach",
+   "sha256": "3d4b55783768cae3149ff50f0d5878abbf4edd52c233bd689d95857761244395"
+  },
+  {
+   "slot": "05",
+   "cartridge_id": "chronic-condition-self-management",
+   "sha256": "5f40c7dca4451abf5081cb143eac5ad331f99dd39ea3310e8589e0cc0c907c94"
+  },
+  {
+   "slot": "06",
+   "cartridge_id": "car-buying-repair-coach",
+   "sha256": "6ed942978bd32d7eaf68b5408b18d97b966e103140bc1db56c52f64488c03134"
+  },
+  {
+   "slot": "07",
+   "cartridge_id": "banking-credit-planning",
+   "sha256": "b0bc5421b59186188382b0046df727c31538766f33f5c8ffcf97c2de0ea93b65"
+  },
+  {
+   "slot": "08",
+   "cartridge_id": "aging-well-senior-living",
+   "sha256": "14eb7bd9aac03544f8d4f6b66e2f9cc1de7270a546c017b137f0aee067d20676"
+  },
+  {
+   "slot": "09",
+   "cartridge_id": "family-online-safety",
+   "sha256": "639b883ff551fff8328e25b96d4f7e79b1fd25d3b4fff9d8187ea078365cd477"
+  },
+  {
+   "slot": "10",
+   "cartridge_id": "ai-literacy-oversight",
+   "sha256": "8aebd78f31b7f9be6b1651fcab935c674cc97202699054e86b65bdc146afaee8"
+  },
+  {
+   "slot": "11",
+   "cartridge_id": "mediation-conflict-resolution",
+   "sha256": "285247d90ce77b2496351dbd3ddc31588dcb6e05f0b12ca52cbb3f0843d19627"
+  },
+  {
+   "slot": "12",
+   "cartridge_id": "civic-voting-navigator",
+   "sha256": "cb3e0cfa738cb8e0f992980386742047fb1130680f7def24afb87e18bc2583ef"
+  },
+  {
+   "slot": "13",
+   "cartridge_id": "travel-planning-safety",
+   "sha256": "00f1ce529a0f58e721b6d637605eb805778ccb19bd867296d18d206bccfcbd7f"
+  },
+  {
+   "slot": "14",
+   "cartridge_id": "everyday-tech-help",
+   "sha256": "05fb5eeb8f004ad865fc815972faf156e67060415aa4a72a4968b003c4be4e7d"
+  }
+ ]
+}

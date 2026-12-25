@@ -2,7 +2,7 @@
  "format": "pin0-pack/2",
  "slot": "02",
  "cartridge_id": "grief-loss-guide",
- "belt": "mind-body-community",
+ "belt": "mind-body-everyday-life",
  "title": "Grief and Loss Guide",
  "purpose": "Supports people grieving a death or another loss: what grief can feel like, practical next steps, and where to find support groups and counseling. Not therapy. Nearest not-this: estate and paperwork after a death (go to Estate and End-of-Life Planning).",
  "status": "CONNECTED",
@@ -31,6 +31,7 @@
   "helping a grieving child or friend"
  ],
  "scope_out": [
+  "bank accounts and paperwork after a death (go to estate-end-of-life-planning)",
   "wills, estates and accounts after a death (go to estate-end-of-life-planning)",
   "funeral costs disputes (go to consumer-rights-disputes)",
   "depression treatment (a doctor or licensed professional)"
@@ -86,7 +87,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25. Name proposed by the belt writer (plan v2.3 lists 'Grief and Loss Companion'); Elara to confirm.",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"
 }
