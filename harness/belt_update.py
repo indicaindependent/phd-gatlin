@@ -10,7 +10,7 @@ Only then is it swapped in. The old belt is archived (last 3 kept) for rollback,
 Index format (belts-index.json, plus belts-index.json.sig = raw 64-byte Ed25519 signature over the exact bytes):
   {"format": "phd-belts-index/1", "published_at": "...Z", "belts": [{"belt_id", "version", "url", "sha256"}]}
 """
-import io, json, os, re, shutil, ssl, tempfile, time, urllib.request, zipfile
+import datetime, io, json, os, re, shutil, ssl, tempfile, time, urllib.request, zipfile
 
 import importlib.util as _ilu
 _sp = _ilu.spec_from_file_location("ed25519_verify", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ed25519_verify.py"))
@@ -79,16 +79,30 @@ def check_and_update(home, load_belt, index_url=None, pubkey_hex=None, opener=No
         res["status"] = "offline"; return res     # offline or unreachable: say nothing, the TTL warnings speak
     if len(key) != 32 or not ed25519_verify.verify(key, raw, sig):
         res.update(status="error"); res["notices"].append("Belt update skipped: the update list is not signed by the publisher. Your current belts keep working."); return res
+    st_path = os.path.join(home, "belt-update-state.json")
+    try: state = json.load(open(st_path))
+    except (OSError, ValueError): state = {"last_serial": 0, "versions": {}}
     try:
         idx = json.loads(raw)
         if idx.get("format") != "phd-belts-index/1": raise ValueError("unknown index format")
-    except ValueError as e:
-        res.update(status="error"); res["notices"].append(f"Belt update skipped: {e}."); return res
+        # security grade M3: rollback and freeze protection
+        if idx.get("key_id") != key_id(key): raise ValueError("the update list names a different publisher key")
+        serial = idx.get("serial")
+        if not isinstance(serial, int) or isinstance(serial, bool) or serial < 1: raise ValueError("the update list has no valid serial")
+        if serial < int(state.get("last_serial", 0)): raise ValueError("the update list is older than one already seen (possible rollback)")
+        exp = datetime.datetime.strptime(str(idx.get("expires_at")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if exp <= now: raise ValueError("the update list has expired (possible freeze)")
+        if exp - now > datetime.timedelta(days=30, minutes=5): raise ValueError("the update list claims to stay valid for more than 30 days")
+    except (ValueError, TypeError) as e:
+        res.update(status="error"); res["notices"].append(f"Belt update skipped: {e}. Your current belts keep working."); return res
+    state["last_serial"] = serial; seen = state.setdefault("versions", {})
     have = installed_versions(home)
     for ent in idx.get("belts", []):
         bid = str(ent.get("belt_id", "")); ver = str(ent.get("version", ""))
         try:
             if not re.fullmatch(r"[a-z0-9-]{3,40}", bid) or not VERSION.match(ver): raise UpdateError("bad entry in the update list")
+            if bid in seen and _vkey(ver) < _vkey(seen[bid]): raise UpdateError(f"version {ver} is older than {seen[bid]}, already installed once (possible rollback)")
             if bid in have and _vkey(have[bid][0]) >= _vkey(ver): continue
             blob = _get(ent["url"], MAX_ZIP, opener=opener)
             import hashlib
@@ -108,10 +122,21 @@ def check_and_update(home, load_belt, index_url=None, pubkey_hex=None, opener=No
                     olds = sorted((x for x in os.listdir(arch) if x.startswith(bid + "-")), key=lambda x: os.path.getmtime(os.path.join(arch, x)))
                     for x in olds[:-keep]: shutil.rmtree(os.path.join(arch, x), ignore_errors=True)
                 shutil.move(stage, target)
-                res["updated"].append({"belt_id": bid, "version": ver})
+                res["updated"].append({"belt_id": bid, "version": ver}); seen[bid] = ver
             finally:
                 if os.path.isdir(stage): shutil.rmtree(stage, ignore_errors=True)
         except Exception as e:
             res["status"] = "error"
             res["notices"].append(f"Belt {bid or '?'} update skipped: {e}. Your current belt keeps working.")
+    for bid, (ver, _) in have.items():
+        if bid not in seen or _vkey(ver) > _vkey(seen[bid]): seen[bid] = ver
+    try:
+        tmpf = st_path + ".tmp"; json.dump(state, open(tmpf, "w")); os.replace(tmpf, st_path)
+    except OSError:
+        pass
     return res
+
+def key_id(key):
+    """First 16 hex of SHA-256 over the raw 32-byte publisher key; the signed index must name it."""
+    import hashlib
+    return hashlib.sha256(key).hexdigest()[:16]
