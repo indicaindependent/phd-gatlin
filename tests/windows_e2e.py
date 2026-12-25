@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""End-to-end run of the INSTALLED PHD Gatlin on a real Windows machine (GitHub's windows runner; Windows Server, not
+Windows 11). Run with the installed embedded Python: "C:\\Program Files\\PHD Gatlin\\python\\python.exe" tests\\windows_e2e.py
+Real: the MSI's files, hardware check, downloads, the pinned llama.cpp CPU build and EmbeddingGemma, certutil, the hosts
+file, the elevated step, the Startup shortcut, the launcher, HTTPS trusted through the Windows store, the remove item.
+Stand-in: the 12 GB chat model (a small stub answers its port) and the belt (test fixtures)."""
+import hashlib, importlib.util, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+from http.server import ThreadingHTTPServer
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import phd_fixtures as F
+INST = os.path.join(os.environ["ProgramFiles"], "PHD Gatlin"); APP = os.path.join(INST, "app")
+DATA = os.path.join(os.environ["LOCALAPPDATA"], "PHD Gatlin"); HOSTS = os.path.join(os.environ["SystemRoot"], "System32", "drivers", "etc", "hosts")
+ok = bad = 0
+def t(name, cond, info=""):
+    global ok, bad
+    if cond: ok += 1; print("PASS", name, flush=True)
+    else: bad += 1; print("FAIL", name, "|", str(info)[:600], flush=True)
+def load(name, path):
+    sp = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+def ps(cmd): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmd], capture_output=True, text=True)
+
+t("running on the installed embedded Python", sys.executable.lower().startswith(INST.lower()), sys.executable)
+import cryptography
+t("the bundled cryptography library loads on Windows", cryptography.__version__.startswith("50."), cryptography.__version__)
+menu = os.path.join(os.environ["ProgramData"], "Microsoft", "Windows", "Start Menu", "Programs", "PHD Gatlin")
+links = sorted(os.listdir(menu)) if os.path.isdir(menu) else []
+t("both Start menu items are installed", len(links) == 2, links)
+
+class Chat(F.Stub):
+    def do_GET(self):
+        b = b'{"status":"ok"}'; self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+chat = ThreadingHTTPServer(("127.0.0.1", 8091), Chat); threading.Thread(target=chat.serve_forever, daemon=True).start()
+
+WS = load("setup_server", os.path.join(APP, "windows", "setup_server.py"))
+comp = json.load(open(os.path.join(APP, "windows", "components.json")))
+small = os.path.join(HERE, "phd_fixtures.py")
+raw = "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13707/LICENSE"
+blob = urllib.request.urlopen(raw, timeout=60).read()
+comp["models"]["chat"] = {"name": "gpt-oss-20b-MXFP4.gguf", "url": raw, "size": len(blob), "sha256": hashlib.sha256(blob).hexdigest()}
+belts = os.path.join(tempfile.mkdtemp(), "belts"); F.make_belt(os.path.join(belts, "home-front"), belt_id="home-front")
+wz = WS.Wizard(DATA, components=comp, belts_src=belts)
+h = wz.hardware(); t("hardware check reads this Windows machine (no NVIDIA here: processor mode)", h["backend"] == "cpu" and h["ram_mib"] > 4000 and h["free_mib"] > 0, h)
+wz.choose_belts(["home-front"]); wz.start_downloads()
+t0 = time.time()
+while wz.progress["state"] == "running" and time.time() - t0 < 900: time.sleep(5)
+t("real llama.cpp CPU build and EmbeddingGemma download and pass SHA-256", wz.progress["state"] == "done", wz.progress)
+exe = os.path.join(DATA, "llama", "llama-server.exe")
+r = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=120) if os.path.exists(exe) else None
+t("llama-server.exe runs (its DLLs load)", r is not None and r.returncode == 0, r and (r.returncode, r.stderr[-300:]))
+
+c = wz.certs(); e = wz.elevate(); t("the one admin step succeeds (certutil + hosts)", e.get("ok"), e)
+thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))
+st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)
+t("the local root is in the Windows trust store", st.returncode == 0 and "PHD Gatlin" in st.stdout, st.stdout[-300:])
+t("the hosts file has phd.home.arpa", "127.0.0.1 phd.home.arpa" in open(HOSTS).read())
+wz.passphrase("a long enough passphrase"); s = wz.startup(True)
+lnk = os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")
+t("the start-with-Windows shortcut is created", s.get("ok") and os.path.exists(lnk), s)
+wz.finish()   # starts the real launcher with pythonw, as on a user's PC
+page = None; t0 = time.time()
+while time.time() - t0 < 600:
+    page = ps("try { (Invoke-WebRequest -UseBasicParsing -Uri https://phd.home.arpa/ -TimeoutSec 10).StatusCode } catch { $_.Exception.Message }")
+    if page.stdout.strip() == "200": break
+    time.sleep(5)
+log = lambda n: open(os.path.join(DATA, n), errors="replace").read()[-500:] if os.path.exists(os.path.join(DATA, n)) else ""
+t("https://phd.home.arpa opens, trusted by Windows itself (no warnings)", page.stdout.strip() == "200", (page.stdout, log("launcher.log"), log("embed-server.log")))
+try: emb = urllib.request.urlopen("http://127.0.0.1:8092/health", timeout=10).status
+except Exception as x: emb = str(x)
+t("the real embedding model server is up on Windows", emb == 200, (emb, log("embed-server.log")))
+p2 = subprocess.run([sys.executable, os.path.join(APP, "windows", "phd_launch.py")], capture_output=True, text=True, timeout=120)
+t("opening PHD Gatlin a second time just opens the page", "already running" in p2.stdout, p2.stdout + p2.stderr)
+
+# the Start menu remove item, run exactly as installed (the runner is already elevated, so there is no prompt)
+rm = os.path.join(menu, "PHD Gatlin - remove address and certificate.lnk")
+q = ps(f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{rm}'); $p=Start-Process -FilePath $s.TargetPath -ArgumentList $s.Arguments -Wait -PassThru; $p.ExitCode")
+time.sleep(20)
+st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)
+t("the remove item deletes the certificate and the hosts line", st.returncode != 0 and "phd.home.arpa" not in open(HOSTS).read(), (q.stdout, q.stderr, st.returncode))
+ps("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'phd_launch|llama-server' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }")
+chat.shutdown()
+print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

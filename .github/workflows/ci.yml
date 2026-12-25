@@ -33,4 +33,30 @@ jobs:
           B=$(find . -type d -name "PHD Gatlin" | head -1)
           for f in python/pythonw.exe python/python312.dll python/Lib/site-packages/cryptography/hazmat/bindings/_rust.pyd app/windows/phd_launch.py app/windows/setup_page/setup.html app/web/static/index.html NOTICE.txt; do test -f "$B/$f" || { echo "missing $f"; exit 1; }; done
           grep -q "import site" "$B/python/python312._pth"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: msi, path: dist/*.msi, retention-days: 1 }
+  windows:
+    needs: msi
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: { name: msi, path: dist }
+      - name: Install the MSI
+        shell: pwsh
+        run: |
+          $m = (Get-ChildItem dist\*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$m`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; exit 1 }
+      - name: Set up, start and remove PHD Gatlin on real Windows
+        shell: pwsh
+        run: '& "$env:ProgramFiles\PHD Gatlin\python\python.exe" tests\windows_e2e.py; exit $LASTEXITCODE'
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $m = (Get-ChildItem dist\*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/x `"$m`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (Test-Path "$env:ProgramFiles\PHD Gatlin\python\python.exe") { Write-Host "files left behind"; exit 1 }
 
