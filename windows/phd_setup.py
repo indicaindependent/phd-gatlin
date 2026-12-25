@@ -9,7 +9,7 @@ Steps, each safe to re-run:
   admin_apply(...)  the ONE elevated step: trust the root (certutil), add the hosts line, Firefox enterprise roots
 Nothing here sends data anywhere except the pinned downloads in components.json.
 """
-import datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, urllib.request
+import datetime, hashlib, http.client, json, time, os, platform, re, shutil, subprocess, sys, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "phd.home.arpa"
@@ -64,7 +64,17 @@ def hardware(install_dir=None, run=subprocess.run, ram_mib=None, free_mib=None):
     return {"os": platform.platform(), "gpus": gpus, "ram_mib": ram, "free_mib": free, "backend": backend, "verdict": verdict, "problems": problems, "ok": not problems}
 
 # ---------------------------------------------------------------- downloads
-def download(url, dest, sha256, size=None, progress=None, chunk=1 << 20, opener=None):
+def download(url, dest, sha256, size=None, progress=None, chunk=1 << 20, opener=None, tries=5, pause=3):
+    """_download_once with retries: a busy server (429/5xx) or a dropped connection is retried, resuming where it stopped."""
+    for i in range(tries):
+        try:
+            return _download_once(url, dest, sha256, size, progress, chunk, opener)
+        except (OSError, http.client.HTTPException) as e:
+            code = getattr(e, "code", None)
+            if i == tries - 1 or (code is not None and code < 500 and code != 429): raise
+            time.sleep(pause * (i + 1))
+
+def _download_once(url, dest, sha256, size, progress, chunk, opener):
     """Resumable: keeps dest + '.part' and continues with an HTTP Range request. The file is only renamed into place
     after its SHA-256 matches. A mismatch deletes the partial file and raises."""
     if os.path.exists(dest) and _sha_file(dest) == sha256: return dest

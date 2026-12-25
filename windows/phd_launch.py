@@ -116,6 +116,19 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
     except Exception:
         lock.release(); raise
 
+def report_failure(e):
+    """The Start menu uses pythonw (no console), so a start-up problem must be shown in a window and logged."""
+    msg = f"PHD Gatlin could not start: {e}"
+    try:
+        os.makedirs(DATA, exist_ok=True)
+        with open(os.path.join(DATA, "launcher.log"), "a", encoding="utf-8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+    if sys.stderr: print(msg, file=sys.stderr)
+    if os.name == "nt" and sys.executable.lower().endswith("pythonw.exe"):
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, msg, "PHD Gatlin", 0x10)
+
 def first_run():
     """No finished setup yet: open the setup wizard instead (it starts PHD Gatlin itself at the end)."""
     sw = _load("setup_server", os.path.join(HERE, "setup_server.py"))
@@ -126,5 +139,5 @@ if __name__ == "__main__":
         first_run(); sys.exit(0)
     try:
         r = launch(); print(r["status"], r["url"])
-    except LaunchError as e:
-        print("PHD Gatlin could not start:", e, file=sys.stderr); sys.exit(1)
+    except Exception as e:
+        report_failure(e); sys.exit(1)
