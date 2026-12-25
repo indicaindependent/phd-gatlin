@@ -23,6 +23,8 @@ t("12 GB NVIDIA card: runs on the graphics card", h["backend"] == "cuda" and h["
 h = S.hardware(run=fake("NVIDIA GeForce RTX 3070, 8192\n"), ram_mib=32768, free_mib=200000)
 t("8 GB card: processor fallback, said plainly, speed marked unmeasured", h["backend"] == "cpu" and "much slower" in h["verdict"] and "not measured" in h["verdict"], h)
 h = S.hardware(run=nosmi, ram_mib=8192, free_mib=5000)
+h16 = S.hardware(run=fake("NVIDIA GeForce RTX 3060, 12288\n"), ram_mib=15982, free_mib=200000)
+t("a 16 GB PC (15,982 MiB reported) passes the memory check", h16["ok"], h16)
 t("no NVIDIA, low memory and disk: both problems named", h["backend"] == "cpu" and not h["ok"] and len(h["problems"]) == 2, h)
 
 # ---- downloads over local HTTPS with Range support

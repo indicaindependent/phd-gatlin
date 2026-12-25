@@ -35,6 +35,7 @@ def run(args, **k):
     return R()
 os.environ["APPDATA"] = os.path.join(tmp, "appdata")
 sp = importlib.util.spec_from_file_location("setup_server", os.path.join(ROOT, "windows", "setup_server.py")); WS = importlib.util.module_from_spec(sp); sp.loader.exec_module(WS)
+WS.S._ram_mib = lambda: 32768; WS.S.shutil.disk_usage = lambda p: type("U", (), {"free": 200 * 1024 ** 3})()   # this test is about the wizard, not the CI machine
 data = os.path.join(tmp, "data")
 wz = WS.Wizard(data, components=comp, belts_src=bsrc, run=run, opener=urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=crt))), on_windows=True)
 launched = []; wz.launch = lambda: launched.append(True)
