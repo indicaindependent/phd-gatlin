@@ -33,10 +33,9 @@ chat = ThreadingHTTPServer(("127.0.0.1", 8091), Chat); threading.Thread(target=c
 
 WS = load("setup_server", os.path.join(APP, "windows", "setup_server.py"))
 comp = json.load(open(os.path.join(APP, "windows", "components.json")))
-small = os.path.join(HERE, "phd_fixtures.py")
-raw = "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13707/LICENSE"
-blob = urllib.request.urlopen(raw, timeout=60).read()
-comp["models"]["chat"] = {"name": "gpt-oss-20b-MXFP4.gguf", "url": raw, "size": len(blob), "sha256": hashlib.sha256(blob).hexdigest()}
+blob = b"stand-in for the 12 GB chat model"   # placed in advance; setup skips a file whose SHA-256 already matches
+os.makedirs(os.path.join(DATA, "models"), exist_ok=True); open(os.path.join(DATA, "models", "gpt-oss-20b-MXFP4.gguf"), "wb").write(blob)
+comp["models"]["chat"] = {"name": "gpt-oss-20b-MXFP4.gguf", "url": "https://example.invalid/unused", "size": len(blob), "sha256": hashlib.sha256(blob).hexdigest()}
 belts = os.path.join(tempfile.mkdtemp(), "belts"); F.make_belt(os.path.join(belts, "home-front"), belt_id="home-front")
 wz = WS.Wizard(DATA, components=comp, belts_src=belts)
 h = wz.hardware(); t("hardware check reads this Windows machine (no NVIDIA here: processor mode)", h["backend"] == "cpu" and h["ram_mib"] > 4000 and h["free_mib"] > 0, h)

@@ -35,6 +35,8 @@ class Srv(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         rg = self.headers.get("Range"); SEEN.append(rg)
+        if self.path == "/busy" and len([1 for x in SEEN if x == "busy"]) < 2:
+            SEEN.append("busy"); self.send_response(503); self.end_headers(); return
         if rg:
             start = int(rg.split("=")[1].split("-")[0]); body = BLOB[start:]; self.send_response(206)
         else: body = BLOB; self.send_response(200)
@@ -53,6 +55,9 @@ try: S.download(URL, dest, "0" * 64, len(BLOB), opener=op); t("a wrong SHA-256 i
 except S.SetupError: t("a wrong SHA-256 is refused and the partial file deleted", not os.path.exists(dest) and not os.path.exists(dest + ".part"))
 try: S.download("http://example.org/x", dest, SHA); t("a non-HTTPS download is refused", False)
 except S.SetupError: t("a non-HTTPS download is refused", True)
+os.remove(dest) if os.path.exists(dest) else None; SEEN.clear()
+S.download(URL.rsplit("/", 1)[0] + "/busy", dest, SHA, len(BLOB), opener=op, pause=0)
+t("a busy server (503) is retried until it answers", S._sha_file(dest) == SHA and SEEN.count("busy") == 2, SEEN)
 srv.shutdown()
 
 # ---- local root and leaf
