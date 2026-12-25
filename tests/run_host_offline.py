@@ -113,6 +113,6 @@ except H.LoadError: t("the same cartridge loaded twice is refused", True)
 
 for s in servers: s.shutdown()
 shutil.rmtree(tmp, ignore_errors=True)
-for s_ in ("my kid swallowed pills", "the toddler drank some bleach", "our dog ate my medication"): t("poisoning wording gets the emergency line: " + s_, bool(phd_host.EMERGENCY.search(s_)))
-for s_ in ("I ate breakfast and took notes", "how do I store medicine safely"): t("no false alarm: " + s_, not phd_host.EMERGENCY.search(s_))
+for s_ in ("my kid swallowed pills", "the toddler drank some bleach", "our dog ate my medication"): t("poisoning wording gets the emergency line: " + s_, bool(H.EMERGENCY.search(s_)))
+for s_ in ("I ate breakfast and took notes", "how do I store medicine safely"): t("no false alarm: " + s_, not H.EMERGENCY.search(s_))
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)
