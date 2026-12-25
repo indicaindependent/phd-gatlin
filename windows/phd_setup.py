@@ -189,12 +189,28 @@ def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None):
         if ff and os.path.isdir(ff): firefox_policy(ff)
     return True
 
-def admin_remove(root_sha256, run=subprocess.run, hosts=None):
-    run(["certutil", "-delstore", "Root", root_sha256], capture_output=True, text=True)
+def root_thumbprint(cert_dir):
+    """certutil identifies a certificate by its SHA-1 thumbprint (the Windows 'cert hash'), not SHA-256."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    c = x509.load_pem_x509_certificate(open(os.path.join(cert_dir, "root.crt"), "rb").read())
+    return c.fingerprint(hashes.SHA1()).hex()
+
+def admin_remove(thumbprint, run=subprocess.run, hosts=None):
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint or ""): raise SetupError("expected a 40-character certificate thumbprint")
+    run(["certutil", "-delstore", "Root", thumbprint], capture_output=True, text=True)
     hosts_remove(hosts)
+
+def data_dir():
+    return os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "hardware": print(json.dumps(hardware(), indent=1))
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply": admin_apply(sys.argv[2]); print("ok")
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
-    else: sys.exit("usage: phd_setup.py hardware | admin-apply <cert dir> | admin-remove <root sha256>")
+    elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":
+        cdir = os.path.join(data_dir(), "certs")
+        if os.path.exists(os.path.join(cdir, "root.crt")): admin_remove(root_thumbprint(cdir))
+        else: hosts_remove()
+        print("ok")
+    else: sys.exit("usage: phd_setup.py hardware | admin-apply <cert dir> | admin-remove <sha1 thumbprint> | admin-remove-local")

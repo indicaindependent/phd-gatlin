@@ -116,7 +116,14 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
     except Exception:
         lock.release(); raise
 
+def first_run():
+    """No finished setup yet: open the setup wizard instead (it starts PHD Gatlin itself at the end)."""
+    sw = _load("setup_server", os.path.join(HERE, "setup_server.py"))
+    wz = sw.Wizard(DATA); srv, url = sw.serve(wz); webbrowser.open(url); srv.serve_forever()
+
 if __name__ == "__main__":
+    if not settings().get("setup_complete"):
+        first_run(); sys.exit(0)
     try:
         r = launch(); print(r["status"], r["url"])
     except LaunchError as e:
