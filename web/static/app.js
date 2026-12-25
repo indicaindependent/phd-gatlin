@@ -34,7 +34,10 @@ function renderBelts(v) {
   const expired = cs.filter((c) => c.state === "EXPIRED");
   $("beltwarn").hidden = !expired.length && !(v.errors || []).length;
   $("beltwarn").textContent = [expired.length ? `${expired.length} expert brief${expired.length > 1 ? "s have" : " has"} expired. ${expired.length > 1 ? "They still answer" : "It still answers"}. Connect to the internet and open PHD Gatlin to refresh them.` : "",
-    ...(v.errors || []).map((e) => "Not loaded: " + e)].filter(Boolean).join(" ");
+    ...(v.errors || []).map((e) => "Not loaded: " + e),
+    ...((v.update && v.update.updated) || []).map((u) => `Updated ${u.belt_id} to ${u.version}.`),
+    ...((v.update && v.update.notices) || [])].filter(Boolean).join(" ");
+  if ((v.update && (v.update.updated || []).length) || (v.update && (v.update.notices || []).length)) $("beltwarn").hidden = false;
   const stacks = {}; for (const c of cs) (stacks[c.stack || "other"] ||= []).push(c);
   const box = $("stacks"); box.replaceChildren();
   for (const [s, list] of Object.entries(stacks).sort()) {

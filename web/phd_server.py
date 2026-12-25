@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 _sp = importlib.util.spec_from_file_location("phd_host", os.path.join(ROOT, "harness", "phd_host.py")); host = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(host)
+_su = importlib.util.spec_from_file_location("belt_update", os.path.join(ROOT, "harness", "belt_update.py")); updater = importlib.util.module_from_spec(_su); _su.loader.exec_module(updater)
 
 HOME = os.path.expanduser(os.environ.get("PHD_HOME", "~/.phd-gatlin"))
 SESSION_SECS = 30 * 86400
@@ -47,7 +48,7 @@ def load_all():
     return cs, errors
 
 class State:
-    belts = None; errors = []
+    belts = None; errors = []; update = {"status": "not run"}
     @classmethod
     def reload(cls):
         cs, errs = load_all()
@@ -59,7 +60,14 @@ def belt_view():
         st, exp = host.ttl(c)
         out.append({"belt": c.get("_belt"), "belt_title": c.get("_belt_title"), "slot": c["slot"], "id": c["cartridge_id"], "title": c["title"], "purpose": c["purpose"],
                     "care": c.get("care_level"), "risk": c.get("risk"), "stack": c.get("stack"), "state": st, "expires": exp})
-    return {"cartridges": out, "errors": State.errors}
+    return {"cartridges": out, "errors": State.errors, "update": State.update}
+
+def refresh_on_open(**kw):
+    """Runs once at start, in the background: SMART TTL auto-refresh when online (never blocks the page)."""
+    res = updater.check_and_update(HOME, host.load_belt, **kw)
+    State.update = res
+    if res.get("updated"): State.reload()
+    return res
 
 # ---------------------------------------------------------------- documents (phd-doc/1, one JSON file each)
 def docs_dir():
@@ -197,8 +205,9 @@ class H(BaseHTTPRequestHandler):
             return self.j(502, {"error": "the local model did not answer: " + type(e).__name__})
         return self.j(404, {"error": "not found"})
 
-def serve(bind=None, port=None):
+def serve(bind=None, port=None, refresh=True):
     State.reload()
+    if refresh: threading.Thread(target=refresh_on_open, daemon=True).start()
     srv = ThreadingHTTPServer((bind or os.environ.get("PHD_BIND", "127.0.0.1"), int(port if port is not None else os.environ.get("PHD_PORT", "8470"))), H)
     return srv
 
