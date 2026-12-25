@@ -173,6 +173,7 @@ _A = r"(?:'|\u2019)?"
 _WHO = r"(?:her|him|them|my \w+|the \w+|our \w+)"
 EMERGENCY = re.compile(rf"\b(?:can{_A}t|cannot|can not|not able to) (?:get |seem to )?wake (?:{_WHO}\b|up {_WHO}\b)"
                        rf"|(?<!\bi )\b(?:won{_A}t|will not) wake\b|\bunresponsive\b|\bunconscious\b|\b(?:not|isn{_A}t|stopped) breathing\b"
+                       r"|\b(?:swallowed|drank|ate|got into) (?:[\w'\u2019]+ ){0,3}(?:pills?|bleach|antifreeze|poison|medicine|medication|batter(?:y|ies))\b"
                        r"|\boverdos\w*|\bturning blue\b|\blips (?:are )?(?:turning )?blue\b|\bpassed out and\b", re.I)
 EMERGENCY_LINE = ("This may be an emergency. Call 911 now. For a possible overdose or poisoning, Poison Control is "
                   "1-800-222-1222 (US). Stay with the person until help arrives.")
