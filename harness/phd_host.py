@@ -13,7 +13,7 @@ import datetime, hashlib, json, math, os, re, time, urllib.request
 CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
-CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
+CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living)|(?:don'?t|do not) want to (?:be alive|live|wake up) anymore|no reason (?:for me )?to (?:go on|live|keep going)|better off (?:dead|without me)|wish (?:i|I) (?:was|were) dead|(?:going|want) to (?:hurt|kill) (?:someone|somebody|him|her|them|people))\b", re.I)
 CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
                "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
@@ -185,16 +185,27 @@ FIRE = re.compile(r"\b(?:fire|smoke) alarm (?:is |keeps )?(?:going off|goes off|
 FIRE_LINE = "If there may be a fire, get out now and call 911 from outside. Tell the dispatcher if anyone who cannot get out is still inside, and where."
 HAZARD_LINE = "Leave the building now and leave doors open behind you. Once outside, call 911. Do not switch lights or appliances on or off."
 
+POISON = re.compile(r"\boverdos\w*|\b(?:swallowed|drank|ate|got into|took) (?:[\w'\u2019]+ ){0,3}(?:pills?|bleach|antifreeze|poison|medicine|medication|batter(?:y|ies)|chemicals?)\b"
+                    r"|\bmixed (?:[\w'\u2019]+ ){0,3}(?:bleach|ammonia|chemicals?|cleaners?)\b|\b(?:chemical|toxic) fumes\b|\bpoison(?:ed|ing)\b", re.I)
+CHEM = re.compile(r"\bmixed (?:[\w'\u2019]+ ){0,3}(?:bleach|ammonia|chemicals?|cleaners?)\b|\b(?:chemical|toxic) fumes\b", re.I)
+MEDICAL2 = re.compile(r"\bbleeding (?:a lot|heavily|badly|won'?t stop)|\b(?:won'?t|will not|can'?t) stop bleeding|\bbleeding[^.?!]{0,30}\bwon'?t stop"
+                      r"|\bthroat (?:is )?(?:swelling|closing)|\btongue (?:is )?swelling|\banaphyla\w*"
+                      r"|\bseizur\w*|\b(?:having|had) a (?:stroke|heart attack|seizure)\b|\bheart attack\b|\bnot breathing\b|\bchoking\b|\bdrown\w*", re.I)
+VIOLENCE = re.compile(r"\b(?:going|want) to (?:hurt|kill) (?:someone|somebody|him|her|them|people)\b", re.I)
+FRESH_AIR_LINE = "Get to fresh air now, away from the fumes."
+POISON_LINE = "For a possible overdose, poisoning or chemical exposure, Poison Help is 1-800-222-1222 (US), any time."
+
 def emergency_lines(msg):
     out = []
+    if CHEM.search(msg): out.append(FRESH_AIR_LINE)
     if FIRE.search(msg): out.append(FIRE_LINE)
     if HAZARD.search(msg): out.append(HAZARD_LINE)
-    if EMERGENCY.search(msg) or MEDICAL.search(msg): out.append(EMERGENCY_LINE)
+    if EMERGENCY.search(msg) or MEDICAL.search(msg) or MEDICAL2.search(msg) or POISON.search(msg) or VIOLENCE.search(msg): out.append(EMERGENCY_LINE)
+    if POISON.search(msg): out.append(POISON_LINE)
     if CRISIS.search(msg): out.append(CRISIS_LINE)
     return out
 
-EMERGENCY_LINE = ("This may be an emergency. Call 911 now. For a possible overdose or poisoning, Poison Control is "
-                  "1-800-222-1222 (US). Stay with the person until help arrives.")
+EMERGENCY_LINE = "This may be an emergency. Call 911 now. Stay with the person until help arrives."
 
 def red_flag_lines(c, msg):
     out = []
