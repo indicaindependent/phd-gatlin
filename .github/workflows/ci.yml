@@ -15,3 +15,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 tests/run_host_offline.py
+      - run: python3 tests/run_server_offline.py
