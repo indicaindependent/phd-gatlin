@@ -4,6 +4,8 @@
 
 > **Status: in development. Not released yet.** This repository is being built in the open. The first release will be a Windows installer for one PC, plus a PHD tab for existing Pin 0 installs.
 
+<img src="docs/assets/phd-gatlin-app.png" alt="PHD Gatlin: a belt of 14 experts across the top with freshness labels, the drum of experts by stack on the left, the chat in the middle, notes and documents on the right" width="1440">
+
 ## How it works
 - **Cartridge:** one expert brief (`pin0-pack/2`): what the expert knows, its sources, warning signs and who to refer you to. Build your own with the [Universal Brief Builder](https://indicaindependent.github.io/brief-builder/).
 - **Belt:** 14 cartridges linked together. Each file is checked against its fingerprint before it loads.
@@ -17,10 +19,19 @@
 | --- | --- | --- |
 | Expert router and answers (`harness/phd_host.py`) | working against stub models | `python3 tests/run_host_offline.py` |
 | Cartridge and belt format | done, in [brief-builder](https://github.com/indicaindependent/brief-builder) | JSON Schema + 7 tests there |
-| Web app, document studio, Windows installer, PHD tab for Pin 0 | next | |
+| Web app: chat, the belt strip with freshness labels, the drum, sign-in once per 30 days (`web/phd_server.py`) | working against stub models | `python3 tests/run_server_offline.py` |
+| Document studio: notes, make a document, edit, download .md/.html, print or save as PDF | working | same |
+| Windows installer, PHD tab for Pin 0, automatic belt refresh | next | |
 | The four belts (56 experts) | being written | |
 
 PHD Gatlin is built from [Pin 0](https://github.com/indicaindependent/pin0)'s design, without the app builder. Existing Pin 0 chamber packs load unchanged.
+
+## Try it (developers)
+```
+python3 web/setpass.py                 # once: choose a passphrase
+PHD_HOME=~/.phd-gatlin python3 web/phd_server.py
+```
+Put belts in `~/.phd-gatlin/belts/<name>/` (a `belt.json` plus its 14 cartridge files). It needs a local chat model on port 8091 and an embedder on 8092 (OpenAI-style). The Windows installer will set all of this up.
 
 ## License
 Code: Apache-2.0 ([LICENSE](LICENSE)). Expert belts: CC BY 4.0 (published with each belt).

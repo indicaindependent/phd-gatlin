@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHD Gatlin</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="signin" class="signin" hidden>
+  <form id="lf" class="card">
+    <p class="kicker">PHD GATLIN . EXPERTS AT HOME</p>
+    <h1>Sign in</h1>
+    <p class="small">Once per browser, then you stay signed in for 30 days on this PC.</p>
+    <label>Passphrase <input id="p" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+    <p id="lerr" class="err" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="bar">
+    <span class="brand">PHD GATLIN</span>
+    <span id="loaded" class="small"></span>
+    <span class="grow"></span>
+    <button id="reload" class="ghost" title="Load belts again from disk">Reload belts</button>
+    <button id="out" class="ghost">Sign out</button>
+  </header>
+
+  <section class="beltbar" aria-label="Loaded belt">
+    <ol id="belt" class="rounds"></ol>
+    <p id="beltwarn" class="warn" hidden></p>
+  </section>
+
+  <div class="cols">
+    <aside class="drum card" aria-label="Library">
+      <h2>Drum</h2>
+      <p class="small">Every expert on your loaded belts, by stack.</p>
+      <div id="stacks"></div>
+    </aside>
+
+    <main class="chat card" aria-label="Chat">
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="cf" class="ask">
+        <label class="sr" for="m">Your question</label>
+        <textarea id="m" rows="3" placeholder="Ask anything. The right expert answers." required></textarea>
+        <button id="send">Ask</button>
+      </form>
+      <p class="small foot">Expert briefs, not licensed professionals. In danger or thinking of harming yourself? In the US call or text 988, or call 911.</p>
+    </main>
+
+    <aside class="side card" aria-label="Notes and documents">
+      <h2>Notes</h2>
+      <textarea id="notes" rows="8" placeholder="Pin answers here, or type your own notes."></textarea>
+      <div class="row"><button id="notes-doc" class="ghost">Make a document from notes</button><select id="kind"><option>letter</option><option>plan</option><option>checklist</option><option>report</option><option>summary</option></select></div>
+      <p id="notes-saved" class="small" role="status"></p>
+      <h2>Documents</h2>
+      <ul id="docs" class="docs"></ul>
+    </aside>
+  </div>
+</div>
+
+<section id="doc" class="docview" hidden aria-label="Document">
+  <div class="docbar noprint">
+    <button id="doc-back" class="ghost">Back</button>
+    <span class="grow"></span>
+    <button id="doc-save">Save</button>
+    <button id="doc-md" class="ghost">Download .md</button>
+    <button id="doc-html" class="ghost">Download .html</button>
+    <button id="doc-print">Print or save as PDF</button>
+    <button id="doc-del" class="ghost danger">Delete</button>
+  </div>
+  <article class="paper">
+    <input id="doc-title" class="doc-title" aria-label="Title">
+    <p id="doc-meta" class="small"></p>
+    <div id="doc-secs"></div>
+    <button id="doc-add" class="ghost noprint">Add a section</button>
+  </article>
+  <p id="doc-status" class="small noprint" role="status"></p>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
