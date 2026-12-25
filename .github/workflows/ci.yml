@@ -19,3 +19,4 @@ jobs:
       - run: python3 tests/run_server_offline.py
       - run: python3 tests/run_update_offline.py
       - run: python3 tests/run_windows_setup_offline.py
+      - run: python3 tests/run_launch_offline.py
