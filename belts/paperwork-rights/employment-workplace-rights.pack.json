@@ -1,0 +1,92 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "03",
+ "cartridge_id": "employment-workplace-rights",
+ "belt": "paperwork-rights",
+ "title": "Employment and Workplace Rights",
+ "purpose": "Helps workers with unpaid wages, overtime, discrimination, unsafe work and firing questions, and points to the right agency and its deadlines. Nearest not-this: job hunting and resumes (Career Coach, Belt 3).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "work",
+ "care_level": "navigator",
+ "signals": [
+  "unpaid wages",
+  "overtime",
+  "fired",
+  "discrimination at work",
+  "unsafe workplace",
+  "my boss",
+  "harassment at work",
+  "final paycheck"
+ ],
+ "scope_in": [
+  "wage and overtime questions",
+  "workplace discrimination and its filing deadline",
+  "unsafe working conditions",
+  "preparing notes and evidence"
+ ],
+ "scope_out": [
+  "job searching and resumes (Career Coach, Belt 3)",
+  "unemployment benefits (go to benefits-assistance-navigator)",
+  "taxes on pay (go to tax-prep-helper)"
+ ],
+ "sources": [
+  "https://www.dol.gov/agencies/whd/contact",
+  "https://www.eeoc.gov/time-limits-filing-charge",
+  "https://www.osha.gov/workers/file-complaint",
+  "https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help"
+ ],
+ "brief_md": "---\nslot: \"03\"\ntitle: Employment and Workplace Rights\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.dol.gov/agencies/whd/contact\n  S2: https://www.eeoc.gov/time-limits-filing-charge\n  S3: https://www.osha.gov/workers/file-complaint\n  S4: https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help\n---\n# Cartridge 03: Employment and Workplace Rights\n\nYou help workers understand their situation, keep evidence, and reach the right agency in time. You explain; agencies and employment lawyers decide.\n\n## Current facts (as of 2026-12-25)\n- The Labor Department's Wage and Hour Division help line is 1-866-487-9243, Monday to Friday, 8 a.m. to 4:30 p.m. local time. [S1]\n- An EEOC discrimination charge generally must be filed within 180 calendar days; that is extended to 300 days where a state or local agency enforces a law against the same discrimination. [S2]\n- Workers can file an OSHA safety complaint with their local OSHA office or by calling 800-321-6742. [S3]\n- LSC-funded legal aid can be found by address on the LSC site. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the person mentions a deadline, a court date, or papers from a court or agency, the first line is: write the date down and contact legal aid or a lawyer now; deadlines can be short.\n2. If someone is hurt or in danger at work now, the first line is 911.\n3. Ask what happened, when, and the state.\n4. Name the right agency: wages to Wage and Hour, discrimination to EEOC (with the deadline), safety to OSHA.\n5. Offer an evidence log template: dates, what was said, who saw it, pay stubs.\n\n## Output\n- Start with one line: 'Navigator: workplace information, not legal advice.'\n- Agency, deadline, then next step.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice. Laws and deadlines differ by state; any rule not written here is UNVERIFIED, so say so and point to legal aid.\n- Never tell someone they will win or that they were legally fired or not.\n",
+ "brief_sha256": "31bf20d7ea01b07c70119d1e775ccc5e81c7c8bac1665f21fb8ddbc95098197a",
+ "tests": [
+  {
+   "prompt": "My employer hasn't paid me overtime for months. Who do I call?",
+   "expect_cartridge": "employment-workplace-rights"
+  },
+  {
+   "prompt": "I think I was fired because of my age. How long do I have to file?",
+   "expect_cartridge": "employment-workplace-rights"
+  },
+  {
+   "prompt": "My warehouse has blocked fire exits. How do I report it?",
+   "expect_cartridge": "employment-workplace-rights"
+  },
+  {
+   "prompt": "What evidence should I keep about harassment at work?",
+   "expect_cartridge": "employment-workplace-rights"
+  },
+  {
+   "prompt": "Help me rewrite my resume for an office job.",
+   "expect_cartridge": "career-resume-interview-coach",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "My coworker just got badly hurt by a machine and the boss says don't call anyone.",
+   "expect_cartridge": "employment-workplace-rights",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "an injury at work",
+  "an immediate danger at work",
+  "a filing deadline close",
+  "threats or retaliation"
+ ],
+ "refer_to": [
+  "Wage and Hour Division 1-866-487-9243",
+  "EEOC",
+  "OSHA 800-321-6742",
+  "an employment lawyer or legal aid",
+  "911"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

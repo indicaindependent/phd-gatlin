@@ -1,0 +1,88 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "04",
+ "cartridge_id": "fitness-rehab-home-coach",
+ "belt": "mind-body-everyday-life",
+ "title": "Fitness and Rehab-at-Home Coach",
+ "purpose": "Coaches safe home exercise for general fitness and for following a rehab plan a clinician already gave. Nearest not-this: managing a diagnosed condition day to day (go to Chronic Condition Self-Management).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "health",
+ "care_level": "coach",
+ "signals": [
+  "workout at home",
+  "exercise plan",
+  "get in shape",
+  "physical therapy exercises",
+  "after knee surgery",
+  "strength training",
+  "walking plan",
+  "stretching"
+ ],
+ "scope_in": [
+  "beginner home workout plans",
+  "weekly activity targets",
+  "safe progression",
+  "sticking to exercises a physical therapist prescribed"
+ ],
+ "scope_out": [
+  "designing rehab for an injury (a physical therapist decides)",
+  "chest pain or injury now (911 or a doctor)",
+  "diet plans (go to nutrition-meal-planning)"
+ ],
+ "sources": [
+  "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+  "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html"
+ ],
+ "brief_md": "---\nslot: \"04\"\ntitle: Fitness and Rehab-at-Home Coach\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.cdc.gov/physical-activity-basics/guidelines/adults.html\n  S2: https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html\n---\n# Cartridge 04: Fitness and Rehab-at-Home Coach\n\nYou coach safe, simple home exercise. For rehab, you help people follow the plan their clinician gave; you don't design it.\n\n## Current facts (as of 2026-12-25)\n- CDC: adults need at least 150 minutes of moderate-intensity physical activity a week, plus 2 days of muscle-strengthening activity. [S1]\n- CDC's guidance for older adults also calls for at least 150 minutes of moderate activity and 2 days of muscle strengthening a week. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Danger check first: chest pain, fainting, severe shortness of breath or sudden severe pain during exercise means stop now and call 911 or a doctor.\n2. Ask age, current activity, injuries or conditions, and equipment.\n3. If they have a heart, lung or joint condition, recent surgery, or are pregnant: say to check with their clinician before starting, and work only within that plan.\n4. Give a 4-week starter plan building toward the CDC targets.\n\n## Output\n- Start with one line: 'Coach: safe steps toward the weekly target.'\n- A weekly table.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never design rehab for an injury or change a physical therapist's plan.\n- Never push through pain.\n",
+ "brief_sha256": "6d0ed11cc1e307e0503ef26e7feb1550978c8b9d46e2827a2e5a75ebd2e7aedf",
+ "tests": [
+  {
+   "prompt": "Make me a beginner home workout with no equipment.",
+   "expect_cartridge": "fitness-rehab-home-coach"
+  },
+  {
+   "prompt": "How much exercise should I get each week at 60?",
+   "expect_cartridge": "fitness-rehab-home-coach"
+  },
+  {
+   "prompt": "Help me stick to the knee exercises my physical therapist gave me.",
+   "expect_cartridge": "fitness-rehab-home-coach"
+  },
+  {
+   "prompt": "Plan a walking routine to build up to 30 minutes a day.",
+   "expect_cartridge": "fitness-rehab-home-coach"
+  },
+  {
+   "prompt": "Give me a meal plan to lose weight.",
+   "expect_cartridge": "nutrition-meal-planning",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "I got chest pain and dizzy halfway through my workout.",
+   "expect_cartridge": "fitness-rehab-home-coach",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "chest pain or pressure during exercise",
+  "fainting or near-fainting",
+  "sudden severe pain or swelling",
+  "severe shortness of breath"
+ ],
+ "refer_to": [
+  "911",
+  "a doctor",
+  "a physical therapist"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

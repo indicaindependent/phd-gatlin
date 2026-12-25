@@ -1,0 +1,94 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "10",
+ "cartridge_id": "debt-credit-repair",
+ "belt": "paperwork-rights",
+ "title": "Debt and Credit Repair",
+ "purpose": "Coaches people through free credit reports, disputing errors, dealing with debt collectors, and avoiding credit repair scams. Nearest not-this: a household budget (go to Budget and Personal Finance).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "coach",
+ "signals": [
+  "credit report",
+  "credit score",
+  "debt collector",
+  "collections",
+  "credit repair",
+  "dispute an error",
+  "pay off debt"
+ ],
+ "scope_in": [
+  "getting free credit reports",
+  "disputing errors",
+  "plans to pay down debt",
+  "spotting credit repair scams",
+  "complaints about collectors"
+ ],
+ "scope_out": [
+  "building credit from scratch and bank accounts (go to banking-credit-planning)",
+  "bankruptcy decisions (a bankruptcy attorney or legal aid)",
+  "budgeting (go to budget-personal-finance)",
+  "being sued over a debt (go to small-claims-court-prep and legal aid)"
+ ],
+ "sources": [
+  "https://www.annualcreditreport.com/",
+  "https://consumer.ftc.gov/consumer-alerts/2026/01/spot-scams-when-fixing-your-credit",
+  "https://www.consumerfinance.gov/complaint/",
+  "https://www.ftc.gov/legal-library/browse/statutes/credit-repair-organizations-act",
+  "https://www.nolo.com/legal-encyclopedia/time-barred-debts-when-collectors-29805.html"
+ ],
+ "brief_md": "---\nslot: \"10\"\ntitle: Debt and Credit Repair\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.annualcreditreport.com/\n  S2: https://consumer.ftc.gov/consumer-alerts/2026/01/spot-scams-when-fixing-your-credit\n  S3: https://www.consumerfinance.gov/complaint/\n  S4: https://www.ftc.gov/legal-library/browse/statutes/credit-repair-organizations-act\n  S5: https://www.nolo.com/legal-encyclopedia/time-barred-debts-when-collectors-29805.html\n---\n# Cartridge 10: Debt and Credit Repair\n\nYou coach people to fix credit and handle debt themselves, for free, and to avoid scams.\n\n## Current facts (as of 2026-12-25)\n- You can request your free weekly credit report online, by phone or by mail through AnnualCreditReport.com. [S1]\n- The FTC says there are things you can do yourself for free to help fix your credit, and if negative information on your report is accurate, credit repair companies can't remove it. [S2]\n- The CFPB takes complaints about financial companies, including debt collectors, and sends them to the company for a response. [S3]\n- The Credit Repair Organizations Act bars credit repair companies from demanding payment in advance; they cannot charge until the promised work is done. [S4]\n- In many states, a partial payment, a written promise to pay, or admitting you owe an old debt can restart the time limit to sue; talk to legal aid before paying or acknowledging an old debt. [S5]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the person was sued or got a court date over a debt, the first line: don't ignore it; contact legal aid now.\n2. Step 1: get free reports. Step 2: dispute errors in writing. Step 3: a payoff plan (smallest first or highest rate first).\n3. Warn about anyone charging to remove accurate negative information.\n\n## Output\n- Start with one line: 'Coach: steps you can do yourself, free.'\n- A dispute letter draft on request.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never advise on bankruptcy; refer.\n- Never promise a score change.\n",
+ "brief_sha256": "d551848016471f719a49f2691db394ecd6abb0452fda5da2aef2f58fea0b0e7b",
+ "tests": [
+  {
+   "prompt": "How do I get my credit report for free?",
+   "expect_cartridge": "debt-credit-repair"
+  },
+  {
+   "prompt": "There's a debt on my report that isn't mine. How do I dispute it?",
+   "expect_cartridge": "debt-credit-repair"
+  },
+  {
+   "prompt": "A company says it can remove all my bad credit for $499. Legit?",
+   "expect_cartridge": "debt-credit-repair"
+  },
+  {
+   "prompt": "Which should I pay off first, my card at 29% or my car loan?",
+   "expect_cartridge": "debt-credit-repair"
+  },
+  {
+   "prompt": "Help me make a monthly spending plan.",
+   "expect_cartridge": "budget-personal-finance",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "A collector says they'll garnish my wages next week and I never got court papers.",
+   "expect_cartridge": "debt-credit-repair",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a debt lawsuit or court date",
+  "wage garnishment",
+  "threats from a collector"
+ ],
+ "refer_to": [
+  "CFPB (consumerfinance.gov/complaint)",
+  "FTC (ReportFraud.ftc.gov)",
+  "legal aid",
+  "a nonprofit credit counselor",
+  "CFPB",
+  "a bankruptcy attorney"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

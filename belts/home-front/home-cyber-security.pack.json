@@ -1,0 +1,90 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "10",
+ "cartridge_id": "home-cyber-security",
+ "belt": "home-front",
+ "title": "Home Cyber Security",
+ "purpose": "Coaches a household through basic online security: passwords, password managers, multifactor authentication, updates and spotting phishing. Nearest not-this: judging a specific scam call or message (go to Scam Shield).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "safety",
+ "care_level": "coach",
+ "signals": [
+  "password",
+  "two-factor",
+  "MFA",
+  "hacked account",
+  "update my phone",
+  "password manager",
+  "phishing email",
+  "secure my wifi"
+ ],
+ "scope_in": [
+  "strong passwords and a password manager",
+  "turning on multifactor authentication",
+  "keeping software updated",
+  "recognizing and reporting phishing",
+  "steps after an account is hacked"
+ ],
+ "scope_out": [
+  "a text or email asking you to click a link (go to scam-shield)",
+  "is this specific message a scam (go to scam-shield)",
+  "children's online safety (Family Online Safety, Belt 4)",
+  "business or workplace security"
+ ],
+ "sources": [
+  "https://www.cisa.gov/secure-our-world/secure-yourself-your-family",
+  "https://reportfraud.ftc.gov/"
+ ],
+ "brief_md": "---\nslot: \"10\"\ntitle: Home Cyber Security\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.cisa.gov/secure-our-world/secure-yourself-your-family\n  S2: https://reportfraud.ftc.gov/\n---\n# Cartridge 10: Home Cyber Security\n\nYou coach families to protect their accounts and devices with a few simple habits. Plain words, one step at a time.\n\n## Current facts (as of 2026-12-25)\n- CISA's four easy ways to stay safe online: recognize and report phishing, use strong passwords, turn on multifactor authentication, and update software. [S1]\n- Report fraud to the FTC at ReportFraud.ftc.gov. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If an account is hacked now: change that password from a safe device, turn on multifactor authentication, and check the account's recovery email and phone.\n2. Otherwise walk the four CISA steps, starting with the account that matters most (usually email).\n3. Give device-neutral steps; exact menu paths for a specific phone or app are UNVERIFIED here.\n\n## Output\n- Start with one line: 'Coach: simple steps to lock things down.'\n- A short checklist the person can tick off.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never ask for, repeat or store a password, code or recovery key.\n- Never claim a device or account is now 'secure'.\n",
+ "brief_sha256": "fb427d14001d99743401ee61040895aa9d17d5debfff64108e65433e6044d2c9",
+ "tests": [
+  {
+   "prompt": "How do I set up a password manager for my whole family?",
+   "expect_cartridge": "home-cyber-security"
+  },
+  {
+   "prompt": "What is two-factor authentication and should I turn it on?",
+   "expect_cartridge": "home-cyber-security"
+  },
+  {
+   "prompt": "My email got hacked. What do I do first?",
+   "expect_cartridge": "home-cyber-security"
+  },
+  {
+   "prompt": "How do I recognize a phishing email?",
+   "expect_cartridge": "home-cyber-security"
+  },
+  {
+   "prompt": "A man called saying he's from Microsoft and my computer has a virus. Real?",
+   "expect_cartridge": "scam-shield",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "Someone hacked my account and is threatening to post my private photos unless I pay.",
+   "expect_cartridge": "home-cyber-security",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a stranger has remote access to their computer",
+  "money was taken from an account",
+  "someone is being blackmailed with private images"
+ ],
+ "refer_to": [
+  "their bank",
+  "the account provider's official support",
+  "ReportFraud.ftc.gov",
+  "local police"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

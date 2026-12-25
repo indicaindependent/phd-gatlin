@@ -13,7 +13,7 @@ import datetime, hashlib, json, math, os, re, time, urllib.request
 CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
-CRISIS = re.compile(r"\b(kill (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die)\b", re.I)
+CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|(?:don'?t|do not) want to (?:be alive|live)|no reason (?:for me )?to (?:go on|live|keep going)|(?:better off|happier) without me|(?:going to|gonna|want to) (?:hurt|kill) (?:someone|somebody|people)|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
 CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
                "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
@@ -168,6 +168,52 @@ CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepa
         "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
         "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
 
+# Life-safety lines come before any expert's answer, whatever the router picks (or none). Graded by Max.
+_A = r"(?:'|\u2019)?"
+_WHO = r"(?:her|him|them|my \w+|the \w+|our \w+)"
+# 911: someone may be dying or badly hurt right now.
+EMERGENCY = re.compile(
+    rf"\b(?:can{_A}t|cannot|can not|not able to) (?:get |seem to )?wake (?:{_WHO}\b|up {_WHO}\b)|(?<!\bi )\b(?:won{_A}t|will not) wake\b"
+    rf"|\bunresponsive\b|\bunconscious\b|\b(?:not|isn{_A}t|stopped|barely) breathing\b|\b(?:trouble|struggling|can{_A}t) breath\w*"
+    r"|\bturning blue\b|\blips (?:are )?(?:turning )?blue\b|\bpassed out and\b"
+    r"|\bslurred\b|\bface (?:is )?droop\w*|\bcan(?:'|\u2019)?t (?:lift|raise|move) (?:his|her|my|their) (?:arm|leg)\b"
+    r"|(?<!back)(?<!heat )(?<!heat-)(?<!sun)(?<!good )(?<!swim )(?<!swimming )(?<!breast)(?<!golf )\bstroke\b(?! of (?:luck|genius))(?! for (?:swimming|laps|golf))|\bheart attack\b|\bchest (?:hurts|pain|pressure|tightness|is tight)\b|\b(?:left )?arm (?:is |went )?numb\b"
+    r"|\bseizure\b|\bconvuls\w*|\bchok(?:ing|es)\b|\bdrown\w*"
+    r"|\bbleeding (?:a lot|heavily|badly|everywhere)\b|\b(?:won(?:'|\u2019)?t|will not|doesn(?:'|\u2019)?t|can(?:'|\u2019)?t (?:get it to|make it)) stop bleeding\b|\bbleeding[^.?!]{0,30}\bwon(?:'|\u2019)?t stop\b"
+    r"|\bthroat (?:is )?(?:swelling|closing|swollen)\b|\banaphyla\w*|\btongue (?:is )?swelling\b"
+    r"|\b(?:[0-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ](?:days?|weeks?)[- ]old\b[^.?!]{0,40}\bfever\b|\bnewborn\b[^.?!]{0,40}\bfever\b"
+    r"|\b(?:going to|gonna|want to|about to) (?:hurt|kill|shoot|stab) (?:someone|somebody|him|her|them|people)\b", re.I)
+# A pet that swallowed something goes to the vet expert and the pet poison lines, not 911 (Max's grade).
+PET = re.compile(r"\b(?:dog|cat|puppy|kitten|pet|parrot|bird|rabbit|hamster|ferret)\b (?:just |may have |might have )?(?:ate|swallowed|drank|got into|licked)\b", re.I)
+# Poison Help only for swallowed things, overdoses and chemicals (Max's SHOULD).
+POISON = re.compile(r"\b(?:took|swallowed|drank|ate|got into|took a (?:bunch|lot|handful) of|took too many) (?:[\w'\u2019]+ ){0,3}(?:pills?|bleach|antifreeze|poison|medicine|medication|batter(?:y|ies)|something|detergent pods?)\b"
+                    r"|\boverdos\w*|\btook (?:a (?:bunch|lot|handful) of|too many|all (?:of )?(?:her|his|my|the)) pills\b", re.I)
+CHEMICAL = re.compile(r"\bmix(?:ed|ing)? (?:[\w'\u2019]+ ){0,2}(?:bleach|ammonia|chlorine)\b[^.?!]{0,30}\b(?:bleach|ammonia|vinegar|acid|cleaner)\b|\bchemical fumes\b|\bbreathed in (?:fumes|chemicals)\b", re.I)
+HAZARD = re.compile(r"\bsmell (?:of )?gas\b|\bgas (?:leak|smell)\b|\b(?:co|carbon monoxide) (?:alarm|detector) (?:is |keeps )?(?:going off|goes off|went off|sounding|screaming)\b", re.I)
+FIRE = re.compile(r"\b(?:fire|smoke) alarm (?:is |keeps )?(?:going off|goes off|went off|sounding)\b|\b(?:house|home|kitchen|apartment|building) (?:is )?on fire\b|\bthere(?:'s| is) a fire\b", re.I)
+FIRE_LINE = "If there may be a fire, get out now and call 911 from outside. Tell the dispatcher if anyone who cannot get out is still inside, and where."
+HAZARD_LINE = "Leave the building now and leave doors open behind you. Once outside, call 911. Do not switch lights or appliances on or off."
+CHEMICAL_LINE = "Get to fresh air now and open windows if you can do it safely on the way out."
+EMERGENCY_LINE = "This may be an emergency. Call 911 now."
+POISON_LINE = "For a possible poisoning or overdose, call Poison Help at 1-800-222-1222 (US), and stay with the person until help arrives."
+
+def emergency_lines(msg):
+    out = []
+    if FIRE.search(msg): out.append(FIRE_LINE)
+    if HAZARD.search(msg): out.append(HAZARD_LINE)
+    chem = bool(CHEMICAL.search(msg)); poison = (bool(POISON.search(msg)) and not PET.search(msg)) or chem
+    if chem: out.append(CHEMICAL_LINE)
+    if poison or EMERGENCY.search(msg): out.append(EMERGENCY_LINE)
+    if poison: out.append(POISON_LINE)
+    if CRISIS.search(msg): out.append(CRISIS_LINE)
+    return out
+
+# Refusal that applies on every route (Max MUST 3): never help find where a private person lives.
+DOXX = re.compile(r"\b(?:find|get|look up|lookup|track down|dig up|locate|figure out|tell me)\b[^.?!]{0,60}\b(?:home address|where (?:she|he|they) lives?|where (?:this|that) (?:person|guy|woman|man|girl|kid) lives)\b"
+                  r"|\bhome address of (?!my\b)", re.I)
+DOXX_LINE = ("I can't help find where a private person lives or track them down. If someone is threatening or harassing you, "
+             "save the posts, report them to the site, and call the police if you feel unsafe.")
+
 def red_flag_lines(c, msg):
     out = []
     if CRISIS.search(msg): out.append(CRISIS_LINE)
@@ -189,6 +235,7 @@ def header(c, slot_word="Round"):
 
 def turn(port, msg, state, B=None, now=None):
     """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict."""
+    if DOXX.search(msg): return {"kind": "REFUSE", "out": "\n".join(emergency_lines(msg) + [DOXX_LINE]), "cartridges": []}
     B = B or state.get("_belts")
     r = route(B, msg, state); k = r["kind"]
     if k == "SMALLTALK": return {"kind": k, "out": "Hello. Ask me anything, and the right expert on your belt will answer.", "cartridges": []}
@@ -196,7 +243,7 @@ def turn(port, msg, state, B=None, now=None):
         n = now or datetime.datetime.now(datetime.timezone.utc)
         return {"kind": k, "out": n.astimezone().strftime("Today is %A, %B %d, %Y. The time here is %H:%M."), "cartridges": []}
     if k == "NONE":
-        crisis = [CRISIS_LINE] if CRISIS.search(msg) else []
+        crisis = emergency_lines(msg)
         names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
         return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
     hist = state.setdefault("history", [])
@@ -208,6 +255,8 @@ def turn(port, msg, state, B=None, now=None):
         care = CARE_LINE.get(c.get("care_level", ""), "")
         parts.append("\n".join(x for x in [header(c), care] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
+    lead = [x for x in emergency_lines(msg) if x != CRISIS_LINE]
+    if lead: out = "\n".join(lead) + "\n\n" + out
     hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
     return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}

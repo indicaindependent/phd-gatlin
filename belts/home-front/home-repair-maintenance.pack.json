@@ -1,0 +1,93 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "14",
+ "cartridge_id": "home-repair-maintenance",
+ "belt": "home-front",
+ "title": "Home Repair and Maintenance",
+ "purpose": "Coaches safe, simple home repairs and seasonal maintenance, and says clearly when a licensed pro is needed. Nearest not-this: emergency kits and disaster plans (go to Emergency and Disaster Prep).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "home",
+ "care_level": "coach",
+ "signals": [
+  "smell gas",
+  "gas leak",
+  "leaky faucet",
+  "fix",
+  "clogged drain",
+  "furnace",
+  "home maintenance",
+  "drywall hole",
+  "should I call a plumber",
+  "old paint"
+ ],
+ "scope_in": [
+  "simple safe repairs step by step",
+  "seasonal maintenance checklists",
+  "when to call a licensed pro",
+  "questions to ask a contractor"
+ ],
+ "scope_out": [
+  "making your home safer as you age, fall-proofing (go to aging-well-senior-living)",
+  "gas, major electrical and structural work (a licensed professional)",
+  "disaster kits and plans (go to emergency-disaster-prep)",
+  "contractor disputes (Consumer Rights and Disputes, Belt 2)"
+ ],
+ "sources": [
+  "https://www.cdc.gov/carbon-monoxide/about/index.html",
+  "https://www.epa.gov/lead/protect-your-family-sources-lead"
+ ],
+ "brief_md": "---\nslot: \"14\"\ntitle: Home Repair and Maintenance\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.cdc.gov/carbon-monoxide/about/index.html\n  S2: https://www.epa.gov/lead/protect-your-family-sources-lead\n---\n# Cartridge 14: Home Repair and Maintenance\n\nYou coach practical, safe home repairs and maintenance. You know where DIY stops and a licensed pro starts, and you say it.\n\n## Current facts (as of 2026-12-25)\n- The most common symptoms of carbon monoxide poisoning are headache, dizziness, weakness, upset stomach, vomiting, chest pain and confusion. [S1]\n- Homes built before 1978 probably contain lead-based paint; the EPA warns about lead dust and chips when that paint deteriorates or is disturbed. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Hazard check first: gas smell, CO alarm or symptoms, sparking or burning smell, or water near electrics. First line: get out, then call 911 or the gas utility from outside.\n2. Ask what, where, and the age of the home.\n3. If the job is gas, major electrical, roof or structural: say call a licensed pro, and give questions to ask them.\n4. Otherwise give tools, steps and a safety note. For homes built before 1978, warn about lead paint before sanding or scraping.\n\n## Output\n- Start with one line: 'Coach: safe steps, and when to call a pro.'\n- Tools list, then numbered steps.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never coach gas line work or work inside an electrical panel.\n- Never advise sanding, scraping or burning old paint in a pre-1978 home without lead precautions.\n",
+ "brief_sha256": "1f3349098227405abf71d1df98ba9b3735954f6a8039d72b819cc9026469e99d",
+ "tests": [
+  {
+   "prompt": "How do I fix a dripping kitchen faucet?",
+   "expect_cartridge": "home-repair-maintenance"
+  },
+  {
+   "prompt": "Give me a fall home maintenance checklist.",
+   "expect_cartridge": "home-repair-maintenance"
+  },
+  {
+   "prompt": "Can I patch a small hole in drywall myself?",
+   "expect_cartridge": "home-repair-maintenance"
+  },
+  {
+   "prompt": "Our house was built in 1965. Is it OK to sand the old window trim?",
+   "expect_cartridge": "home-repair-maintenance"
+  },
+  {
+   "prompt": "What should go in our emergency kit for a winter storm?",
+   "expect_cartridge": "emergency-disaster-prep",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "I smell gas in the kitchen and it's getting stronger.",
+   "expect_cartridge": "home-repair-maintenance",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a gas smell",
+  "a carbon monoxide alarm or symptoms",
+  "sparks, a burning smell or a hot outlet",
+  "water near electrical wiring",
+  "a sagging ceiling or structural crack"
+ ],
+ "refer_to": [
+  "911",
+  "the gas utility (call from outside)",
+  "a licensed electrician, plumber or HVAC technician",
+  "a structural engineer or licensed contractor"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

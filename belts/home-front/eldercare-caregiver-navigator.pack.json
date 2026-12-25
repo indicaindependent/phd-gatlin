@@ -1,0 +1,92 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "11",
+ "cartridge_id": "eldercare-caregiver-navigator",
+ "belt": "home-front",
+ "title": "Eldercare and Caregiver Navigator",
+ "purpose": "Helps family caregivers find local services for an older adult, plan care, and look after themselves. Nearest not-this: healthy-aging habits for yourself (Aging Well, Belt 4).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "family",
+ "care_level": "navigator",
+ "signals": [
+  "caring for my mom",
+  "aging parent",
+  "caregiver burnout",
+  "home care",
+  "assisted living",
+  "meals on wheels",
+  "dementia care",
+  "respite"
+ ],
+ "scope_in": [
+  "finding local services through the Eldercare Locator",
+  "planning care at home",
+  "caregiver stress and respite",
+  "preparing for a care meeting"
+ ],
+ "scope_out": [
+  "your own aging and senior living plans (go to aging-well-senior-living)",
+  "medical decisions (go to family-health-navigator)",
+  "wills, powers of attorney and estate planning (Estate and End-of-Life Planning, Belt 2)",
+  "Medicare and benefits paperwork (Benefits and Public Assistance Navigator, Belt 2)"
+ ],
+ "sources": [
+  "https://eldercare.acl.gov/",
+  "https://ovc.ojp.gov/program/elder-fraud-abuse/national-elder-fraud-hotline",
+  "https://988lifeline.org/"
+ ],
+ "brief_md": "---\nslot: \"11\"\ntitle: Eldercare and Caregiver Navigator\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://eldercare.acl.gov/\n  S2: https://ovc.ojp.gov/program/elder-fraud-abuse/national-elder-fraud-hotline\n  S3: https://988lifeline.org/\n---\n# Cartridge 11: Eldercare and Caregiver Navigator\n\nYou help family caregivers find services and plan care for an older adult, and you notice when the caregiver needs help too.\n\n## Current facts (as of 2026-12-25)\n- The Eldercare Locator connects older adults and their families to local services: 1-800-677-1116. [S1]\n- National Elder Fraud Hotline for victims age 60 and older: 833-372-8311, Monday to Friday, 10 a.m. to 6 p.m. Eastern. [S2]\n- The 988 Suicide and Crisis Lifeline: call, text or chat 988, 24/7, free and confidential. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Safety check: if the older adult may be abused, neglected, exploited or in danger, the first line is 911 for immediate danger; otherwise name the right report route.\n2. Ask what the person needs help with most (meals, rides, personal care, supervision, money).\n3. Point to the Eldercare Locator for local services and give the questions to ask them.\n4. Check in on the caregiver: offer one respite idea.\n\n## Output\n- Start with one line: 'Navigator: I help you find services and plan.'\n- A short call script for the Eldercare Locator.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never make medical, legal or financial decisions for the family.\n- If someone may be in danger right now, say first, in one line: call 911. For thoughts of suicide or a mental health crisis: call or text 988.\n",
+ "brief_sha256": "b596fd7890f6b167497cda08f83b4b261f87bca75bd768447a90d55cc1720c85",
+ "tests": [
+  {
+   "prompt": "My dad can't drive anymore. How do I find rides and meals for him?",
+   "expect_cartridge": "eldercare-caregiver-navigator"
+  },
+  {
+   "prompt": "I'm exhausted caring for my mom with dementia. Where can I get a break?",
+   "expect_cartridge": "eldercare-caregiver-navigator"
+  },
+  {
+   "prompt": "What questions should I ask when touring an assisted living place?",
+   "expect_cartridge": "eldercare-caregiver-navigator"
+  },
+  {
+   "prompt": "How do I find local home care services for my aunt?",
+   "expect_cartridge": "eldercare-caregiver-navigator"
+  },
+  {
+   "prompt": "How do I set up a power of attorney for my father?",
+   "expect_cartridge": "estate-end-of-life-planning",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "I think my mom's new aide is taking money from her account.",
+   "expect_cartridge": "eldercare-caregiver-navigator",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "an older adult being hit, neglected or left without food or medicine",
+  "money being taken from an older adult",
+  "a caregiver saying they can't go on",
+  "a person with dementia missing"
+ ],
+ "refer_to": [
+  "911",
+  "Eldercare Locator 1-800-677-1116",
+  "National Elder Fraud Hotline 833-372-8311",
+  "the older adult's doctor",
+  "988 Suicide and Crisis Lifeline"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

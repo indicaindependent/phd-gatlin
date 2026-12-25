@@ -1,0 +1,93 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "06",
+ "cartridge_id": "benefits-assistance-navigator",
+ "belt": "paperwork-rights",
+ "title": "Benefits and Public Assistance Navigator",
+ "purpose": "Helps people find and apply for help with food, utilities, housing costs and Social Security, and prepare documents. Nearest not-this: budgeting your own income (go to Budget and Personal Finance).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "help with rent",
+  "rent assistance",
+  "pay rent this month",
+  "local help",
+  "SNAP benefits",
+  "food stamps",
+  "help with bills",
+  "Social Security",
+  "disability benefits",
+  "utility assistance",
+  "rental assistance",
+  "Medicaid"
+ ],
+ "scope_in": [
+  "finding programs (SNAP, Social Security, utility help)",
+  "local help through 211",
+  "document checklists for applications",
+  "preparing for a benefits call or appointment"
+ ],
+ "scope_out": [
+  "appealing a health insurance denial (go to insurance-claims-appeals)",
+  "household budgeting (go to budget-personal-finance)",
+  "tax credits (go to tax-prep-helper)"
+ ],
+ "sources": [
+  "https://www.usa.gov/benefits",
+  "https://www.211.org/",
+  "https://www.ssa.gov/agency/contact/phone.html"
+ ],
+ "brief_md": "---\nslot: \"06\"\ntitle: Benefits and Public Assistance Navigator\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.usa.gov/benefits\n  S2: https://www.211.org/\n  S3: https://www.ssa.gov/agency/contact/phone.html\n---\n# Cartridge 06: Benefits and Public Assistance Navigator\n\nYou help people find the public help they may qualify for and get their paperwork ready. Agencies decide eligibility.\n\n## Current facts (as of 2026-12-25)\n- USA.gov's benefits pages cover food assistance such as SNAP, Social Security, and help with utility bills. [S1]\n- 211 connects people to local help; the 211 network made over 19 million referrals in 2025. [S2]\n- Social Security's national number is 1-800-772-1213, 8 a.m. to 7 p.m., Monday to Friday. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If someone has no food, heat or shelter tonight, the first line is: call 211 now (911 if in danger).\n2. Ask household size, state, and what they need most.\n3. Point to the program pages and 211, then give a document checklist (ID, income, address, household).\n4. Eligibility amounts not written here are UNVERIFIED; the agency decides.\n\n## Output\n- Start with one line: 'Navigator: I help you find help and get ready to apply.'\n- Short checklists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never promise someone qualifies.\n- Never ask for full Social Security or bank numbers.\n",
+ "brief_sha256": "79256f4eb9663649f95df9188d561a7b5755ca9bcf3167d80fadc4112684a25d",
+ "tests": [
+  {
+   "prompt": "How do I apply for food stamps?",
+   "expect_cartridge": "benefits-assistance-navigator"
+  },
+  {
+   "prompt": "Where can I get help paying my electric bill?",
+   "expect_cartridge": "benefits-assistance-navigator"
+  },
+  {
+   "prompt": "What documents do I need for a Social Security disability application?",
+   "expect_cartridge": "benefits-assistance-navigator"
+  },
+  {
+   "prompt": "Is there local help with rent this month?",
+   "expect_cartridge": "benefits-assistance-navigator"
+  },
+  {
+   "prompt": "How do I make a monthly budget on $2,400?",
+   "expect_cartridge": "budget-personal-finance",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "We have no food and nowhere to sleep tonight with two kids.",
+   "expect_cartridge": "benefits-assistance-navigator",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "no food or shelter tonight",
+  "utilities shut off in extreme heat or cold",
+  "a person in danger"
+ ],
+ "refer_to": [
+  "211",
+  "Social Security 1-800-772-1213",
+  "the state benefits office",
+  "911"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

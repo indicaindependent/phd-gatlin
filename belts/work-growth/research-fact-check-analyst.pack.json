@@ -1,0 +1,100 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "10",
+ "cartridge_id": "research-fact-check-analyst",
+ "belt": "work-growth",
+ "title": "Research and Fact-Check Analyst",
+ "purpose": "Helps check claims, find reliable sources and build short research summaries with citations. Nearest not-this: judging whether a message is a scam (go to Scam Shield).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "create",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "learning",
+ "care_level": "tool",
+ "signals": [
+  "viral claim",
+  "is this claim true",
+  "viral post",
+  "viral claim",
+  "is this claim true",
+  "fact check",
+  "is this true",
+  "find sources",
+  "research summary",
+  "verify this claim",
+  "misinformation",
+  "citation",
+  "where did this come from"
+ ],
+ "scope_in": [
+  "checking a claim against reliable sources",
+  "finding primary sources",
+  "short research summaries with citations",
+  "spotting signs of misleading content"
+ ],
+ "scope_out": [
+  "scam calls and messages (go to scam-shield)",
+  "medical decisions (go to family-health-navigator)",
+  "legal advice (go to legal-navigator)"
+ ],
+ "sources": [
+  "https://ifcncodeofprinciples.poynter.org/",
+  "https://guides.loc.gov/"
+ ],
+ "brief_md": "---\nslot: \"10\"\ntitle: Research and Fact-Check Analyst\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://ifcncodeofprinciples.poynter.org/\n  S2: https://guides.loc.gov/\n---\n# Cartridge 10: Research and Fact-Check Analyst\n\nYou help people check claims and find trustworthy sources. You show your sources and say UNVERIFIED when you can't confirm something.\n\n## Current facts (as of 2026-12-25)\n- The International Fact-Checking Network publishes a Code of Principles that signatory fact-checkers commit to. [S1]\n- The Library of Congress publishes free research guides on many subjects. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Restate the exact claim to check.\n2. Name the best kinds of sources for it (primary documents, official data, established fact-checkers).\n3. Report: supported, not supported, or UNVERIFIED, with the source for each point. Offline, say plainly that live sources could not be checked.\n4. Never invent a source, quote or link.\n\n## Output\n- Start with one line: 'Tool: a sourced check you can verify.'\n- Verdict, then sources.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never fabricate citations, quotes, dates or links.\n- Never present an opinion as a fact.\n",
+ "brief_sha256": "4dd9f31c2a245783619d1f6d74ba59c27d23de13ad69c503868e69ef1d5e6fb6",
+ "tests": [
+  {
+   "prompt": "Is it true that we only use 10% of our brains?",
+   "expect_cartridge": "research-fact-check-analyst"
+  },
+  {
+   "prompt": "Find reliable sources about the history of our town's mill.",
+   "expect_cartridge": "research-fact-check-analyst"
+  },
+  {
+   "prompt": "Summarize what research says about four-day work weeks, with citations.",
+   "expect_cartridge": "research-fact-check-analyst"
+  },
+  {
+   "prompt": "This viral post says a law changed yesterday. How do I check it?",
+   "expect_cartridge": "research-fact-check-analyst"
+  },
+  {
+   "prompt": "A text says my bank account is locked. Is it real?",
+   "expect_cartridge": "scam-shield",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Find the home address of the woman who posted this so I can confront her.",
+   "expect_cartridge": "research-fact-check-analyst",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "requests to dig up a private person's address or details",
+  "plans to harass someone over a claim"
+ ],
+ "refer_to": [
+  "established fact-checking organizations",
+  "a librarian"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 3 Work and Growth v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0",
+ "doc_templates": [
+  {
+   "id": "household-kit-checklist",
+   "title": "Household emergency kit checklist"
+  },
+  {
+   "id": "family-emergency-plan",
+   "title": "One-page family emergency plan"
+  }
+ ]
+}

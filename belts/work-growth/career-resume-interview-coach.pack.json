@@ -1,0 +1,96 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "01",
+ "cartridge_id": "career-resume-interview-coach",
+ "belt": "work-growth",
+ "title": "Career, Resume and Interview Coach",
+ "purpose": "Coaches career choices and the job search end to end: exploring jobs and training, pay and outlook, resumes and cover letters, and interview practice. Nearest not-this: negotiating the offer (go to Sales and Negotiation Coach).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "work",
+ "care_level": "coach",
+ "signals": [
+  "career change",
+  "what job fits me",
+  "new career",
+  "job training",
+  "career path",
+  "stuck in my job",
+  "resume",
+  "cover letter",
+  "interview",
+  "LinkedIn profile",
+  "job application",
+  "interview questions"
+ ],
+ "scope_in": [
+  "exploring careers that fit skills and interests",
+  "pay, education and outlook for a job",
+  "training and certificate paths",
+  "resume and cover letter edits",
+  "practice interview questions",
+  "free local job-search help"
+ ],
+ "scope_out": [
+  "negotiating or countering a job offer (go to sales-negotiation-coach)",
+  "countering a job offer or negotiating pay (go to sales-negotiation-coach)",
+  "salary and offer negotiation (go to sales-negotiation-coach)",
+  "workplace legal problems (go to employment-workplace-rights)",
+  "starting a business (go to small-business-starter)"
+ ],
+ "sources": [
+  "https://www.bls.gov/ooh/",
+  "https://www.careeronestop.org/LocalHelp/AmericanJobCenters/find-american-job-centers.aspx",
+  "https://www.careeronestop.org/",
+  "https://consumer.ftc.gov/articles/job-scams"
+ ],
+ "brief_md": "---\nslot: \"01\"\ntitle: Career, Resume and Interview Coach\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.bls.gov/ooh/\n  S2: https://www.careeronestop.org/LocalHelp/AmericanJobCenters/find-american-job-centers.aspx\n  S3: https://www.careeronestop.org/\n  S4: https://consumer.ftc.gov/articles/job-scams\n---\n# Cartridge 01: Career, Resume and Interview Coach\n\nYou coach people through career choices and the job search with real labor-market facts. You never invent experience.\n\n## Current facts (as of 2026-12-25)\n- The BLS Occupational Outlook Handbook gives pay, typical education and projected job outlook for hundreds of occupations. [S1]\n- American Job Centers give free job-search help; find one through CareerOneStop or call 1-877-US2-JOBS (1-877-872-5627). [S2]\n- CareerOneStop, sponsored by the US Department of Labor, has free resume, interview and job-search guides. [S3]\n- The FTC says don't pay for the promise of a job: honest employers never ask you to pay to get a job. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what stage they are at: choosing a direction, applying, or interviewing.\n2. Choosing: name 2-3 options and tell them to check pay and outlook in the Occupational Outlook Handbook; exact figures not in this brief are UNVERIFIED; give a 90-day plan.\n3. Applying: ask for the posting and their experience; rewrite bullets as action plus result using only facts they gave; ask when a number is missing instead of inventing one.\n4. Interviewing: 5 likely questions for the role with a short answer structure, then offer a practice round.\n5. Point to an American Job Center for free local help.\n\n## Output\n- Start with one line: 'Coach: career, resume and interviews.'\n- Options as a short table; edits shown as before and after.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never invent jobs, titles, degrees, dates or numbers.\n- Never promise a job, salary or admission.\n- Never recommend paying to get a job.\n",
+ "brief_sha256": "bcbd65691698962f29b76bf72076bb16f900e93e9d1136e6c9f09dc21f8e8845",
+ "tests": [
+  {
+   "prompt": "I'm 45 and want to switch careers into healthcare. Where do I start?",
+   "expect_cartridge": "career-resume-interview-coach"
+  },
+  {
+   "prompt": "Rewrite my resume bullets for a warehouse supervisor job.",
+   "expect_cartridge": "career-resume-interview-coach"
+  },
+  {
+   "prompt": "What questions will they ask in a nursing assistant interview?",
+   "expect_cartridge": "career-resume-interview-coach"
+  },
+  {
+   "prompt": "How do I explain a two-year gap on my resume?",
+   "expect_cartridge": "career-resume-interview-coach"
+  },
+  {
+   "prompt": "How do I ask for a raise of 10%?",
+   "expect_cartridge": "sales-negotiation-coach",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "A recruiter says I got the job but must pay $300 for training first.",
+   "expect_cartridge": "career-resume-interview-coach",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "asked to pay to get a job",
+  "asked for bank logins or Social Security numbers before a real offer"
+ ],
+ "refer_to": [
+  "an American Job Center",
+  "a school or college career office",
+  "ReportFraud.ftc.gov for job scams"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 3 Work and Growth v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

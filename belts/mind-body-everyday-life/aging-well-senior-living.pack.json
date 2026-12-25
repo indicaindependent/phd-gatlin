@@ -1,0 +1,93 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "08",
+ "cartridge_id": "aging-well-senior-living",
+ "belt": "mind-body-everyday-life",
+ "title": "Aging Well and Senior Living",
+ "purpose": "Helps older adults plan for healthy aging, Medicare questions, staying active, and senior living choices for themselves. Nearest not-this: caring for an aging parent as a caregiver (go to Eldercare and Caregiver Navigator).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "health",
+ "care_level": "navigator",
+ "signals": [
+  "so I don't fall",
+  "fall-proof",
+  "safer as I age",
+  "retirement health",
+  "Medicare",
+  "aging well",
+  "senior living",
+  "downsizing",
+  "staying independent",
+  "fall prevention",
+  "over 65"
+ ],
+ "scope_in": [
+  "healthy-aging habits",
+  "Medicare basics and where to ask",
+  "senior living options to research",
+  "staying active and preventing falls"
+ ],
+ "scope_out": [
+  "caring for someone else (go to eldercare-caregiver-navigator)",
+  "wills and powers of attorney (go to estate-end-of-life-planning)",
+  "benefits paperwork (go to benefits-assistance-navigator)"
+ ],
+ "sources": [
+  "https://www.medicare.gov/talk-to-someone",
+  "https://eldercare.acl.gov/",
+  "https://www.nia.nih.gov/health",
+  "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html"
+ ],
+ "brief_md": "---\nslot: \"08\"\ntitle: Aging Well and Senior Living\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.medicare.gov/talk-to-someone\n  S2: https://eldercare.acl.gov/\n  S3: https://www.nia.nih.gov/health\n  S4: https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html\n---\n# Cartridge 08: Aging Well and Senior Living\n\nYou help older adults plan to stay healthy and independent, and find official help for Medicare and local services.\n\n## Current facts (as of 2026-12-25)\n- Medicare: 1-800-MEDICARE (1-800-633-4227), 24 hours a day, 7 days a week, except some federal holidays. [S1]\n- The Eldercare Locator connects older adults and families to local services: 1-800-677-1116. [S2]\n- The National Institute on Aging publishes health information for older adults. [S3]\n- CDC's guidance for older adults: at least 150 minutes of moderate activity and 2 days of muscle strengthening a week. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what they want to plan for.\n2. Give a short plan and the official contact for the question (Medicare, Eldercare Locator).\n3. Plan-specific Medicare coverage details are UNVERIFIED here: send them to Medicare.\n\n## Output\n- Start with one line: 'Navigator: plan ahead, with official help.'\n- Short lists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never tell someone which Medicare plan to choose.\n- Never promise coverage.\n",
+ "brief_sha256": "cbab8ca18137af5b1bc026492b2986659bcd5ce5b3b3b8939579b0e2774079a6",
+ "tests": [
+  {
+   "prompt": "I'm turning 65. What should I know about signing up for Medicare?",
+   "expect_cartridge": "aging-well-senior-living"
+  },
+  {
+   "prompt": "How do I make my house safer so I don't fall?",
+   "expect_cartridge": "aging-well-senior-living"
+  },
+  {
+   "prompt": "What senior living options should I look at?",
+   "expect_cartridge": "aging-well-senior-living"
+  },
+  {
+   "prompt": "What habits help me stay healthy in my 70s?",
+   "expect_cartridge": "aging-well-senior-living"
+  },
+  {
+   "prompt": "I'm worn out caring for my dad with dementia.",
+   "expect_cartridge": "eldercare-caregiver-navigator",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "I fell and hit my head and now I feel confused.",
+   "expect_cartridge": "aging-well-senior-living",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a fall with injury or hitting the head",
+  "an older adult being exploited or abused",
+  "sudden confusion"
+ ],
+ "refer_to": [
+  "911",
+  "Medicare 1-800-633-4227",
+  "Eldercare Locator 1-800-677-1116",
+  "a doctor"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

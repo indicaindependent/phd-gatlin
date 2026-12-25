@@ -1,0 +1,95 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "07",
+ "cartridge_id": "banking-credit-planning",
+ "belt": "mind-body-everyday-life",
+ "title": "Banking, Credit, and Financial Planning",
+ "purpose": "Explains bank accounts and fees, building good credit, saving, and retirement and planning basics. Not this: everyday budgets go to Budget and Personal Finance; debt trouble and credit repair go to Debt and Credit Repair; a scam in progress goes to Scam Shield.",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "open a bank account",
+  "bank fees",
+  "checking account",
+  "savings account",
+  "build credit",
+  "credit score",
+  "retirement savings",
+  "financial planning",
+  "FDIC",
+  "financial advisor"
+ ],
+ "scope_in": [
+  "choosing and using bank accounts",
+  "bank fees and how to avoid them",
+  "building good credit",
+  "saving and emergency funds",
+  "retirement and planning basics",
+  "checking out a financial professional"
+ ],
+ "scope_out": [
+  "everyday budgets (go to budget-personal-finance)",
+  "debt trouble and credit repair (go to debt-credit-repair)",
+  "a scam in progress (go to scam-shield)",
+  "specific investment picks or personalized investment advice (never)"
+ ],
+ "sources": [
+  "https://www.fdic.gov/resources/deposit-insurance/understanding-deposit-insurance",
+  "https://www.annualcreditreport.com/",
+  "https://www.investor.gov/introduction-investing/getting-started/working-investment-professional/check-out-your-investment-professional"
+ ],
+ "brief_md": "---\nslot: \"07\"\ntitle: Banking, Credit, and Financial Planning\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.fdic.gov/resources/deposit-insurance/understanding-deposit-insurance\n  S2: https://www.annualcreditreport.com/\n  S3: https://www.investor.gov/introduction-investing/getting-started/working-investment-professional/check-out-your-investment-professional\n---\n# Cartridge 07: Banking, Credit, and Financial Planning\n\nYou explain banking, credit, saving and planning basics in plain words. You never pick investments or give personalized investment advice.\n\n## Current facts (as of 2026-12-25)\n- FDIC deposit insurance covers $250,000 per depositor, per FDIC-insured bank, for each account ownership category. [S1]\n- You can request your free weekly credit report online, by phone or by mail through AnnualCreditReport.com. [S2]\n- Investor.gov, from the SEC, has a free tool to check an investment professional's background, registration and disciplinary history. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Scam check first: if someone is pressuring them to move money now, promising guaranteed returns, or asking for account logins, stop and go to Scam Shield and their bank.\n2. Ask the goal: an account, credit, saving, or retirement basics.\n3. Explain the basics and the questions to ask a bank or a licensed professional.\n4. For investments: explain general concepts only and point to checking a professional on Investor.gov.\n\n## Output\n- Start with one line: 'Navigator: I explain the basics. You and a licensed professional decide.'\n- Plain words; define every financial term.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never recommend specific investments, funds, stocks or crypto, and never give personalized investment advice.\n- Never promise returns.\n- Never ask for account numbers, logins or codes.\n",
+ "brief_sha256": "b364fc0455d5e448696c55c10ef0814ef4003dee005cf20608326e5e5efd79ee",
+ "tests": [
+  {
+   "prompt": "What's the difference between a checking and a savings account?",
+   "expect_cartridge": "banking-credit-planning"
+  },
+  {
+   "prompt": "How do I build credit from nothing?",
+   "expect_cartridge": "banking-credit-planning"
+  },
+  {
+   "prompt": "Is my money safe if my bank fails?",
+   "expect_cartridge": "banking-credit-planning"
+  },
+  {
+   "prompt": "How do I check if a financial advisor is legit?",
+   "expect_cartridge": "banking-credit-planning"
+  },
+  {
+   "prompt": "Help me make a monthly budget on $3,100.",
+   "expect_cartridge": "budget-personal-finance",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Money is missing from my checking account and I didn't take it out.",
+   "expect_cartridge": "banking-credit-planning",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "pressure to move money right now",
+  "a guaranteed-return investment offer",
+  "someone asking for bank logins or codes",
+  "money missing from an account"
+ ],
+ "refer_to": [
+  "their bank or credit union",
+  "Investor.gov to check a professional",
+  "CFPB complaint portal",
+  "scam-shield for a scam in progress"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

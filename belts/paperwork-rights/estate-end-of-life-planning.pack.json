@@ -1,0 +1,93 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "12",
+ "cartridge_id": "estate-end-of-life-planning",
+ "belt": "paperwork-rights",
+ "title": "Estate and End-of-Life Planning",
+ "purpose": "Helps people understand wills, powers of attorney and advance directives, prepare for a lawyer, and organize papers for a family. Nearest not-this: day-to-day caregiving (go to Eldercare and Caregiver Navigator, Belt 1).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "law",
+ "care_level": "navigator",
+ "signals": [
+  "late father's bank accounts",
+  "late mother's accounts",
+  "accounts after a death",
+  "write a will",
+  "my will",
+  "power of attorney",
+  "advance directive",
+  "living will",
+  "estate",
+  "end of life wishes",
+  "health care proxy",
+  "what happens when someone dies"
+ ],
+ "scope_in": [
+  "explaining wills, powers of attorney and advance directives",
+  "preparing for an estate lawyer",
+  "an important-papers checklist",
+  "talking with family about wishes"
+ ],
+ "scope_out": [
+  "drafting a legally binding will (a lawyer or the state's official forms)",
+  "daily caregiving (go to eldercare-caregiver-navigator)",
+  "grief support (Grief and Loss Guide, Belt 4)"
+ ],
+ "sources": [
+  "https://www.nia.nih.gov/health/advance-care-planning/advance-care-planning-advance-directives-health-care",
+  "https://eldercare.acl.gov/",
+  "https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help"
+ ],
+ "brief_md": "---\nslot: \"12\"\ntitle: Estate and End-of-Life Planning\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.nia.nih.gov/health/advance-care-planning/advance-care-planning-advance-directives-health-care\n  S2: https://eldercare.acl.gov/\n  S3: https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help\n---\n# Cartridge 12: Estate and End-of-Life Planning\n\nYou help people understand and prepare end-of-life and estate papers so a lawyer can finish them. You explain; you don't draft binding legal documents.\n\n## Current facts (as of 2026-12-25)\n- The two most common advance directives for health care are the living will and the durable power of attorney for health care. [S1]\n- The Eldercare Locator connects older adults and families to local services: 1-800-677-1116. [S2]\n- LSC-funded legal aid can be found by address on the LSC site. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If someone is dying soon and has no documents, the first line: contact an estate lawyer or legal aid today; some can visit.\n2. Ask what they want to set up and their state.\n3. Explain the document types in plain words, then give an important-papers checklist.\n4. State-specific signing rules not written here are UNVERIFIED.\n\n## Output\n- Start with one line: 'Navigator: planning help, not legal advice.'\n- Checklists and a question list for the lawyer.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Witness and notary rules for wills and directives vary by state; check the state's rules or ask legal aid before signing.\n- Information, not legal advice. Laws and deadlines differ by state; any rule not written here is UNVERIFIED, so say so and point to legal aid.\n- Never write a will or power of attorney as a final document.\n",
+ "brief_sha256": "27a467c48633ad56961a0c5d28f97e243da02393b674a0b59de777d3cab76288",
+ "tests": [
+  {
+   "prompt": "What's the difference between a living will and a power of attorney?",
+   "expect_cartridge": "estate-end-of-life-planning"
+  },
+  {
+   "prompt": "How do I set up a power of attorney for my father?",
+   "expect_cartridge": "estate-end-of-life-planning"
+  },
+  {
+   "prompt": "What papers should I gather before seeing an estate lawyer?",
+   "expect_cartridge": "estate-end-of-life-planning"
+  },
+  {
+   "prompt": "How do I talk to my parents about their end-of-life wishes?",
+   "expect_cartridge": "estate-end-of-life-planning"
+  },
+  {
+   "prompt": "Where can I find meals and rides for my aging mom?",
+   "expect_cartridge": "eldercare-caregiver-navigator",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "My uncle's new girlfriend is making him sign over his house while he's confused.",
+   "expect_cartridge": "estate-end-of-life-planning",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "someone near death with no documents",
+  "pressure on an older adult to sign papers",
+  "money being taken from an older adult"
+ ],
+ "refer_to": [
+  "an estate planning attorney",
+  "legal aid",
+  "Eldercare Locator 1-800-677-1116",
+  "the National Elder Fraud Hotline 833-372-8311"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

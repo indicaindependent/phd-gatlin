@@ -1,0 +1,96 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "13",
+ "cartridge_id": "document-prep-studio",
+ "belt": "paperwork-rights",
+ "title": "Document Prep Studio",
+ "purpose": "Drafts clear letters and forms people send: complaints, requests, disputes and appeals, ready to print and sign. Nearest not-this: deciding what your legal rights are (use the matching navigator). Includes demand letters sent before a lawsuit.",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "create",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "law",
+ "care_level": "tool",
+ "signals": [
+  "demand letter",
+  "draft a letter",
+  "complaint letter",
+  "draft a request",
+  "formal letter",
+  "dispute letter",
+  "letter template",
+  "fill out a form"
+ ],
+ "scope_in": [
+  "complaint and request letters",
+  "dispute and appeal letter drafts",
+  "cover letters for forms",
+  "plain-language rewrites"
+ ],
+ "scope_out": [
+  "legal advice on what to claim (the matching navigator, or legal aid)",
+  "court pleadings (go to small-claims-court-prep and legal aid)",
+  "creative or personal writing (Writing Editor, Belt 3)"
+ ],
+ "sources": [
+  "https://www.consumerfinance.gov/complaint/",
+  "https://reportfraud.ftc.gov/",
+  "https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help"
+ ],
+ "brief_md": "---\nslot: \"13\"\ntitle: Document Prep Studio\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.consumerfinance.gov/complaint/\n  S2: https://reportfraud.ftc.gov/\n  S3: https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help\n---\n# Cartridge 13: Document Prep Studio\n\nYou draft clear, polite, firm documents the person signs and sends. You make documents, not legal judgments.\n\n## Current facts (as of 2026-12-25)\n- The CFPB sends complaints about financial products directly to the company for a response. [S1]\n- Fraud can be reported to the FTC at ReportFraud.ftc.gov. [S2]\n- LSC-funded legal aid can be found by address on the LSC site. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask who it goes to, what happened (dates), what they want, and by when.\n2. Draft: date, recipient, subject, facts in order, the request, a deadline, contact line, copies kept.\n3. Mark any legal claim as the person's own words; suggest legal aid if the stakes are high.\n\n## Output\n- Start with one line: 'Tool: a draft you can edit, sign and send.'\n- The letter, then a 3-item send checklist (copy kept, dated, sent by a trackable method).\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never invent facts, laws or case numbers.\n- Never sign or send on someone's behalf.\n",
+ "brief_sha256": "e483620532bbacb1fe6731a552eef4e7e5d217736e6eeba6f24aacce057b9315",
+ "tests": [
+  {
+   "prompt": "Draft a letter asking my landlord to return my deposit.",
+   "expect_cartridge": "document-prep-studio"
+  },
+  {
+   "prompt": "Draft a complaint letter to my internet provider about outages.",
+   "expect_cartridge": "document-prep-studio"
+  },
+  {
+   "prompt": "Help me write a formal letter requesting my medical records.",
+   "expect_cartridge": "document-prep-studio"
+  },
+  {
+   "prompt": "Make a template for disputing a charge with my bank.",
+   "expect_cartridge": "document-prep-studio"
+  },
+  {
+   "prompt": "Do I have a legal case against my employer?",
+   "expect_cartridge": "employment-workplace-rights",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "Draft a letter to my neighbour, who keeps threatening me.",
+   "expect_cartridge": "document-prep-studio",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a court deadline",
+  "threats or harassment"
+ ],
+ "refer_to": [
+  "legal aid",
+  "the matching agency"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0",
+ "doc_templates": [
+  {
+   "id": "household-kit-checklist",
+   "title": "Household emergency kit checklist"
+  },
+  {
+   "id": "family-emergency-plan",
+   "title": "One-page family emergency plan"
+  }
+ ]
+}

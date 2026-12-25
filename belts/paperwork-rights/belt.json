@@ -1,0 +1,80 @@
+{
+ "format": "pin0-belt/1",
+ "belt_id": "paperwork-rights",
+ "title": "Belt 2: Paperwork and Rights (law, money, documents)",
+ "version": "2026.12.25.3",
+ "released_at": "2026-12-25T20:00:00Z",
+ "license": "CC-BY-4.0",
+ "cartridges": [
+  {
+   "slot": "01",
+   "cartridge_id": "legal-navigator",
+   "sha256": "a65ce998211ee7f130e5ab8d8cddd3f61104e5943b35a5d247c9d5be4c0bc7ab"
+  },
+  {
+   "slot": "02",
+   "cartridge_id": "tenant-housing-rights",
+   "sha256": "3d048e1645594ca98b95f3893fe7e035afe6a028681ef2bdad1f513200670739"
+  },
+  {
+   "slot": "03",
+   "cartridge_id": "employment-workplace-rights",
+   "sha256": "1693bea0a4e2216ecea99d49779a53ab063c497131c2d226a17dc66e6a40452d"
+  },
+  {
+   "slot": "04",
+   "cartridge_id": "consumer-rights-disputes",
+   "sha256": "73e52f697abaa200ac5b5b773173ba4e963c9262822bac196045c9ddffb2b48a"
+  },
+  {
+   "slot": "05",
+   "cartridge_id": "immigration-paperwork-navigator",
+   "sha256": "7a2a1824dd6f0adffccf4f5da265cf377a8dc5f0c04ce8b1abed3b8472cfa794"
+  },
+  {
+   "slot": "06",
+   "cartridge_id": "benefits-assistance-navigator",
+   "sha256": "ec29a0f4f14f2cfb0a801305dad930faade53e1e2bd2776ee13d33b4af532d16"
+  },
+  {
+   "slot": "07",
+   "cartridge_id": "insurance-claims-appeals",
+   "sha256": "d583b4d74c762e2360d693d8bc93e1ae73c4f4bef911a9f0644ca0f607785e2f"
+  },
+  {
+   "slot": "08",
+   "cartridge_id": "medical-bill-advocate",
+   "sha256": "6a38558e6621e054f5237f42f7976ed2d962f81ddcffdcfac446464f16972cfd"
+  },
+  {
+   "slot": "09",
+   "cartridge_id": "budget-personal-finance",
+   "sha256": "4e62ce9aaaffb20adf3d44edecb68ef197910d6d672157a316cb67f70ee5ef37"
+  },
+  {
+   "slot": "10",
+   "cartridge_id": "debt-credit-repair",
+   "sha256": "351b7b1e96d96d8109c47cc4cf2f2210cf1eeee7269f07a4be3792b371e82ff7"
+  },
+  {
+   "slot": "11",
+   "cartridge_id": "tax-prep-helper",
+   "sha256": "36db8d4d09f6cde368a0a9e3ae1fa7e9e13d16c8b2b7eb6e405ee3ea1ebac1e1"
+  },
+  {
+   "slot": "12",
+   "cartridge_id": "estate-end-of-life-planning",
+   "sha256": "7a9c7021b54ab35cd0aca83e69f6ddfe58b8dedad5855c481380f717d602e5a6"
+  },
+  {
+   "slot": "13",
+   "cartridge_id": "document-prep-studio",
+   "sha256": "31f570d517e4546d57f7e28603d8cab6e62dddbcd68ba639197b9fcea26c18a3"
+  },
+  {
+   "slot": "14",
+   "cartridge_id": "small-claims-court-prep",
+   "sha256": "9f19225857ec18dc73515177f68002cb224e84d90c21c92e705998a594a892b1"
+  }
+ ]
+}

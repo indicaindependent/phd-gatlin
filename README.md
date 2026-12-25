@@ -29,6 +29,10 @@
 | Launcher (`windows/phd_launch.py`): one launcher at a time, each model server started only if its port is free (a healthy one is reused, a foreign one stops the launch with a plain message), Pin 0's model flags, HTTPS page on `phd.home.arpa`, opens the browser | working, tested on Linux CI with stand-in model servers | `python3 tests/run_launch_offline.py` |
 | Setup wizard (`windows/setup_server.py` + `setup_page/`): 8 steps on a local page (this PC, belts, downloads with progress, address and padlock with ONE admin prompt, passphrase, start with Windows, done); token-protected, 127.0.0.1 only | working, tested on Linux CI | `python3 tests/run_wizard_offline.py` |
 | Windows installer (`windows/build-msi.py`): a per-machine MSI with the official Python 3.12.10 embeddable package (SHA-256 pinned) and the cryptography wheels (checked against PyPI's digests); Start menu: **PHD Gatlin** (setup the first time, then the app) and **remove address and certificate**. The AI models are downloaded by setup, not shipped. | builds in CI (about 16 MB); **not yet installed on a real Windows PC**; not released | CI job `msi` |
+| Belt 1 Home Front (`belts/home-front/`, 14 experts, v2026.12.25.3) | **draft**; high-risk experts graded once, changed since, re-check pending | `python3 tests/run_belts_offline.py` |
+| Belt 2 Paperwork and Rights (`belts/paperwork-rights/`, 14 experts, v2026.12.25.3) | **draft**; high-risk experts graded once, changed since, re-check pending | `python3 tests/run_belts_offline.py` |
+| Belt 3 Work and Growth (`belts/work-growth/`, 14 experts, all low risk) | **draft** | `python3 tests/run_belts_offline.py` |
+| Belt 4 Mind, Body and Everyday Life (`belts/mind-body-everyday-life/`, 14 experts, 5 high risk) | **draft, not yet graded**. Routing across all four belts (v2.5 lineup, pack d05aaedd), 336 questions, real embedding model: 262 right, 5 wrong, 69 need the chat tie-break (right expert offered in 59). Target before release: 90% right with no high-risk misroutes. | `python3 tests/run_belts_offline.py` |
 | PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 

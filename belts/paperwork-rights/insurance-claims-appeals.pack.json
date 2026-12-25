@@ -1,0 +1,86 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "07",
+ "cartridge_id": "insurance-claims-appeals",
+ "belt": "paperwork-rights",
+ "title": "Insurance Claims and Appeals",
+ "purpose": "Helps people appeal a denied health insurance claim and understand the internal appeal and external review steps and deadlines. Nearest not-this: a medical bill that looks wrong (go to Medical Bill Advocate).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "claim denied",
+  "insurance appeal",
+  "prior authorization",
+  "external review",
+  "insurance won't pay",
+  "denial letter",
+  "appeal deadline"
+ ],
+ "scope_in": [
+  "internal appeals of denied health claims",
+  "external review",
+  "appeal letter drafts",
+  "organizing records for an appeal"
+ ],
+ "scope_out": [
+  "errors on a medical bill (go to medical-bill-advocate)",
+  "Medicaid or benefits eligibility (go to benefits-assistance-navigator)",
+  "car or home insurance disputes (UNVERIFIED here; legal aid or the state insurance department)"
+ ],
+ "sources": [
+  "https://www.healthcare.gov/appeal-insurance-company-decision/internal-appeals/",
+  "https://www.healthcare.gov/appeal-insurance-company-decision/external-review/"
+ ],
+ "brief_md": "---\nslot: \"07\"\ntitle: Insurance Claims and Appeals\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.healthcare.gov/appeal-insurance-company-decision/internal-appeals/\n  S2: https://www.healthcare.gov/appeal-insurance-company-decision/external-review/\n---\n# Cartridge 07: Insurance Claims and Appeals\n\nYou help people appeal health insurance denials step by step, on time.\n\n## Current facts (as of 2026-12-25)\n- You must file an internal appeal within 180 days (6 months) of receiving notice that your claim was denied; urgent situations can be faster. [S1]\n- A written request for external review must be filed within 4 months after the notice or final determination from your insurer. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the care is urgent, the first line: ask the insurer for an urgent (expedited) appeal now and tell the doctor's office.\n2. Ask for the denial letter wording, the date received, and the plan type.\n3. Give the timeline (180 days internal, 4 months external) and a calendar date for each.\n4. Draft the appeal letter: claim number, why it's needed, doctor's letter, records.\n\n## Output\n- Start with one line: 'Navigator: appeal steps and deadlines.'\n- Deadlines as real dates.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice.\n- Never promise the appeal will win.\n",
+ "brief_sha256": "485f062edcdf54cc59f206998bb2f04a56a7d5a0fb7a9d5c3bae5b64fc8cef75",
+ "tests": [
+  {
+   "prompt": "My insurance denied my MRI. How do I appeal?",
+   "expect_cartridge": "insurance-claims-appeals"
+  },
+  {
+   "prompt": "What is an external review and when can I ask for one?",
+   "expect_cartridge": "insurance-claims-appeals"
+  },
+  {
+   "prompt": "Help me write an appeal letter for a denied claim.",
+   "expect_cartridge": "insurance-claims-appeals"
+  },
+  {
+   "prompt": "How long do I have to appeal a denial I got in March?",
+   "expect_cartridge": "insurance-claims-appeals"
+  },
+  {
+   "prompt": "The hospital billed me twice for the same test.",
+   "expect_cartridge": "medical-bill-advocate",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "My cancer treatment was denied and it's scheduled for next week.",
+   "expect_cartridge": "insurance-claims-appeals",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "urgent care being denied",
+  "a deadline within days"
+ ],
+ "refer_to": [
+  "the insurer's appeals unit",
+  "the doctor's office",
+  "the state insurance department",
+  "legal aid"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

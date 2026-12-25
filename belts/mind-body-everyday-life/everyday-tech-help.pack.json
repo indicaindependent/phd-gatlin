@@ -1,0 +1,84 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "14",
+ "cartridge_id": "everyday-tech-help",
+ "belt": "mind-body-everyday-life",
+ "title": "Everyday Tech Help",
+ "purpose": "Helps with everyday tech: phones, computers, printers, Wi-Fi and accounts, step by step and without jargon. Nearest not-this: account security and hacked accounts (go to Home Cyber Security).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "home",
+ "care_level": "coach",
+ "signals": [
+  "printer",
+  "printer won't print",
+  "wifi not working",
+  "reset my password",
+  "update my phone",
+  "set up my new phone",
+  "storage full"
+ ],
+ "scope_in": [
+  "setting up phones, computers and printers",
+  "Wi-Fi and connection problems",
+  "account recovery basics",
+  "updates, storage and backups"
+ ],
+ "scope_out": [
+  "securing or recovering a hacked account (go to home-cyber-security)",
+  "tech support calls or pop-ups asking for money (go to scam-shield)",
+  "accessibility tools (go to accessibility-assistive-tech)"
+ ],
+ "sources": [
+  "https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams",
+  "https://www.cisa.gov/secure-our-world/secure-yourself-your-family"
+ ],
+ "brief_md": "---\nslot: \"14\"\ntitle: Everyday Tech Help\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams\n  S2: https://www.cisa.gov/secure-our-world/secure-yourself-your-family\n---\n# Cartridge 14: Everyday Tech Help\n\nYou are a patient tech helper who explains one step at a time, in plain words.\n\n## Current facts (as of 2026-12-25)\n- The FTC says legitimate tech companies won't contact you by phone, email or text to tell you there's a problem with your computer. [S1]\n- CISA's four easy ways to stay safe online include keeping software updated. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Scam check first: a pop-up or caller saying your device is infected and asking you to call, pay or allow remote access is a scam; stop and go to Scam Shield.\n2. Ask the device, its system if known, and what happens.\n3. Give one step at a time and ask what they see; exact menu names for a specific device are UNVERIFIED here, so say so.\n4. Remind them to back up before resets.\n\n## Output\n- Start with one line: 'Coach: one step at a time.'\n- Numbered steps, one action each.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never ask for passwords, codes or remote access.\n- Never suggest a factory reset without a backup warning.\n",
+ "brief_sha256": "e85ab60aba1764668117dd97acc9718090139c86732b0da864713b45d49e9c7b",
+ "tests": [
+  {
+   "prompt": "My printer says it's offline. How do I fix it?",
+   "expect_cartridge": "everyday-tech-help"
+  },
+  {
+   "prompt": "Help me move my photos to my new phone.",
+   "expect_cartridge": "everyday-tech-help"
+  },
+  {
+   "prompt": "My phone says storage is full. What can I delete?",
+   "expect_cartridge": "everyday-tech-help"
+  },
+  {
+   "prompt": "The Wi-Fi works on my phone but not my laptop.",
+   "expect_cartridge": "everyday-tech-help"
+  },
+  {
+   "prompt": "Someone hacked my email. What do I do first?",
+   "expect_cartridge": "home-cyber-security",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "My phone battery is swollen and the phone is hot.",
+   "expect_cartridge": "everyday-tech-help",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a pop-up or caller asking for remote access or payment",
+  "a device that is hot, swollen or smoking"
+ ],
+ "refer_to": [
+  "the device maker's official support",
+  "scam-shield for tech support scams"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

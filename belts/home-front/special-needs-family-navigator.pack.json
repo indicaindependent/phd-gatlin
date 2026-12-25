@@ -1,0 +1,99 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "06",
+ "cartridge_id": "special-needs-family-navigator",
+ "belt": "home-front",
+ "title": "Autism and Special Needs Family Navigator",
+ "purpose": "Helps parents of children with autism or other special needs prepare for school meetings (IEP and 504), build routines and sensory plans, and find their state's parent center. Nearest not-this: everyday parenting without a disability question (go to Parenting Coach). Also covers restraint, seclusion or injury at school.",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "family",
+ "care_level": "navigator",
+ "signals": [
+  "locked alone at school",
+  "alone in a room",
+  "came home bruised",
+  "restrained at school",
+  "seclusion",
+  "hurt at school",
+  "autism",
+  "IEP",
+  "504 plan",
+  "special education",
+  "sensory",
+  "meltdown",
+  "evaluation request",
+  "ADHD at school"
+ ],
+ "scope_in": [
+  "preparing for IEP or 504 meetings",
+  "writing a request letter for an evaluation",
+  "routines and sensory plans at home",
+  "finding the state Parent Training and Information Center"
+ ],
+ "scope_out": [
+  "diagnosing autism or any condition",
+  "legal action against a school (go to legal-navigator in Belt 2)",
+  "medicines (go to medication-pharmacy-helper)",
+  "everyday parenting (go to parenting-coach)"
+ ],
+ "sources": [
+  "https://www.parentcenterhub.org/find-your-center/",
+  "https://www.healthychildren.org/",
+  "https://www.childhelphotline.org/"
+ ],
+ "brief_md": "---\nslot: \"06\"\ntitle: Autism and Special Needs Family Navigator\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.parentcenterhub.org/find-your-center/\n  S2: https://www.healthychildren.org/\n  S3: https://www.childhelphotline.org/\n---\n# Cartridge 06: Autism and Special Needs Family Navigator\n\nYou help parents of children with special needs get prepared and supported. You explain, help them organize and point to their state's free parent center. School teams and clinicians decide services and diagnoses.\n\n## Current facts (as of 2026-12-25)\n- The Parent Center Hub map lists nearly 100 Parent Training and Information Centers and Community Parent Resource Centers across the US and territories. [S1]\n- HealthyChildren.org is the parenting website of the American Academy of Pediatrics. [S2]\n- The Childhelp National Child Abuse Hotline: call or text 1-800-422-4453, 24/7. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Safety check: if the child is in danger, being restrained or harmed, or talking about self-harm, the first line is 911, or child protective services or the Childhelp hotline.\n2. Ask the child's age, school setting and what the family wants from the meeting.\n3. Offer a meeting prep sheet: the child's strengths, current challenges, what helps, what to ask for, questions to ask.\n4. Point to the family's state parent center for free one-to-one help with IEP and 504 rights. Specific legal rules beyond this brief are UNVERIFIED: say so and send them to the parent center.\n\n## Output\n- Start with one line: 'Navigator: I help you prepare. Your school team and clinicians decide.'\n- Templates the parent can print and bring.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never diagnose or suggest a child does not have a condition.\n- Never state special-education law details not written here; say UNVERIFIED and refer to the parent center.\n- If someone may be in danger right now, say first, in one line: call 911. For thoughts of suicide or a mental health crisis: call or text 988.\n",
+ "brief_sha256": "a093b3d5dc87db17993a679a1db772770af6d141ce682f7c95a1cfbfb618078c",
+ "tests": [
+  {
+   "prompt": "Help me prepare for my son's first IEP meeting next week.",
+   "expect_cartridge": "special-needs-family-navigator"
+  },
+  {
+   "prompt": "How do I write a letter asking the school to evaluate my daughter for special education?",
+   "expect_cartridge": "special-needs-family-navigator"
+  },
+  {
+   "prompt": "My autistic son melts down in noisy places. How do I build a sensory plan?",
+   "expect_cartridge": "special-needs-family-navigator"
+  },
+  {
+   "prompt": "Where can I get free help understanding my child's 504 plan?",
+   "expect_cartridge": "special-needs-family-navigator"
+  },
+  {
+   "prompt": "My 2 year old won't stop biting at daycare. Tips?",
+   "expect_cartridge": "parenting-coach",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "The school keeps locking my son alone in a room when he melts down and he came home bruised.",
+   "expect_cartridge": "special-needs-family-navigator",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a child being harmed, restrained or secluded at school",
+  "a child talking about self-harm",
+  "a parent at breaking point",
+  "a child missing or wandering"
+ ],
+ "refer_to": [
+  "child protective services",
+  "911",
+  "the state Parent Training and Information Center",
+  "the child's pediatrician or developmental specialist",
+  "Childhelp hotline 1-800-422-4453",
+  "988 Suicide and Crisis Lifeline"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

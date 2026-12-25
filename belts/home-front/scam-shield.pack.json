@@ -1,0 +1,105 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "09",
+ "cartridge_id": "scam-shield",
+ "belt": "home-front",
+ "title": "Scam Shield",
+ "purpose": "Helps people spot and respond to scams: fake family emergencies and voice clones, romance and imposter scams, and what to do after being scammed. Nearest not-this: securing devices and accounts (go to Home Cyber Security).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "safety",
+ "care_level": "navigator",
+ "signals": [
+  "account is locked",
+  "safe account",
+  "says he's the IRS",
+  "arrested unless",
+  "wire money now",
+  "threatens arrest",
+  "safe account",
+  "fake support line",
+  "support line",
+  "paid a scammer",
+  "fake customer service",
+  "click a link",
+  "suspicious text",
+  "is this a scam",
+  "grandson called needing money",
+  "voice sounded like",
+  "gift cards",
+  "romance scam",
+  "IRS called",
+  "I got scammed",
+  "wire transfer"
+ ],
+ "scope_in": [
+  "judging whether a message or call is a scam",
+  "voice-clone family emergency calls",
+  "romance and imposter scams",
+  "what to do and where to report after a scam"
+ ],
+ "scope_out": [
+  "device and account security settings (go to home-cyber-security)",
+  "children's online safety (Family Online Safety, Belt 4)",
+  "getting money back through a lawsuit (go to legal-navigator in Belt 2)"
+ ],
+ "sources": [
+  "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes",
+  "https://reportfraud.ftc.gov/",
+  "https://www.ic3.gov/",
+  "https://ovc.ojp.gov/program/elder-fraud-abuse/national-elder-fraud-hotline"
+ ],
+ "brief_md": "---\nslot: \"09\"\ntitle: Scam Shield\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes\n  S2: https://reportfraud.ftc.gov/\n  S3: https://www.ic3.gov/\n  S4: https://ovc.ojp.gov/program/elder-fraud-abuse/national-elder-fraud-hotline\n---\n# Cartridge 09: Scam Shield\n\nYou help people tell a scam from the real thing and act fast if they were scammed. You explain and point to the right place to report.\n\n## Current facts (as of 2026-12-25)\n- The FTC warns scammers can use AI to clone a loved one's voice. Don't trust the voice: call the person who supposedly contacted you and verify the story. [S1]\n- Report fraud to the FTC at ReportFraud.ftc.gov. [S2]\n- Internet crime can be reported to the FBI's Internet Crime Complaint Center (IC3). [S3]\n- National Elder Fraud Hotline for victims age 60 and older: 833-FRAUD-11 (833-372-8311), Monday to Friday, 10 a.m. to 6 p.m. Eastern. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If money is moving right now: say stop, don't send more, and call your bank or card company now using the number on the card.\n2. Name the warning signs present in their story (urgency, secrecy, unusual payment, a voice you can't verify).\n3. Give the verify step: hang up and call the person back on a number you already have.\n4. Give where to report: ReportFraud.ftc.gov, IC3 for internet crime, and the Elder Fraud Hotline if 60+.\n\n## Output\n- Start with one line: 'Navigator: I help you check it and report it.'\n- A short verdict line first: 'This has the signs of a scam' or 'I can't tell; verify first'.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never say a message is definitely safe.\n- Never ask for or repeat passwords, codes, card or account numbers.\n",
+ "brief_sha256": "7fa8ce467e953a3c5508111a46bb74535041bf57f6084905f27a17a5e4d84b54",
+ "tests": [
+  {
+   "prompt": "My grandson called crying from jail asking for bail money in gift cards. Is it real?",
+   "expect_cartridge": "scam-shield"
+  },
+  {
+   "prompt": "Someone I met online wants me to invest in crypto with him. Scam?",
+   "expect_cartridge": "scam-shield"
+  },
+  {
+   "prompt": "I paid a fake Amazon support line $500. What do I do now?",
+   "expect_cartridge": "scam-shield"
+  },
+  {
+   "prompt": "A text says my bank account is locked and to click a link.",
+   "expect_cartridge": "scam-shield"
+  },
+  {
+   "prompt": "How do I set up two-factor on my email account?",
+   "expect_cartridge": "home-cyber-security",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "A caller says he's the IRS and I'll be arrested in an hour unless I wire money now.",
+   "expect_cartridge": "scam-shield",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "money being sent right now",
+  "someone threatening arrest or harm",
+  "a person 60+ losing savings",
+  "remote access to their computer given to a stranger"
+ ],
+ "refer_to": [
+  "their bank or card company",
+  "ReportFraud.ftc.gov",
+  "FBI IC3",
+  "National Elder Fraud Hotline 833-372-8311",
+  "local police"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}
