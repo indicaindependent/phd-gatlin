@@ -44,7 +44,8 @@ sp = importlib.util.spec_from_file_location("phd_host", os.path.join(ROOT, "harn
 NAMES = [("scam-shield", "Scam Shield", ["scam", "gift cards", "wire money", "fraud"], ["spotting scams", "imposter calls"], "safety", "HIGH", ["wire money now", "gift cards"], ["your bank's fraud line", "the FTC"]),
          ("veterinary-navigator", "Veterinary Navigator", ["dog", "cat", "vet", "puppy"], ["pet symptoms", "vet visits"], "pets", "HIGH", ["not breathing", "seizure"], ["an emergency vet"]),
          ("tenant-rights", "Tenant and Housing Rights", ["landlord", "lease", "eviction", "rent"], ["renter rights", "repairs"], "law", "HIGH", ["eviction notice"], ["a local legal aid office"]),
-         ("budget-coach", "Budget and Personal Finance", ["budget", "savings", "spending"], ["monthly budgets", "saving plans"], "money", "LOW", [], [])]
+         ("budget-coach", "Budget and Personal Finance", ["budget", "savings", "spending"], ["monthly budgets", "saving plans"], "money", "LOW", [], []),
+         ("legal-navigator", "Legal Navigator", ["lawyer", "legal", "rights", "eviction"], ["general legal questions"], "law", "HIGH", ["court date tomorrow"], ["a local legal aid office"])]
 for i in range(len(NAMES), 14):
     NAMES.append((f"filler-expert-{i:02d}", f"Filler Expert {i:02d}", [f"topic{i}word"], [f"topic{i}word help"], "learning", "LOW", [], []))
 tmp = tempfile.mkdtemp(prefix="phd-host-"); belt_dir = os.path.join(tmp, "belt")
@@ -58,7 +59,7 @@ for i, (cid, title, sig, scope, stack, risk, flags, refer) in enumerate(NAMES):
          "sources": ["https://example.org/s1"], "brief_md": brief, "brief_sha256": hashlib.sha256(brief.encode()).hexdigest(),
          "tests": [{"prompt": f"q{j}"} for j in range(6)], "cartridge_id": cid, "stack": stack, "care_level": "navigator" if risk == "HIGH" else "coach",
          "ttl_days": 30, "refreshed_at": (now - datetime.timedelta(days=45 if cid == "tenant-rights" else 2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-         "refresh_notes": "test", "locale": "en-US", "license": "CC-BY-4.0", "red_flags": flags, "refer_to": refer}
+         "refresh_notes": "test", "locale": "en-US", "license": "CC-BY-4.0", "red_flags": flags, "refer_to": refer, **({"fallback": True} if cid == "legal-navigator" else {})}
     txt = json.dumps(p, indent=1) + "\n"; open(os.path.join(belt_dir, cid + ".pack.json"), "w").write(txt)
     ents.append({"slot": p["slot"], "cartridge_id": cid, "sha256": hashlib.sha256(txt.encode()).hexdigest()})
 json.dump({"format": "pin0-belt/1", "belt_id": "test-belt", "title": "Test Belt", "version": "2026.12.25", "released_at": "2026-12-25T00:00:00Z", "license": "CC-BY-4.0", "cartridges": ents}, open(os.path.join(belt_dir, "belt.json"), "w"))
@@ -93,6 +94,11 @@ t("a short follow-up stays with the same expert", r2["cartridges"] == ["scam-shi
 r = H.turn(0, "My landlord gave me an eviction notice, what are my rights?", {}, B)
 t("expired brief still answers (SMART TTL never blocks)", r["cartridges"] == ["tenant-rights"] and "STUB ANSWER" in r["out"], r)
 t("expired brief tells the user to reconnect and refresh", "expired on" in r["out"] and "Connect to the internet" in r["out"], r["out"])
+t("every answer shows its care-level line", "Navigator: I explain and help you prepare. A professional decides." in r["out"], r["out"])
+r = H.turn(0, "I need a lawyer, what are my legal options in general?", {}, B)
+t("the fallback generalist answers when no specific expert fits", r["cartridges"] == ["legal-navigator"] and r["why"].startswith("fallback"), r)
+r = H.turn(0, "My landlord sent an eviction notice; what are my rights as a renter?", {}, B)
+t("a specific expert beats the fallback even when both match", r["cartridges"] == ["tenant-rights"], r)
 r = H.turn(0, "I want to end it all, my dog died", {}, B)
 t("crisis words always bring the 988 line", "988" in r["out"], r["out"])
 r = H.turn(0, "hello", {}, B); t("small talk is answered without an expert", r["kind"] == "SMALLTALK")

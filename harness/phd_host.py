@@ -126,13 +126,22 @@ def route(B, msg, state):
     if SMALL.match(msg): return {"kind": "SMALLTALK", "c": [], "why": "small talk"}
     if DATEQ.search(msg): return {"kind": "DATE", "c": [], "why": "date question"}
     if not B.C: return {"kind": "NONE", "c": [], "why": "no belt loaded"}
+    r = _route(B, msg, state, fallback=False)
+    if r["kind"] == "NONE" and any(c.get("fallback") for c in B.C):
+        f = _route(B, msg, state, fallback=True)   # generalists (fallback: true) answer only when no specific expert wins
+        if f["kind"] != "NONE": f["why"] = "fallback: " + f["why"]; return f
+    return r
+
+def _route(B, msg, state, fallback):
+    pool = [(e, c) for e, c in zip(B.E, B.C) if bool(c.get("fallback")) == fallback]
+    if not pool: return {"kind": "NONE", "c": [], "why": "no candidates"}
     last = state.get("last")
     if last and time.time() - last["t"] < CFG["follow_secs"] and len(msg.split()) <= 12 and not any(direct(msg, c) for c in B.C if c["cartridge_id"] != last["id"]):
         c = B.get(last["id"])
-        if c: return {"kind": "EXPERT", "c": [c], "why": "follow-up"}
+        if c and bool(c.get("fallback")) == fallback: return {"kind": "EXPERT", "c": [c], "why": "follow-up"}
     q = emb(["title: none | text: " + msg])[0]
-    s = sorted(((cos(q, e), c) for e, c in zip(B.E, B.C)), key=lambda x: -x[0])
-    hits = [c for c in B.C if direct(msg, c)]
+    s = sorted(((cos(q, e), c) for e, c in pool), key=lambda x: -x[0])
+    hits = [c for _, c in pool if direct(msg, c)]
     if len(hits) == 1: return {"kind": "EXPERT", "c": hits, "why": "direct signal"}
     (s1, c1) = s[0]; (s2, c2) = s[1] if len(s) > 1 else (0.0, None)
     if s1 < CFG["floor"] and not hits: return {"kind": "NONE", "c": [], "why": f"best match {s1:.2f} under the floor"}
@@ -152,6 +161,9 @@ HOUSE = ("You are one expert loaded into PHD Gatlin, a private helper running on
          "Answer in plain, warm language, short paragraphs and lists where they help. Use only what your brief and the "
          "question support; cite brief sources like [S1] when you use them. Say clearly when something is outside your "
          "brief. Never claim to be a licensed professional.")
+CARE_LINE = {"navigator": "Navigator: I explain and help you prepare. A professional decides.",
+             "coach": "Coach: I help you build the skill and a plan you can follow.",
+             "tool": "Tool: I draft it; you check it before you use it."}
 CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepare, and say who to see. Never diagnose, never prescribe, never tell them to skip a professional.",
         "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
         "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
@@ -193,7 +205,8 @@ def turn(port, msg, state, B=None, now=None):
         flags = red_flag_lines(c, msg); warn = ttl_line(c, now)
         body = answer_one(c, msg, hist)
         foot = NOT_PRO if c.get("care_level") == "navigator" or c.get("risk") == "HIGH" else ""
-        parts.append("\n".join(x for x in [header(c)] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
+        care = CARE_LINE.get(c.get("care_level", ""), "")
+        parts.append("\n".join(x for x in [header(c), care] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
     hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
