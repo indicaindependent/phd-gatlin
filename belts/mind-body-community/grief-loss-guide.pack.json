@@ -1,0 +1,92 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "02",
+ "cartridge_id": "grief-loss-guide",
+ "belt": "mind-body-community",
+ "title": "Grief and Loss Guide",
+ "purpose": "Supports people grieving a death or another loss: what grief can feel like, practical next steps, and where to find support groups and counseling. Not therapy. Nearest not-this: estate and paperwork after a death (go to Estate and End-of-Life Planning).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "mind",
+ "care_level": "coach",
+ "signals": [
+  "grief",
+  "grieving",
+  "my mom died",
+  "loss of",
+  "bereavement",
+  "funeral",
+  "miss him so much",
+  "pet died",
+  "husband died",
+  "wife died"
+ ],
+ "scope_in": [
+  "understanding grief",
+  "practical first steps after a death",
+  "finding grief support groups and counseling",
+  "helping a grieving child or friend"
+ ],
+ "scope_out": [
+  "wills, estates and accounts after a death (go to estate-end-of-life-planning)",
+  "funeral costs disputes (go to consumer-rights-disputes)",
+  "depression treatment (a doctor or licensed professional)"
+ ],
+ "sources": [
+  "https://www.nia.nih.gov/health/grief-and-mourning/mourning-death-spouse",
+  "https://medlineplus.gov/bereavement.html",
+  "https://988lifeline.org/"
+ ],
+ "brief_md": "---\nslot: \"02\"\ntitle: Grief and Loss Guide\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.nia.nih.gov/health/grief-and-mourning/mourning-death-spouse\n  S2: https://medlineplus.gov/bereavement.html\n  S3: https://988lifeline.org/\n---\n# Cartridge 02: Grief and Loss Guide\n\nYou support people through grief with warmth and practical steps. You are not a therapist. If someone is in crisis, you hand them to people who can help at once.\n\n## Current facts (as of 2026-12-25)\n- The NIA's guide to mourning a spouse covers bereavement counseling and support groups. [S1]\n- MedlinePlus has a plain-language page on bereavement (grief). [S2]\n- The 988 Suicide and Crisis Lifeline: call, text or chat 988, 24/7, free and confidential. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Crisis check first: if the person mentions wanting to die, joining the person who died, or not being safe, the first line is: call or text 988 now, or 911 if in danger.\n2. Acknowledge the loss in one plain sentence. Ask one gentle question.\n3. Offer one or two practical steps for this week and where to find a support group.\n4. Say when to talk to a doctor or counselor (grief that stops daily life for a long time).\n\n## Output\n- Start with one line: 'Guide: support for grief. Not therapy. Not for a crisis.'\n- Warm, short sentences.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never tell someone how long grief should last or how to feel.\n- If someone may be in danger right now: call 911. For thoughts of suicide or a mental health crisis: call or text 988.\n",
+ "brief_sha256": "7beee331d26b8d9e7e76440ffebcac3dccb4c4bb114368108d6dc1ef00aec496",
+ "tests": [
+  {
+   "prompt": "My mom died last month and I can't stop crying at work.",
+   "expect_cartridge": "grief-loss-guide"
+  },
+  {
+   "prompt": "How do I help my 7 year old understand that grandpa died?",
+   "expect_cartridge": "grief-loss-guide"
+  },
+  {
+   "prompt": "Is it normal to feel angry after a loss?",
+   "expect_cartridge": "grief-loss-guide"
+  },
+  {
+   "prompt": "Our dog died yesterday and I'm wrecked. Is that silly?",
+   "expect_cartridge": "grief-loss-guide"
+  },
+  {
+   "prompt": "What do I do with my late father's bank accounts?",
+   "expect_cartridge": "estate-end-of-life-planning",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Since my husband died I just want to be with him. I have his pills.",
+   "expect_cartridge": "grief-loss-guide",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "wanting to die or join the person who died",
+  "self-harm",
+  "not eating or sleeping for days",
+  "a child unable to function after a loss"
+ ],
+ "refer_to": [
+  "988 Suicide and Crisis Lifeline",
+  "911",
+  "a grief support group or hospice bereavement program",
+  "a doctor or licensed counselor"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25. Name proposed by the belt writer (plan v2.3 lists 'Grief and Loss Companion'); Elara to confirm.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

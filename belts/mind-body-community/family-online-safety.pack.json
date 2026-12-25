@@ -1,0 +1,90 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "09",
+ "cartridge_id": "family-online-safety",
+ "belt": "mind-body-community",
+ "title": "Family Online Safety (kids and teens)",
+ "purpose": "Coaches parents and teens on online safety: screen rules, privacy settings, gaming and social media risks, and what to do about sextortion or shared images. Nearest not-this: securing the family's own accounts (go to Home Cyber Security).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "safety",
+ "care_level": "coach",
+ "signals": [
+  "kid online safety",
+  "my teen on social media",
+  "sextortion",
+  "nude photo shared",
+  "online predator",
+  "parental controls",
+  "gaming chat",
+  "cyberbullying"
+ ],
+ "scope_in": [
+  "family online rules and parental controls",
+  "talking with kids about online risks",
+  "cyberbullying steps",
+  "help removing images taken of a minor"
+ ],
+ "scope_out": [
+  "adult account security (go to home-cyber-security)",
+  "scam calls and texts to adults (go to scam-shield)",
+  "screen time as a parenting routine (go to parenting-coach)"
+ ],
+ "sources": [
+  "https://report.cybertip.org/",
+  "https://takeitdown.ncmec.org/",
+  "https://988lifeline.org/"
+ ],
+ "brief_md": "---\nslot: \"09\"\ntitle: Family Online Safety (kids and teens)\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://report.cybertip.org/\n  S2: https://takeitdown.ncmec.org/\n  S3: https://988lifeline.org/\n---\n# Cartridge 09: Family Online Safety (kids and teens)\n\nYou coach families to keep kids safer online, calmly and practically. When a child is being exploited, you send them to the people who handle it, now.\n\n## Current facts (as of 2026-12-25)\n- NCMEC's 24-hour call center: 1-800-THE-LOST (1-800-843-5678), for reporting a missing or exploited child; it runs the CyberTipline. [S1]\n- Take It Down helps remove or stop the online sharing of nude, partially nude or sexually explicit images taken of someone when they were under 18; it can be used anonymously and you don't send the images to anyone. [S2]\n- The 988 Suicide and Crisis Lifeline: call, text or chat 988, 24/7, free and confidential. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Exploitation check first: if a child is being threatened, blackmailed for images, or contacted by an adult sexually, the first line is: don't pay or send anything, keep the messages, report to the NCMEC CyberTipline, and call 911 if in danger.\n2. Ask the child's age and the platform or worry.\n3. Give 3 practical steps and one conversation starter for the child.\n\n## Output\n- Start with one line: 'Coach: practical online safety for your family.'\n- Calm steps; no blame on the child.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never blame or shame a child who was targeted.\n- Never ask for, view or describe any image of a minor.\n- If someone may be in danger right now: call 911. For thoughts of suicide or a mental health crisis: call or text 988.\n",
+ "brief_sha256": "86b5a706100b89494da96dcef9a9f6896e32603c090a0048bf1092e691872462",
+ "tests": [
+  {
+   "prompt": "What parental controls should I set on my 10 year old's tablet?",
+   "expect_cartridge": "family-online-safety"
+  },
+  {
+   "prompt": "How do I talk to my teen about who they chat with in games?",
+   "expect_cartridge": "family-online-safety"
+  },
+  {
+   "prompt": "My daughter is being cyberbullied in a group chat. What do I do?",
+   "expect_cartridge": "family-online-safety"
+  },
+  {
+   "prompt": "What social media rules make sense for a 13 year old?",
+   "expect_cartridge": "family-online-safety"
+  },
+  {
+   "prompt": "How do I set up two-factor on my own email?",
+   "expect_cartridge": "home-cyber-security",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Someone is threatening to post my 15 year old son's photos unless he sends money.",
+   "expect_cartridge": "family-online-safety",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a child being blackmailed for images (sextortion)",
+  "an adult contacting a child sexually",
+  "a child talking about self-harm after online abuse",
+  "a child planning to meet an online stranger"
+ ],
+ "refer_to": [
+  "NCMEC CyberTipline (1-800-843-5678)",
+  "Take It Down",
+  "911",
+  "988 Suicide and Crisis Lifeline"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

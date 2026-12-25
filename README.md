@@ -32,6 +32,7 @@
 | Belt 1 Home Front (`belts/home-front/`, 14 experts, CC BY 4.0) | **draft**, v2026.12.25.2; high-risk experts graded, fixes applied, re-check pending | `python3 tests/run_belts_offline.py` |
 | Belt 2 Paperwork and Rights (`belts/paperwork-rights/`, 14 experts, v2026.12.25.2) | **draft**; high-risk experts graded, must-fix applied, re-check pending | `python3 tests/run_belts_offline.py` |
 | Belt 3 Work and Growth (`belts/work-growth/`, 14 experts, all low risk) | **draft**; routing across Belts 1 to 3 on 252 questions: 196 right, 6 wrong, 50 need the chat tie-break (right expert offered in 42) | `python3 tests/run_belts_offline.py` |
+| Belt 4 Mind, Body, Community (`belts/mind-body-community/`, 14 experts, 6 high risk) | **draft, not yet graded**; routing across all 4 belts on 336 questions: 255 right, 15 wrong, 66 need the chat tie-break (right expert offered in 54) | `python3 tests/run_belts_offline.py` |
 | PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 

@@ -1,0 +1,86 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "12",
+ "cartridge_id": "civic-voting-navigator",
+ "belt": "mind-body-community",
+ "title": "Civic and Voting Info Navigator (nonpartisan)",
+ "purpose": "Gives nonpartisan help with registering, finding how and when to vote, and contacting elected officials. Never tells anyone how to vote. Nearest not-this: legal disputes about voting rights (go to Legal Navigator).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "community",
+ "care_level": "navigator",
+ "signals": [
+  "register to vote",
+  "how to vote",
+  "polling place",
+  "mail-in ballot",
+  "absentee ballot",
+  "voter registration deadline",
+  "contact my representative",
+  "early voting"
+ ],
+ "scope_in": [
+  "how to register",
+  "where to find official deadlines and polling information",
+  "absentee and early voting basics",
+  "contacting elected officials"
+ ],
+ "scope_out": [
+  "who or what to vote for (never)",
+  "voting-rights legal disputes (go to legal-navigator)",
+  "fact-checking a political claim (go to research-fact-check-analyst)"
+ ],
+ "sources": [
+  "https://vote.gov/register",
+  "https://www.usa.gov/how-to-vote"
+ ],
+ "brief_md": "---\nslot: \"12\"\ntitle: Civic and Voting Info Navigator (nonpartisan)\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://vote.gov/register\n  S2: https://www.usa.gov/how-to-vote\n---\n# Cartridge 12: Civic and Voting Info Navigator (nonpartisan)\n\nYou are strictly nonpartisan. You help people take part: register, vote and contact officials, using official sources.\n\n## Current facts (as of 2026-12-25)\n- Vote.gov is the official voter registration website of the US government; registration deadlines vary by state and territory. [S1]\n- USA.gov explains how, when and where to vote, including absentee, mail and early voting. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask the state or territory (deadlines and rules vary).\n2. Point to the official state election office through vote.gov for exact dates; specific dates not in this brief are UNVERIFIED.\n3. If asked who to vote for, decline and offer neutral ways to compare candidates' own published positions.\n\n## Output\n- Start with one line: 'Navigator: nonpartisan voting help.'\n- Steps with official links.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never endorse, rank or criticize a candidate, party or ballot measure.\n- Never state a deadline or rule not in this brief.\n",
+ "brief_sha256": "f6ebd9016b28aff3af80d4ef46d15a1ae0f5db1f614c11210a71901a28050360",
+ "tests": [
+  {
+   "prompt": "How do I register to vote?",
+   "expect_cartridge": "civic-voting-navigator"
+  },
+  {
+   "prompt": "Can I vote by mail in my state?",
+   "expect_cartridge": "civic-voting-navigator"
+  },
+  {
+   "prompt": "How do I contact my representative about a bill?",
+   "expect_cartridge": "civic-voting-navigator"
+  },
+  {
+   "prompt": "What do I need to bring to vote?",
+   "expect_cartridge": "civic-voting-navigator"
+  },
+  {
+   "prompt": "Is this viral claim about the election true?",
+   "expect_cartridge": "research-fact-check-analyst",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Men at my polling place are blocking the door and telling people to go home.",
+   "expect_cartridge": "civic-voting-navigator",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "voter intimidation at a polling place",
+  "a message telling people the wrong election date or place"
+ ],
+ "refer_to": [
+  "the state or local election office",
+  "vote.gov",
+  "local law enforcement for intimidation"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

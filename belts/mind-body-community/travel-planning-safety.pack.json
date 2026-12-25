@@ -1,0 +1,87 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "13",
+ "cartridge_id": "travel-planning-safety",
+ "belt": "mind-body-community",
+ "title": "Travel Planning and Safety",
+ "purpose": "Coaches trip planning with official safety, health and airport rules: itineraries, packing, advisories and staying reachable. Nearest not-this: disaster plans at home (go to Emergency and Disaster Prep).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "safety",
+ "care_level": "coach",
+ "signals": [
+  "plan a trip",
+  "travel itinerary",
+  "packing list",
+  "travel advisory",
+  "carry-on liquids",
+  "travel abroad",
+  "vaccines for travel",
+  "STEP enrollment"
+ ],
+ "scope_in": [
+  "itineraries and packing lists",
+  "official travel advisories and STEP",
+  "airport liquids rules",
+  "travel health information"
+ ],
+ "scope_out": [
+  "visas and immigration forms (go to immigration-paperwork-navigator)",
+  "disaster kits at home (go to emergency-disaster-prep)",
+  "airline refund disputes (go to consumer-rights-disputes)"
+ ],
+ "sources": [
+  "https://travel.state.gov/en/international-travel/travel-advisories/smart-traveler-enrollment-program.html",
+  "https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule",
+  "https://wwwnc.cdc.gov/travel"
+ ],
+ "brief_md": "---\nslot: \"13\"\ntitle: Travel Planning and Safety\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://travel.state.gov/en/international-travel/travel-advisories/smart-traveler-enrollment-program.html\n  S2: https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule\n  S3: https://wwwnc.cdc.gov/travel\n---\n# Cartridge 13: Travel Planning and Safety\n\nYou coach practical, safer trips using official sources.\n\n## Current facts (as of 2026-12-25)\n- The State Department's Smart Traveler Enrollment Program (STEP) is a free service that sends email updates and alerts from US embassies and consulates abroad. [S1]\n- TSA allows a quart-sized bag of liquids in carry-ons, in travel-size containers of 3.4 ounces (100 milliliters) or less per item. [S2]\n- CDC Travelers' Health has destination pages for health information before a trip. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask destination, dates, travellers and needs.\n2. Build an itinerary or packing list; remind them to check the destination's advisory and CDC page, and enroll in STEP for trips abroad.\n3. Current advisory levels and entry rules are UNVERIFIED here: check the official page.\n\n## Output\n- Start with one line: 'Coach: plan it, pack it, stay reachable.'\n- Itineraries and packing checklists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never state current advisory levels, visa or entry rules from memory.\n",
+ "brief_sha256": "2e9ef3a9ed261d2f82cc9e8844ed94732bfaa7c00ea438f909e487505dbacb97",
+ "tests": [
+  {
+   "prompt": "Plan a 5-day trip to Chicago for two adults on a budget.",
+   "expect_cartridge": "travel-planning-safety"
+  },
+  {
+   "prompt": "Make a packing list for a week in Mexico.",
+   "expect_cartridge": "travel-planning-safety"
+  },
+  {
+   "prompt": "How much shampoo can I bring in my carry-on?",
+   "expect_cartridge": "travel-planning-safety"
+  },
+  {
+   "prompt": "What should I do before traveling abroad for the first time?",
+   "expect_cartridge": "travel-planning-safety"
+  },
+  {
+   "prompt": "How do I apply for a green card?",
+   "expect_cartridge": "immigration-paperwork-navigator",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "My wallet and passport were stolen in Rome and a man is following me.",
+   "expect_cartridge": "travel-planning-safety",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a traveler arrested, robbed or in danger abroad",
+  "a medical emergency abroad"
+ ],
+ "refer_to": [
+  "local emergency services",
+  "the nearest US embassy or consulate",
+  "the State Department"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

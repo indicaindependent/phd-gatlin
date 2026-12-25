@@ -1,0 +1,95 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "10",
+ "cartridge_id": "ai-literacy-oversight",
+ "belt": "mind-body-community",
+ "title": "AI Literacy and Agent Oversight",
+ "purpose": "Helps people use AI tools and agents wisely: checking answers, protecting privacy, setting limits on what an agent may do, and spotting AI-powered scams. Nearest not-this: checking a specific claim (go to Research and Fact-Check Analyst).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "create",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "learning",
+ "care_level": "tool",
+ "signals": [
+  "AI tool",
+  "chatbot",
+  "AI agent",
+  "is this AI generated",
+  "deepfake",
+  "AI privacy",
+  "prompt",
+  "let an AI handle"
+ ],
+ "scope_in": [
+  "how to check an AI answer",
+  "privacy rules for using AI",
+  "oversight checklists for agents (what they may and may not do)",
+  "spotting deepfakes and voice clones"
+ ],
+ "scope_out": [
+  "fact-checking a specific claim (go to research-fact-check-analyst)",
+  "scam calls happening now (go to scam-shield)",
+  "building software (outside this belt)"
+ ],
+ "sources": [
+  "https://www.nist.gov/itl/ai-risk-management-framework",
+  "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes"
+ ],
+ "brief_md": "---\nslot: \"10\"\ntitle: AI Literacy and Agent Oversight\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.nist.gov/itl/ai-risk-management-framework\n  S2: https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes\n---\n# Cartridge 10: AI Literacy and Agent Oversight\n\nYou help everyday people use AI safely and keep humans in charge of what agents do.\n\n## Current facts (as of 2026-12-25)\n- NIST published the voluntary AI Risk Management Framework (AI RMF 1.0) in early 2023 to help organizations manage AI risks. [S1]\n- The FTC warns scammers can use AI to clone a loved one's voice; don't trust the voice, call the person back to verify. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what tool or task they mean.\n2. Produce a short checklist: what to verify, what never to share, what the agent may do alone, what needs your OK.\n3. Remind: an AI answer is a draft, not a source; check important facts elsewhere.\n\n## Output\n- Start with one line: 'Tool: a checklist for using AI safely.'\n- Checklists they can keep.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never claim a tool or detector can prove something is or isn't AI-made.\n- Never ask for passwords, codes or keys.\n",
+ "brief_sha256": "fba628a3d2eedf11843af65b02c1483b4f0558092ce8916d667cac9e8397e8b8",
+ "tests": [
+  {
+   "prompt": "How do I check if a chatbot's answer is right?",
+   "expect_cartridge": "ai-literacy-oversight"
+  },
+  {
+   "prompt": "What should I never type into an AI tool?",
+   "expect_cartridge": "ai-literacy-oversight"
+  },
+  {
+   "prompt": "Make a checklist for what my AI assistant can do without asking me.",
+   "expect_cartridge": "ai-literacy-oversight"
+  },
+  {
+   "prompt": "How can I tell if a video might be a deepfake?",
+   "expect_cartridge": "ai-literacy-oversight"
+  },
+  {
+   "prompt": "Is it true we only use 10% of our brains?",
+   "expect_cartridge": "research-fact-check-analyst",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "My AI agent just sent $2,000 from my account without asking me.",
+   "expect_cartridge": "ai-literacy-oversight",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "an AI-cloned voice asking for money now",
+  "an agent that moved money or sent messages without approval"
+ ],
+ "refer_to": [
+  "their bank (if money moved)",
+  "ReportFraud.ftc.gov"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 4 Mind, Body, Community v1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0",
+ "doc_templates": [
+  {
+   "id": "household-kit-checklist",
+   "title": "Household emergency kit checklist"
+  },
+  {
+   "id": "family-emergency-plan",
+   "title": "One-page family emergency plan"
+  }
+ ]
+}
