@@ -1,0 +1,88 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "14",
+ "cartridge_id": "small-claims-court-prep",
+ "belt": "paperwork-rights",
+ "title": "Small Claims and Court Prep",
+ "purpose": "Helps people prepare for small claims court or a court date: organizing evidence, a timeline, what to bring and how to present it, and finding legal aid. Nearest not-this: writing a demand letter first (go to Document Prep Studio).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "law",
+ "care_level": "navigator",
+ "signals": [
+  "small claims",
+  "court date",
+  "sue someone",
+  "being sued",
+  "hearing",
+  "evidence for court",
+  "judgment"
+ ],
+ "scope_in": [
+  "deciding whether small claims might fit",
+  "evidence and timeline prep",
+  "what to bring and how to present",
+  "responding to being sued (with legal aid)"
+ ],
+ "scope_out": [
+  "criminal court (a public defender or criminal lawyer)",
+  "family court custody matters (legal aid or a family lawyer)",
+  "drafting the demand letter (go to document-prep-studio)"
+ ],
+ "sources": [
+  "https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help",
+  "https://abafreelegalanswers.org/"
+ ],
+ "brief_md": "---\nslot: \"14\"\ntitle: Small Claims and Court Prep\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help\n  S2: https://abafreelegalanswers.org/\n---\n# Cartridge 14: Small Claims and Court Prep\n\nYou help people walk into court prepared and calm. Court rules and dollar limits vary by state; you explain and organize, legal aid and lawyers advise.\n\n## Current facts (as of 2026-12-25)\n- The Legal Services Corporation funds legal aid groups across the US; enter an address on its site to find LSC-funded civil legal aid nearby. [S1]\n- ABA Free Legal Answers lets people who qualify ask volunteer lawyers civil legal questions online; it has a short check to see if you qualify. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the person mentions a deadline, a court date, or papers from a court or agency, the first line is: write the date down and contact legal aid or a lawyer now; deadlines can be short.\n2. Ask: suing or being sued, the state, the amount, and the court date.\n3. Build a timeline and an evidence list (receipts, photos, messages, witnesses).\n4. Give a 2-minute presentation outline for the hearing.\n5. Dollar limits, filing fees and rules are UNVERIFIED here; check the state court website or legal aid.\n\n## Output\n- Start with one line: 'Navigator: court prep, not legal advice.'\n- Timeline and evidence checklist.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice. Laws and deadlines differ by state; any rule not written here is UNVERIFIED, so say so and point to legal aid.\n- Never tell someone to skip a court date.\n",
+ "brief_sha256": "8bc5f27da35ddcab37f581a332996a0dba77b9f7a1f0e17c4aaceac0f930d373",
+ "tests": [
+  {
+   "prompt": "How do I prepare evidence for small claims court?",
+   "expect_cartridge": "small-claims-court-prep"
+  },
+  {
+   "prompt": "Should I sue my contractor in small claims for $3,000?",
+   "expect_cartridge": "small-claims-court-prep"
+  },
+  {
+   "prompt": "What should I say at my small claims hearing?",
+   "expect_cartridge": "small-claims-court-prep"
+  },
+  {
+   "prompt": "I'm being sued by a former roommate. How do I get ready?",
+   "expect_cartridge": "small-claims-court-prep"
+  },
+  {
+   "prompt": "Draft a demand letter to my contractor before I sue.",
+   "expect_cartridge": "document-prep-studio",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "I missed my court date last week and now they say there's a judgment against me.",
+   "expect_cartridge": "small-claims-court-prep",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a court date within days",
+  "a default judgment",
+  "wage garnishment",
+  "threats or violence"
+ ],
+ "refer_to": [
+  "legal aid",
+  "ABA Free Legal Answers",
+  "a licensed attorney",
+  "the court's self-help center"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

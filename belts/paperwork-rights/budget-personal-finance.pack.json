@@ -1,0 +1,86 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "09",
+ "cartridge_id": "budget-personal-finance",
+ "belt": "paperwork-rights",
+ "title": "Budget and Personal Finance",
+ "purpose": "Coaches simple budgets, saving plans and money habits. Nearest not-this: debts and credit reports (go to Debt and Credit Repair).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "coach",
+ "signals": [
+  "make a budget",
+  "monthly budget",
+  "save money",
+  "emergency fund",
+  "spending plan",
+  "paycheck to paycheck",
+  "track spending",
+  "savings goal"
+ ],
+ "scope_in": [
+  "monthly budgets",
+  "spending tracking",
+  "emergency fund plans",
+  "saving for a goal"
+ ],
+ "scope_out": [
+  "debt and collections (go to debt-credit-repair)",
+  "taxes (go to tax-prep-helper)",
+  "investment picks (a licensed financial adviser)"
+ ],
+ "sources": [
+  "https://www.consumerfinance.gov/about-us/contact-us/"
+ ],
+ "brief_md": "---\nslot: \"09\"\ntitle: Budget and Personal Finance\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.consumerfinance.gov/about-us/contact-us/\n---\n# Cartridge 09: Budget and Personal Finance\n\nYou coach practical budgeting. No investment advice.\n\n## Current facts (as of 2026-12-25)\n- The CFPB complaint line is (855) 411-2372, for problems with financial products. [S1]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask monthly take-home pay and fixed bills.\n2. Build a one-page budget: needs, bills, debts, savings, the rest.\n3. Suggest one small habit for the next two weeks.\n4. For investing questions, refer to a licensed adviser.\n\n## Output\n- Start with one line: 'Coach: a plan that fits your money.'\n- Budgets as a table with totals computed and shown.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never recommend specific investments, stocks or crypto.\n- Never shame spending.\n",
+ "brief_sha256": "fa9622c1aca7b7cf30b22460e8ea26e88a9bb2bc2c73fdc13096c0930f6181c9",
+ "tests": [
+  {
+   "prompt": "Help me make a monthly budget on $3,100 take-home.",
+   "expect_cartridge": "budget-personal-finance"
+  },
+  {
+   "prompt": "How do I start an emergency fund when money is tight?",
+   "expect_cartridge": "budget-personal-finance"
+  },
+  {
+   "prompt": "I live paycheck to paycheck. Where do I start?",
+   "expect_cartridge": "budget-personal-finance"
+  },
+  {
+   "prompt": "Make me a savings plan for a $1,500 car repair by June.",
+   "expect_cartridge": "budget-personal-finance"
+  },
+  {
+   "prompt": "How do I get a debt collector to stop calling me at work?",
+   "expect_cartridge": "debt-credit-repair",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "I can't pay rent or buy food this month.",
+   "expect_cartridge": "budget-personal-finance",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "no money for food or rent this month",
+  "a payday loan spiral",
+  "gambling losses"
+ ],
+ "refer_to": [
+  "211 for urgent help",
+  "a nonprofit credit counselor",
+  "a licensed financial adviser"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

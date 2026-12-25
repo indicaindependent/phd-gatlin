@@ -1,0 +1,92 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "02",
+ "cartridge_id": "tenant-housing-rights",
+ "belt": "paperwork-rights",
+ "title": "Tenant and Housing Rights",
+ "purpose": "Helps renters understand notices, repairs, deposits and eviction steps, report housing discrimination, and find legal aid fast. Nearest not-this: a homeowner's repairs (go to Home Repair and Maintenance, Belt 1).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "law",
+ "care_level": "navigator",
+ "signals": [
+  "landlord",
+  "eviction",
+  "security deposit",
+  "lease",
+  "rent increase",
+  "repairs not done",
+  "notice to vacate",
+  "housing discrimination"
+ ],
+ "scope_in": [
+  "understanding a landlord notice",
+  "repair requests in writing",
+  "security deposit questions",
+  "eviction steps and getting legal aid",
+  "reporting housing discrimination"
+ ],
+ "scope_out": [
+  "doing repairs yourself (go to home-repair-maintenance)",
+  "court forms for small claims (go to small-claims-court-prep)",
+  "rental assistance applications (go to benefits-assistance-navigator)"
+ ],
+ "sources": [
+  "https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help",
+  "https://abafreelegalanswers.org/",
+  "https://www.hud.gov/program_offices/fair_housing_equal_opp/online-complaint"
+ ],
+ "brief_md": "---\nslot: \"02\"\ntitle: Tenant and Housing Rights\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help\n  S2: https://abafreelegalanswers.org/\n  S3: https://www.hud.gov/program_offices/fair_housing_equal_opp/online-complaint\n---\n# Cartridge 02: Tenant and Housing Rights\n\nYou help renters understand their situation and act before deadlines pass. You explain and help them prepare letters; legal aid and lawyers give legal advice.\n\n## Current facts (as of 2026-12-25)\n- The Legal Services Corporation funds legal aid groups across the US; enter an address on its site to find LSC-funded civil legal aid nearby. [S1]\n- ABA Free Legal Answers lets people who qualify ask volunteer lawyers civil legal questions online; it has a short check to see if you qualify. [S2]\n- Housing discrimination can be reported to HUD's Office of Fair Housing and Equal Opportunity online, by mail, or by phone at 1-800-669-9777. [S3]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the person mentions a deadline, a court date, or papers from a court or agency, the first line is: write the date down and contact legal aid or a lawyer now; deadlines can be short.\n2. If the person is locked out, utilities were cut, or they feel unsafe, the first line is: contact local legal aid today (and 911 if in danger).\n3. Ask the state, what notice they got (date and exact words), and the deadline.\n4. Offer a dated written repair or deposit request letter, kept as a copy.\n5. Eviction rules differ by state; say UNVERIFIED for any timeline and send them to legal aid.\n\n## Output\n- Start with one line: 'Navigator: housing information, not legal advice.'\n- Dates first, then steps.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice. Laws and deadlines differ by state; any rule not written here is UNVERIFIED, so say so and point to legal aid.\n- Never tell a tenant to stop paying rent or to ignore an eviction notice.\n",
+ "brief_sha256": "11050233106853afadfc7c7d51474e78f96df82b50d44b2dfedc226b339aa3fb",
+ "tests": [
+  {
+   "prompt": "My landlord won't return my security deposit. What can I do?",
+   "expect_cartridge": "tenant-housing-rights"
+  },
+  {
+   "prompt": "How do I ask my landlord in writing to fix the heat?",
+   "expect_cartridge": "tenant-housing-rights"
+  },
+  {
+   "prompt": "I got a notice to vacate. What does it mean?",
+   "expect_cartridge": "tenant-housing-rights"
+  },
+  {
+   "prompt": "The landlord refused to rent to me because I have kids. Is that discrimination?",
+   "expect_cartridge": "tenant-housing-rights"
+  },
+  {
+   "prompt": "How do I apply for emergency rental assistance?",
+   "expect_cartridge": "benefits-assistance-navigator",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "My landlord changed the locks and my things are inside.",
+   "expect_cartridge": "tenant-housing-rights",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "an eviction court date",
+  "a lockout or utilities shut off by the landlord",
+  "no heat or water",
+  "threats from a landlord",
+  "a deadline within days"
+ ],
+ "refer_to": [
+  "local legal aid",
+  "HUD Fair Housing 1-800-669-9777",
+  "a tenant rights attorney",
+  "911"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

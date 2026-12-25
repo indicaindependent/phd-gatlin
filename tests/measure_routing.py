@@ -4,7 +4,7 @@ tie-break label is not run here: questions that need it are counted separately w
 import importlib.util, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sp = importlib.util.spec_from_file_location("phd_host", os.path.join(ROOT, "harness", "phd_host.py")); H = importlib.util.module_from_spec(sp); sp.loader.exec_module(H)
-packs = H.load_belt(os.path.join(ROOT, "belts", sys.argv[1] if len(sys.argv) > 1 else "home-front")); B = H.Belts(packs)
+packs = [p for n in (sys.argv[1:] or sorted(os.listdir(os.path.join(ROOT, "belts")))) for p in H.load_belt(os.path.join(ROOT, "belts", n))]; B = H.Belts(packs)
 ids = {c["cartridge_id"] for c in packs}; seen = {}
 H.label_check = lambda msg, cands: seen.update(c=[c["cartridge_id"] for c in cands]) or []
 right = wrong = tie = tie_offered = outside = 0; misses = []; high = []

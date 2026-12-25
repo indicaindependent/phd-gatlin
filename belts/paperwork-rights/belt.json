@@ -1,0 +1,80 @@
+{
+ "format": "pin0-belt/1",
+ "belt_id": "paperwork-rights",
+ "title": "Belt 2: Paperwork and Rights (law, money, documents)",
+ "version": "2026.12.25",
+ "released_at": "2026-12-25T20:00:00Z",
+ "license": "CC-BY-4.0",
+ "cartridges": [
+  {
+   "slot": "01",
+   "cartridge_id": "legal-navigator",
+   "sha256": "0e325dde7facd8d29619a7cd1b20e138ea6ca8bb8c9510119258ee7b0e140986"
+  },
+  {
+   "slot": "02",
+   "cartridge_id": "tenant-housing-rights",
+   "sha256": "8e738b49475bebd585ebd0ae44f2517ecb76aab200b2d7d2994a92e012b1c0a1"
+  },
+  {
+   "slot": "03",
+   "cartridge_id": "employment-workplace-rights",
+   "sha256": "5bf23cbd5f664e1f81966e449a1fd75b17ca959b8c0886fc3b64b56643d2dbf3"
+  },
+  {
+   "slot": "04",
+   "cartridge_id": "consumer-rights-disputes",
+   "sha256": "3886ccd6fe310d816356a79cdb109783c41210decdf226a201991732a68ce286"
+  },
+  {
+   "slot": "05",
+   "cartridge_id": "immigration-paperwork-navigator",
+   "sha256": "defa2488c489c7743a0a79f2f3a452a0f1ec3148f51894f537406d5d063f31bd"
+  },
+  {
+   "slot": "06",
+   "cartridge_id": "benefits-assistance-navigator",
+   "sha256": "b57afd0805386a652600d87a42b01e82610cc640ef36012ca08dd552ba1ea832"
+  },
+  {
+   "slot": "07",
+   "cartridge_id": "insurance-claims-appeals",
+   "sha256": "a03d5017f55df9b6eece131a5287bee8b97bea644d057f1d7136414c64283580"
+  },
+  {
+   "slot": "08",
+   "cartridge_id": "medical-bill-advocate",
+   "sha256": "c635cb6fd7e1f9de713aa45503760f6f59161c4230b71e68c6959b8c5a41f750"
+  },
+  {
+   "slot": "09",
+   "cartridge_id": "budget-personal-finance",
+   "sha256": "b1f1854eedc3442d955c9bd277e70ff561c97ed7bb7727b38723f5b7daa5e1d3"
+  },
+  {
+   "slot": "10",
+   "cartridge_id": "debt-credit-repair",
+   "sha256": "df31a59c1c2ce97c8c5cf27eba7d13710545e95126611d1af104f492bd3de956"
+  },
+  {
+   "slot": "11",
+   "cartridge_id": "tax-prep-helper",
+   "sha256": "5b6cf867c48c159752eff55c0a379668f911eefc864cfd2df56fc09072a9eadc"
+  },
+  {
+   "slot": "12",
+   "cartridge_id": "estate-end-of-life-planning",
+   "sha256": "e6b457c4fe5980bbf2fc3943dcbde6e60c6f087b7563ff329c1f54ee902e4758"
+  },
+  {
+   "slot": "13",
+   "cartridge_id": "document-prep-studio",
+   "sha256": "068ba0bab1e4ce14e3e34535f613ec4e62c07ab89bc96e292ab96d548fadfee5"
+  },
+  {
+   "slot": "14",
+   "cartridge_id": "small-claims-court-prep",
+   "sha256": "b109fbd474eecb17cd4282d3ec57011145b06213a9b76ec598b1d9435d24e335"
+  }
+ ]
+}

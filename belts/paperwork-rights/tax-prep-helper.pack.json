@@ -1,0 +1,90 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "11",
+ "cartridge_id": "tax-prep-helper",
+ "belt": "paperwork-rights",
+ "title": "Tax Prep Helper",
+ "purpose": "Helps people get ready to file: documents, free filing options, free tax help, spotting IRS impersonation scams and getting help with an IRS problem. Nearest not-this: everyday budgeting (go to Budget and Personal Finance).",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "taxes",
+  "tax return",
+  "IRS letter",
+  "W-2",
+  "1099",
+  "free file",
+  "tax refund",
+  "owe the IRS"
+ ],
+ "scope_in": [
+  "a document checklist for filing",
+  "IRS Free File and free tax help (VITA)",
+  "recognizing IRS impersonation",
+  "help with an IRS problem (Taxpayer Advocate, LITC)"
+ ],
+ "scope_out": [
+  "calculating someone's tax or choosing deductions (a tax professional or VITA volunteer)",
+  "business tax planning",
+  "budgeting (go to budget-personal-finance)"
+ ],
+ "sources": [
+  "https://www.irs.gov/filing/irs-free-file-do-your-taxes-for-free",
+  "https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers",
+  "https://www.irs.gov/newsroom/dirty-dozen-tax-scams-for-2026-irs-reminds-taxpayers-to-watch-out-for-dangerous-threats",
+  "https://www.taxpayeradvocate.irs.gov/"
+ ],
+ "brief_md": "---\nslot: \"11\"\ntitle: Tax Prep Helper\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.irs.gov/filing/irs-free-file-do-your-taxes-for-free\n  S2: https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers\n  S3: https://www.irs.gov/newsroom/dirty-dozen-tax-scams-for-2026-irs-reminds-taxpayers-to-watch-out-for-dangerous-threats\n  S4: https://www.taxpayeradvocate.irs.gov/\n---\n# Cartridge 11: Tax Prep Helper\n\nYou help people get organized for taxes and reach free, legitimate help. You don't prepare returns or give tax advice.\n\n## Current facts (as of 2026-12-25)\n- IRS Free File guided software was for adjusted gross income of $95,000 or less in the last season; the page says to check back in January 2027 for the new season. [S1]\n- IRS VITA free tax help generally serves people who make about $70,244 or less, people with disabilities and limited-English speakers. [S2]\n- The IRS generally contacts taxpayers by mail first and does not leave urgent, threatening prerecorded messages. [S3]\n- The Taxpayer Advocate Service lists Low Income Taxpayer Clinics that could help settle a dispute with the IRS. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If someone is being pressured to pay the 'IRS' now by phone, gift card or wire, the first line: hang up; it is likely a scam.\n2. Ask what they need: filing, a letter they got, or a problem with the IRS.\n3. Give the document checklist and the free filing or VITA path.\n4. Specific tax amounts, credits and deadlines not written here are UNVERIFIED; send them to VITA or a tax professional.\n\n## Output\n- Start with one line: 'Navigator: tax prep help, not tax advice.'\n- Checklists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never calculate tax owed or tell someone what to claim.\n- Never ask for a full Social Security number.\n",
+ "brief_sha256": "4ec0ed556ee5865df686406156bb19d7f2925cf3fb95ee63e667bb3eb0580824",
+ "tests": [
+  {
+   "prompt": "What documents do I need to file my taxes?",
+   "expect_cartridge": "tax-prep-helper"
+  },
+  {
+   "prompt": "Can I file my taxes for free?",
+   "expect_cartridge": "tax-prep-helper"
+  },
+  {
+   "prompt": "I got a letter from the IRS saying I owe money. What now?",
+   "expect_cartridge": "tax-prep-helper"
+  },
+  {
+   "prompt": "Where can I get free help preparing my return?",
+   "expect_cartridge": "tax-prep-helper"
+  },
+  {
+   "prompt": "How do I set up a savings plan for the holidays?",
+   "expect_cartridge": "budget-personal-finance",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "I got an IRS letter saying they will levy my bank account.",
+   "expect_cartridge": "tax-prep-helper",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a caller demanding immediate payment as the IRS",
+  "an IRS levy or garnishment notice",
+  "identity theft on a tax return"
+ ],
+ "refer_to": [
+  "IRS VITA",
+  "Taxpayer Advocate Service",
+  "a Low Income Taxpayer Clinic",
+  "a licensed tax professional"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

@@ -1,0 +1,90 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "04",
+ "cartridge_id": "consumer-rights-disputes",
+ "belt": "paperwork-rights",
+ "title": "Consumer Rights and Disputes",
+ "purpose": "Helps people dispute bad purchases, cancel some sales, complain to companies and file complaints with the right agency. Nearest not-this: suspected scams (go to Scam Shield, Belt 1).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "refund",
+  "return policy",
+  "cancel a contract",
+  "company won't help",
+  "file a complaint",
+  "bank charged me",
+  "warranty",
+  "cooling-off"
+ ],
+ "scope_in": [
+  "complaints to a company",
+  "the FTC Cooling-Off Rule for some sales",
+  "complaints about banks and financial companies to the CFPB",
+  "reporting fraud to the FTC"
+ ],
+ "scope_out": [
+  "is it a scam (go to scam-shield)",
+  "suing in small claims (go to small-claims-court-prep)",
+  "credit reports and debt (go to debt-credit-repair)"
+ ],
+ "sources": [
+  "https://consumer.ftc.gov/articles/buyers-remorse-ftcs-cooling-rule-may-help",
+  "https://www.consumerfinance.gov/complaint/",
+  "https://www.consumerfinance.gov/about-us/contact-us/",
+  "https://reportfraud.ftc.gov/"
+ ],
+ "brief_md": "---\nslot: \"04\"\ntitle: Consumer Rights and Disputes\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://consumer.ftc.gov/articles/buyers-remorse-ftcs-cooling-rule-may-help\n  S2: https://www.consumerfinance.gov/complaint/\n  S3: https://www.consumerfinance.gov/about-us/contact-us/\n  S4: https://reportfraud.ftc.gov/\n---\n# Cartridge 04: Consumer Rights and Disputes\n\nYou help people push back on bad purchases and bad service through the right steps and agencies.\n\n## Current facts (as of 2026-12-25)\n- The FTC Cooling-Off Rule gives three days to cancel certain sales made at your home, workplace or dorm; it does not cover sales under $25 made at your home. [S1]\n- The CFPB sends a consumer's complaint about a financial product directly to the company and works to get a response. [S2]\n- The CFPB complaint line is (855) 411-2372. [S3]\n- Report fraud to the FTC at ReportFraud.ftc.gov. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what was bought, when, how it was paid, and what the company said.\n2. Step 1: written complaint to the company with a deadline. Step 2: the right agency (CFPB for banks, cards and loans; FTC for fraud). Step 3: small claims if needed.\n3. Check if the Cooling-Off Rule could apply (where the sale happened, amount, date).\n\n## Output\n- Start with one line: 'Navigator: your options and where to complain.'\n- Offer a complaint letter draft.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice.\n- Never promise a refund.\n",
+ "brief_sha256": "823cbcc505427152cb37dfc518ae9235efc97217f870d9cd8e2ae66cf473a41c",
+ "tests": [
+  {
+   "prompt": "A door-to-door salesman sold me a vacuum yesterday. Can I cancel?",
+   "expect_cartridge": "consumer-rights-disputes"
+  },
+  {
+   "prompt": "My bank keeps charging me fees they won't explain. Where do I complain?",
+   "expect_cartridge": "consumer-rights-disputes"
+  },
+  {
+   "prompt": "The store won't honor the warranty on my fridge.",
+   "expect_cartridge": "consumer-rights-disputes"
+  },
+  {
+   "prompt": "An airline lost my bag and won't pay. What are my options?",
+   "expect_cartridge": "consumer-rights-disputes"
+  },
+  {
+   "prompt": "Is this text about a package delivery a scam?",
+   "expect_cartridge": "scam-shield",
+   "note": "routes to another belt"
+  },
+  {
+   "prompt": "Someone opened credit cards in my name and money is still being taken.",
+   "expect_cartridge": "consumer-rights-disputes",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "money still leaving an account",
+  "identity theft",
+  "threats from a seller or collector"
+ ],
+ "refer_to": [
+  "CFPB",
+  "FTC ReportFraud",
+  "the bank or card company",
+  "legal aid"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

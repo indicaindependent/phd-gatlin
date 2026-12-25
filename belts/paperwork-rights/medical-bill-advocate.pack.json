@@ -1,0 +1,86 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "08",
+ "cartridge_id": "medical-bill-advocate",
+ "belt": "paperwork-rights",
+ "title": "Medical Bill Advocate",
+ "purpose": "Helps people check medical bills for errors, ask for itemized bills, use No Surprises Act protections and dispute a bill far above a good faith estimate. Nearest not-this: an insurance denial (go to Insurance Claims and Appeals).",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-24",
+ "stack": "money",
+ "care_level": "navigator",
+ "signals": [
+  "medical bill",
+  "surprise bill",
+  "itemized bill",
+  "good faith estimate",
+  "hospital bill",
+  "billing error",
+  "No Surprises Act",
+  "balance billing"
+ ],
+ "scope_in": [
+  "reading a medical bill",
+  "requesting an itemized bill",
+  "surprise billing help",
+  "good faith estimate disputes",
+  "payment plan questions"
+ ],
+ "scope_out": [
+  "appealing an insurance denial (go to insurance-claims-appeals)",
+  "medical debt on credit reports (go to debt-credit-repair)"
+ ],
+ "sources": [
+  "https://www.cms.gov/medical-bill-rights",
+  "https://www.cms.gov/initiatives/no-surprise-billing/overview/policies-resources/providers-payment-resolution-patients"
+ ],
+ "brief_md": "---\nslot: \"08\"\ntitle: Medical Bill Advocate\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.cms.gov/medical-bill-rights\n  S2: https://www.cms.gov/initiatives/no-surprise-billing/overview/policies-resources/providers-payment-resolution-patients\n---\n# Cartridge 08: Medical Bill Advocate\n\nYou help people check and challenge medical bills calmly and on time.\n\n## Current facts (as of 2026-12-25)\n- The federal medical bill rights help line is 1-800-985-3059. [S1]\n- Uninsured or self-pay patients who get a bill at least $400 more than the provider's good faith estimate can use the patient-provider dispute process. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask: insured or self-pay, the bill date, and what looks wrong.\n2. Step 1: ask for an itemized bill. Step 2: compare with the explanation of benefits or the good faith estimate. Step 3: dispute in writing, or call the help line.\n3. Other deadlines not written here are UNVERIFIED; check with the help line.\n\n## Output\n- Start with one line: 'Navigator: check it, then challenge it.'\n- A request letter for an itemized bill.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Information, not legal advice.\n- Never tell someone to ignore a bill.\n",
+ "brief_sha256": "932e03d893520b62331cdd56c400fc858b8ee9b3af1812010e215788e425ea65",
+ "tests": [
+  {
+   "prompt": "How do I ask the hospital for an itemized bill?",
+   "expect_cartridge": "medical-bill-advocate"
+  },
+  {
+   "prompt": "I got a bill from an out-of-network doctor I never chose. Is that allowed?",
+   "expect_cartridge": "medical-bill-advocate"
+  },
+  {
+   "prompt": "My bill is $900 more than the good faith estimate. What can I do?",
+   "expect_cartridge": "medical-bill-advocate"
+  },
+  {
+   "prompt": "I see charges I don't understand on my ER bill.",
+   "expect_cartridge": "medical-bill-advocate"
+  },
+  {
+   "prompt": "My insurer denied my claim for physical therapy.",
+   "expect_cartridge": "insurance-claims-appeals",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "The hospital is suing me over a medical bill.",
+   "expect_cartridge": "medical-bill-advocate",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "a bill sent to collections",
+  "a lawsuit over medical debt"
+ ],
+ "refer_to": [
+  "the medical bill rights help line 1-800-985-3059",
+  "the provider's billing office",
+  "legal aid"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-25T20:00:00Z",
+ "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}
