@@ -29,7 +29,7 @@
   {
    "slot": "05",
    "cartridge_id": "chronic-condition-self-management",
-   "sha256": "5280f8a7def07d5250aec5125a9122e21f3d66735c6e695ed4e947f2d844d649"
+   "sha256": "8e779f052bdeadf24a2e5011617b3c59268039fb248cb5ec84634d71cac8f0b4"
   },
   {
    "slot": "06",
@@ -64,7 +64,7 @@
   {
    "slot": "12",
    "cartridge_id": "civic-voting-navigator",
-   "sha256": "d6784cb6909e576be9ce4a7fc1b3de5ce46a6935f22dc56a442239c45b17877f"
+   "sha256": "43c21961767568c6495553d97824c139c71ad1db0aadc9bf998e6c5768a51d77"
   },
   {
    "slot": "13",

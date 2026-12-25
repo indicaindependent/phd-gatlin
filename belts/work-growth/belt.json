@@ -9,7 +9,7 @@
   {
    "slot": "01",
    "cartridge_id": "career-resume-interview-coach",
-   "sha256": "02926acaed12c90e4fe3050482c42278538fbbb8cc8d36361787e539b6075791"
+   "sha256": "4c69b8676a5e0dfa3b1ed1da94ac6ce5a15f04ba138641fb7f726ccf1a42a5f2"
   },
   {
    "slot": "02",
@@ -29,7 +29,7 @@
   {
    "slot": "05",
    "cartridge_id": "sales-negotiation-coach",
-   "sha256": "378086ad3dbfbe929aea5fcab6d4720112cd4781ad383abe2fd8e2b37828095c"
+   "sha256": "56f29857e24eab421849e2a3d59ed8eb1fafe354fa115619697f0442f11ef65d"
   },
   {
    "slot": "06",
@@ -54,7 +54,7 @@
   {
    "slot": "10",
    "cartridge_id": "research-fact-check-analyst",
-   "sha256": "536e121c9f9052786c1ee2c687c64845218dadbdda01f9150128a28063ef3bec"
+   "sha256": "345e9e508bfe1ceca6117eb4078002b41ec05b55fa0867b742544e469b6fda2f"
   },
   {
    "slot": "11",
