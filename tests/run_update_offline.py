@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests for automatic belt refresh: a local HTTPS server (self-signed, trusted only by the test opener)
 publishes a signed belt index. Signing uses the openssl CLI (Ed25519); verification is PHD's own pure-Python code."""
-import hashlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
+import datetime, hashlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import phd_fixtures as F
@@ -50,8 +50,11 @@ def belt_zip(version, tamper=None, traversal=False):
     for f in sorted(os.listdir(d)): z.write(os.path.join(d, f), "home-front/" + f)
     if traversal: z.writestr("home-front/../evil.txt", "x")
     z.close(); return buf.getvalue()
-def publish(entries, sig_ok=True):
-    idx = json.dumps({"format": "phd-belts-index/1", "published_at": "2026-12-25T19:00:00Z", "belts": entries}).encode()
+SERIAL = [0]
+def publish(entries, sig_ok=True, serial=None, expires_days=20, kid=None):
+    if serial is None: SERIAL[0] += 1; serial = SERIAL[0]
+    exp = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=expires_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    idx = json.dumps({"format": "phd-belts-index/1", "key_id": kid or U.key_id(pub), "serial": serial, "expires_at": exp, "published_at": "2026-12-25T19:00:00Z", "belts": entries}).encode()
     FILES["/belts-index.json"] = idx; FILES["/belts-index.json.sig"] = sign(idx) if sig_ok else bytes(64)
 def entry(version, blob, name):
     FILES["/" + name] = blob; return {"belt_id": "home-front", "version": version, "url": BASE + "/" + name, "sha256": hashlib.sha256(blob).hexdigest()}
@@ -84,5 +87,16 @@ for v in ("2026.12.26", "2026.12.27", "2026.12.28"):
     publish([entry(v, belt_zip(v), f"z{v}.zip")]); go()
 t("only the last 3 archives are kept", len([x for x in os.listdir(arch) if x.startswith("home-front-")]) == 3, os.listdir(arch))
 
+# ---- M3: rollback and freeze protection
+hi = SERIAL[0]
+publish([entry("2026.12.20", belt_zip("2026.12.20"), "rb.zip")], serial=hi - 1); r = go()
+t("an older but validly signed update list is refused (rollback)", r["status"] == "error" and "older than one already seen" in " ".join(r["notices"]) and r["updated"] == [], r)
+publish([], expires_days=-1); r = go(); t("an expired update list is refused (freeze)", r["status"] == "error" and "expired" in " ".join(r["notices"]), r)
+publish([], expires_days=45); r = go(); t("an update list valid for more than 30 days is refused", r["status"] == "error" and "more than 30 days" in " ".join(r["notices"]), r)
+publish([], kid="0" * 16); r = go(); t("an update list naming another key is refused", r["status"] == "error" and "different publisher key" in " ".join(r["notices"]), r)
+shutil.rmtree(os.path.join(home, "belts", "home-front"))
+publish([entry("2026.12.20", belt_zip("2026.12.20"), "rb2.zip")]); r = go()
+t("after the belt is deleted, an older version than one installed before is still refused", r["status"] == "error" and "possible rollback" in " ".join(r["notices"]) and not os.path.exists(os.path.join(home, "belts", "home-front")), r)
+publish([entry("2026.12.30", belt_zip("2026.12.30"), "b6.zip")]); r = go(); t("a newer signed list and belt still install", r["updated"] == [{"belt_id": "home-front", "version": "2026.12.30"}], r)
 srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

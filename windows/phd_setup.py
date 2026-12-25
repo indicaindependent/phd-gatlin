@@ -104,8 +104,9 @@ def _sha_file(path):
 
 # ---------------------------------------------------------------- local certificates (home.arpa only)
 def make_ca(folder, now=None):
-    """Creates root.crt/root.key (once) and a fresh phd.home.arpa leaf. The root can only vouch for *.home.arpa names
-    and never for any IP address (critical nameConstraints), the same rule Pin 0's Connect enforces byte for byte."""
+    """Creates root.crt/root.key (once) and a fresh phd.home.arpa leaf. The root can only vouch for phd.home.arpa itself
+    and never for any IP address (critical nameConstraints). Narrower than Pin 0's home.arpa on purpose (security grade M2):
+    the root key is a user-readable file, so it must not be able to mint certificates for pin0.home.arpa on the same PC."""
     from cryptography import x509
     from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
     from cryptography.hazmat.primitives import hashes, serialization
@@ -114,10 +115,13 @@ def make_ca(folder, now=None):
     os.makedirs(folder, exist_ok=True)
     now = now or datetime.datetime.now(datetime.timezone.utc)
     rk, rc = os.path.join(folder, "root.key"), os.path.join(folder, "root.crt")
+    if os.path.exists(rc):
+        try: check_root(rc, now=now)
+        except SetupError: os.remove(rc)            # an older or broader root (e.g. a pre-M2 build) is replaced, never reused
     if not os.path.exists(rc):
         key = ec.generate_private_key(ec.SECP256R1())
-        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "PHD Gatlin Local Root (home.arpa only)")])
-        nc = x509.NameConstraints(permitted_subtrees=[x509.DNSName("home.arpa")],
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, ROOT_CN)])
+        nc = x509.NameConstraints(permitted_subtrees=[x509.DNSName(NAME)],
                                   excluded_subtrees=[x509.IPAddress(ipaddress.ip_network("0.0.0.0/0")), x509.IPAddress(ipaddress.ip_network("::/0"))])
         cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(x509.random_serial_number())
                 .not_valid_before(now - datetime.timedelta(minutes=5)).not_valid_after(now + datetime.timedelta(days=3650))
@@ -143,6 +147,38 @@ def make_ca(folder, now=None):
     open(os.path.join(folder, "leaf.crt"), "wb").write(leaf.public_bytes(serialization.Encoding.PEM))
     fp = rcert.fingerprint(hashes.SHA256()).hex().upper()
     return {"root": rc, "leaf": os.path.join(folder, "leaf.crt"), "key": os.path.join(folder, "leaf.key"), "root_sha256": fp, "leaf_expires": leaf.not_valid_after_utc.date().isoformat()}
+
+ROOT_CN = "PHD Gatlin Local Root (phd.home.arpa only)"
+
+def check_root(path, now=None):
+    """Security grade M1: the elevated step trusts root.crt machine-wide, and that file sits in a folder any program
+    running as this user can write. So before certutil runs, the certificate must be exactly what make_ca() makes:
+    self-signed, CN = ROOT_CN, CA with pathlen 0, critical nameConstraints permitting ONLY phd.home.arpa and excluding
+    every IP address, and a sane validity window. Anything else is refused."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives.asymmetric import ec
+    import ipaddress
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try: c = x509.load_pem_x509_certificate(open(path, "rb").read())
+    except (OSError, ValueError) as e: raise SetupError(f"local certificate unreadable: {e}")
+    cn = [a.value for a in c.subject.get_attributes_for_oid(x509.oid.NameOID.COMMON_NAME)]
+    if c.subject != c.issuer or cn != [ROOT_CN]: raise SetupError("local certificate has an unexpected name")
+    try:
+        bc = c.extensions.get_extension_for_class(x509.BasicConstraints); nce = c.extensions.get_extension_for_class(x509.NameConstraints)
+    except x509.ExtensionNotFound: raise SetupError("local certificate is missing its limits")
+    if not (bc.critical and bc.value.ca and bc.value.path_length == 0): raise SetupError("local certificate is not a pathlen-0 CA")
+    want_ex = {ipaddress.ip_network("0.0.0.0/0"), ipaddress.ip_network("::/0")}
+    if not nce.critical or list(nce.value.permitted_subtrees or []) != [x509.DNSName(NAME)] \
+            or {g.value for g in (nce.value.excluded_subtrees or []) if isinstance(g, x509.IPAddress)} != want_ex or len(nce.value.excluded_subtrees or []) != 2:
+        raise SetupError("local certificate is not limited to phd.home.arpa")
+    nb, na = c.not_valid_before_utc, c.not_valid_after_utc
+    if nb > now + datetime.timedelta(hours=1) or na <= now or na - nb > datetime.timedelta(days=3651):
+        raise SetupError("local certificate has an unexpected validity window")
+    pk = c.public_key()
+    if not isinstance(pk, ec.EllipticCurvePublicKey): raise SetupError("local certificate has an unexpected key type")
+    try: pk.verify(c.signature, c.tbs_certificate_bytes, ec.ECDSA(c.signature_hash_algorithm))
+    except Exception: raise SetupError("local certificate is not self-signed")
+    return c
 
 def leaf_needs_renewal(folder, days=30, now=None):
     from cryptography import x509
@@ -192,6 +228,7 @@ def firefox_policy(ff_dir):
 
 def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None):
     if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
+    check_root(os.path.join(cert_dir, "root.crt"))    # M1: never trust a swapped or broadened file
     r = run(["certutil", "-addstore", "-f", "Root", os.path.join(cert_dir, "root.crt")], capture_output=True, text=True)
     if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
     hosts_add(hosts)

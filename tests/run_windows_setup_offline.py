@@ -64,8 +64,24 @@ srv.shutdown()
 cdir = os.path.join(tmp, "certs"); c = S.make_ca(cdir)
 der = subprocess.run(["openssl", "x509", "-in", c["root"], "-outform", "DER"], capture_output=True, check=True).stdout
 i = der.index(bytes.fromhex("0603551d1e")) + 5; crit = der[i:i + 3] == b"\x01\x01\xff"; i += 3; L = der[i + 1]; nc = der[i + 2:i + 2 + L].hex().upper()
-PIN0_NC = "3041A00D300B8209686F6D652E61727061A130300A87080000000000000000302287200000000000000000000000000000000000000000000000000000000000000000"
-t("the local root's name constraint is critical and byte-identical to Pin 0's (home.arpa only, no IPs)", crit and nc == PIN0_NC, nc)
+PHD_NC = "3045A011300F820D7068642E686F6D652E61727061A130300A87080000000000000000302287200000000000000000000000000000000000000000000000000000000000000000"
+t("the local root's name constraint is critical: phd.home.arpa only, no IPs (narrower than Pin 0 on purpose)", crit and nc == PHD_NC, nc)
+t("the root passes its own pre-trust check", S.check_root(c["root"]) is not None)
+from cryptography import x509 as _x; from cryptography.x509.oid import NameOID as _N; from cryptography.hazmat.primitives import hashes as _h, serialization as _s; from cryptography.hazmat.primitives.asymmetric import ec as _ec
+def _evil(dirn, permitted, cn=S.ROOT_CN, pathlen=0):
+    os.makedirs(dirn, exist_ok=True); k = _ec.generate_private_key(_ec.SECP256R1()); n = _x.Name([_x.NameAttribute(_N.COMMON_NAME, cn)]); now = datetime.datetime.now(datetime.timezone.utc)
+    b = _x.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(_x.random_serial_number()).not_valid_before(now).not_valid_after(now + datetime.timedelta(days=30)).add_extension(_x.BasicConstraints(ca=True, path_length=pathlen), critical=True)
+    if permitted: b = b.add_extension(_x.NameConstraints(permitted_subtrees=[_x.DNSName(p) for p in permitted], excluded_subtrees=None), critical=True)
+    open(os.path.join(dirn, "root.crt"), "wb").write(b.sign(k, _h.SHA256()).public_bytes(_s.Encoding.PEM))
+evcalls = []
+for label, args in (("an unrestricted root", (None,)), ("a home.arpa-wide root", (["home.arpa"],)), ("a root with the right name but no pathlen limit", (["phd.home.arpa"], S.ROOT_CN, None))):
+    ed_ = os.path.join(tmp, "evil-" + str(len(evcalls))); _evil(ed_, *args); evcalls.append(label)
+    rec_calls = []
+    try: S.admin_apply(ed_, run=lambda a, **k: rec_calls.append(a) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})(), hosts=os.path.join(tmp, "h-evil"), ff_dirs=[]); ok_ = False
+    except S.SetupError: ok_ = True
+    t(f"the elevated step refuses a swapped certificate ({label}) before certutil runs", ok_ and rec_calls == [], rec_calls)
+old = os.path.join(tmp, "old-certs"); _evil(old, ["home.arpa"]); S.make_ca(old)
+t("an older, broader root left on disk is replaced, not reused", S.check_root(os.path.join(old, "root.crt")) is not None)
 v = subprocess.run(["openssl", "verify", "-CAfile", c["root"], "-verify_hostname", "phd.home.arpa", c["leaf"]], capture_output=True, text=True)
 t("the phd.home.arpa leaf verifies against the root", v.returncode == 0, v.stdout + v.stderr)
 fp1 = c["root_sha256"]; c2 = S.make_ca(cdir)

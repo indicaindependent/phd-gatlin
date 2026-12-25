@@ -177,7 +177,7 @@ class H(BaseHTTPRequestHandler):
             if not check_pass(str(b.get("p", ""))): return self.j(401, {"error": "wrong passphrase"})
             sid = secrets.token_urlsafe(32)
             with LOCK: SESS[sid] = {"exp": time.time() + SESSION_SECS, "state": {"_belts": State.belts}}
-            ck = f"phd={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_SECS}" + ("; Secure" if os.environ.get("PHD_SECURE_COOKIE") == "1" else "")
+            ck = f"phd={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_SECS}" + ("; Secure" if (os.environ.get("PHD_TLS_CERT") or os.environ.get("PHD_SECURE_COOKIE") == "1") else "")
             return self.j(200, {"ok": True}, [("Set-Cookie", ck)])
         s = self.sess()
         if not s: return self.j(401, {"error": "sign in"})
