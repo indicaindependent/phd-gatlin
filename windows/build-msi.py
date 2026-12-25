@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Build the PHD Gatlin Windows installer (MSI) on Linux with msitools' wixl.
+
+What goes in (about 30 MB; the AI models are NOT in the MSI, the setup wizard downloads them, SHA-256 pinned):
+  python\   the official Python 3.12.10 embeddable package for Windows x64, checked against the SHA-256 recorded below
+  python\Lib\site-packages\   cryptography (+ cffi, pycparser) wheels for win_amd64, checked against PyPI's own digests
+  app\      harness\, web\, windows\ (the PHD Gatlin code), LICENSE, NOTICE
+Start menu: "PHD Gatlin" (runs the setup wizard the first time, then opens PHD Gatlin) and
+"PHD Gatlin: remove address and certificate" (one admin prompt; undoes the hosts line and the trusted local root).
+Per-machine install to Program Files; user data stays in %LOCALAPPDATA%\\PHD Gatlin.
+Usage: python3 windows/build-msi.py [--version 0.1.0] [--out dist/]
+"""
+import argparse, hashlib, io, json, os, shutil, subprocess, sys, tempfile, urllib.request, uuid, zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
+PY_URL = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
+PY_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"   # measured 2026-12-25 from python.org (HTTPS)
+WHEELS = [("cryptography", "50.0.1", "cryptography-50.0.1-cp311-abi3-win_amd64.whl"),
+          ("cffi", "2.1.1", "cffi-2.1.1-cp312-cp312-win_amd64.whl"),
+          ("pycparser", "3.12", "pycparser-3.12-py3-none-any.whl")]
+APP_DIRS = ["harness", "web", "windows"]
+SKIP = {"build-msi.py", "__pycache__", "dist"}
+NS = uuid.UUID("6b2e3a1c-7d4f-4e2b-9a8c-5f1e0d2c3b4a")   # fixed namespace: the same file path keeps the same component GUID across builds
+UPGRADE_CODE = "4F1C2B7E-9A3D-4C5E-8B6F-1A2D3E4F5A6B"
+
+def fetch(url, sha=None):
+    data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "phd-build"}), timeout=120).read()
+    if sha and hashlib.sha256(data).hexdigest() != sha: sys.exit(f"SHA-256 mismatch for {url}")
+    return data
+
+def pypi_wheel(name, ver, fname):
+    meta = json.load(urllib.request.urlopen(f"https://pypi.org/pypi/{name}/{ver}/json", timeout=60))
+    f = next(u for u in meta["urls"] if u["filename"] == fname)
+    return fetch(f["url"], f["digests"]["sha256"]), f["digests"]["sha256"]
+
+def stage(root):
+    py = os.path.join(root, "python"); os.makedirs(py)
+    zipfile.ZipFile(io.BytesIO(fetch(PY_URL, PY_SHA256))).extractall(py)
+    pth = next(f for f in os.listdir(py) if f.endswith("._pth"))
+    lines = open(os.path.join(py, pth)).read().splitlines()
+    lines = [l for l in lines if l.strip() != "#import site"] + ["Lib\\site-packages", "..\\app", "import site"]
+    open(os.path.join(py, pth), "w", newline="\r\n").write("\n".join(lines) + "\n")
+    sp = os.path.join(py, "Lib", "site-packages"); os.makedirs(sp)
+    pins = {}
+    for name, ver, fn in WHEELS:
+        blob, sha = pypi_wheel(name, ver, fn); zipfile.ZipFile(io.BytesIO(blob)).extractall(sp); pins[fn] = sha
+    app = os.path.join(root, "app")
+    for d in APP_DIRS:
+        shutil.copytree(os.path.join(APP, d), os.path.join(app, d), ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
+    for f in ("LICENSE", "README.md"):
+        if os.path.exists(os.path.join(APP, f)): shutil.copy2(os.path.join(APP, f), os.path.join(app, f))
+    open(os.path.join(root, "NOTICE.txt"), "w", newline="\r\n").write(
+        "PHD Gatlin. Code: Apache-2.0 (app\\LICENSE). Expert belts: CC BY 4.0.\n\n"
+        "Bundled: Python 3.12.10 embeddable package (PSF License, python\\LICENSE.txt); cryptography 50.0.1 (Apache-2.0 or BSD-3-Clause); "
+        "cffi 2.1.1 (MIT); pycparser 3.12 (BSD-3-Clause). Their license files are inside python\\Lib\\site-packages.\n\n"
+        "Downloaded by the setup wizard on your PC, not included here: llama.cpp (MIT), gpt-oss-20b (Apache-2.0), "
+        "EmbeddingGemma 300M (Gemma Terms of Use, https://ai.google.dev/gemma/terms).\n")
+    return pins
+
+def wxs(root, version):
+    comps, refs, dirs = [], [], {}
+    def did(rel):
+        return "D_" + hashlib.sha1(rel.encode()).hexdigest()[:16]
+    tree = {}
+    for dp, dn, fn in os.walk(root):
+        dn.sort(); rel = os.path.relpath(dp, root)
+        tree[rel] = sorted(fn)
+    def render(rel, indent):
+        out = []
+        for f in tree.get(rel, []):
+            p = os.path.normpath(os.path.join(rel, f)); cid = "C_" + hashlib.sha1(p.encode()).hexdigest()[:16]
+            guid = str(uuid.uuid5(NS, p)).upper()
+            out.append(f'{indent}<Component Id="{cid}" Guid="{guid}" Win64="yes"><File Id="F{cid[1:]}" Source="{os.path.join(os.path.basename(root), p)}" KeyPath="yes"/></Component>')
+            refs.append(cid)
+        for sub in sorted(k for k in tree if os.path.dirname(k) == (rel if rel != "." else "") and k != rel and k != "."):
+            name = os.path.basename(sub)
+            out.append(f'{indent}<Directory Id="{did(sub)}" Name="{name}">'); out += render(sub, indent + "  "); out.append(f"{indent}</Directory>")
+        return out
+    body = "\n".join(render(".", "          "))
+    pyw = "[INSTALLDIR]python\\pythonw.exe"
+    ps = "[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe"
+    remove_args = ("-NoProfile -WindowStyle Hidden -Command &quot;Start-Process -Verb RunAs -FilePath '[INSTALLDIR]python\\python.exe' "
+                   "-ArgumentList '\\&quot;[INSTALLDIR]app\\windows\\phd_setup.py\\&quot; admin-remove-local'&quot;")
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="PHD Gatlin" Language="1033" Version="{version}" Manufacturer="Indica Independent Media" UpgradeCode="{UPGRADE_CODE}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" Description="PHD Gatlin: experts at home, on your own computer"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer PHD Gatlin is already installed."/>
+    <Media Id="1" Cabinet="phd.cab" EmbedCab="yes"/>
+    <Property Id="ARPHELPLINK" Value="https://github.com/indicaindependent/phd-gatlin"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="PHD Gatlin">
+{body}
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="MenuDir" Name="PHD Gatlin">
+          <Component Id="Shortcuts" Guid="{str(uuid.uuid5(NS, 'shortcuts')).upper()}" Win64="yes">
+            <Shortcut Id="RunShortcut" Name="PHD Gatlin" Description="Experts at home. The first time, this opens setup."
+                      Target="{pyw}" Arguments="&quot;[INSTALLDIR]app\\windows\\phd_launch.py&quot;" WorkingDirectory="INSTALLDIR"/>
+            <Shortcut Id="RemoveShortcut" Name="PHD Gatlin - remove address and certificate" Description="Undo the phd.home.arpa line and the local certificate (one admin prompt)"
+                      Target="{ps}" Arguments="{remove_args}" WorkingDirectory="INSTALLDIR"/>
+            <RemoveFolder Id="RemoveMenuDir" On="uninstall"/>
+            <RegistryValue Root="HKCU" Key="Software\\Indica Independent Media\\PHD Gatlin" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Level="1">
+{chr(10).join(f'      <ComponentRef Id="{r}"/>' for r in refs)}
+      <ComponentRef Id="Shortcuts"/>
+    </Feature>
+  </Product>
+</Wix>
+''', len(refs)
+
+def main():
+    a = argparse.ArgumentParser(); a.add_argument("--version", default="0.1.0"); a.add_argument("--out", default=os.path.join(HERE, "dist")); o = a.parse_args()
+    wixl = shutil.which("wixl") or sys.exit("needs wixl (apt install wixl)")
+    work = tempfile.mkdtemp(prefix="phd-msi-"); root = os.path.join(work, "stage"); os.makedirs(root)
+    pins = stage(root); x, n = wxs(root, o.version)
+    open(os.path.join(work, "phd.wxs"), "w").write(x)
+    os.makedirs(o.out, exist_ok=True); msi = os.path.join(o.out, f"PHD-Gatlin-{o.version}-x64.msi")
+    subprocess.run([wixl, "-a", "x64", "-o", os.path.abspath(msi), "phd.wxs"], cwd=work, check=True, stderr=subprocess.DEVNULL)
+    sha = hashlib.sha256(open(msi, "rb").read()).hexdigest()
+    open(msi + ".sha256", "w").write(f"{sha}  {os.path.basename(msi)}\n")
+    print(json.dumps({"msi": msi, "bytes": os.path.getsize(msi), "sha256": sha, "files": n, "python_sha256": PY_SHA256, "wheels": pins}, indent=1))
+    shutil.rmtree(work, ignore_errors=True)
+
+if __name__ == "__main__":
+    main()

@@ -84,6 +84,10 @@ pol = json.load(open(os.path.join(ff, "distribution", "policies.json")))
 t("elevated step: certutil adds the root to the machine Root store", calls and calls[0][:4] == ["certutil", "-addstore", "-f", "Root"], calls)
 t("elevated step: Firefox trusts Windows roots, its other policies kept", pol["policies"]["Certificates"]["ImportEnterpriseRoots"] is True and pol["policies"]["DisableTelemetry"] is True, pol)
 t("elevated step: hosts line added", "phd.home.arpa" in open(hp).read())
+tp = S.root_thumbprint(cdir); calls.clear(); S.admin_remove(tp, run=rec, hosts=hp)
+t("uninstall step: certutil removes the root by its SHA-1 thumbprint, hosts line removed", len(tp) == 40 and calls[0] == ["certutil", "-delstore", "Root", tp] and "phd.home.arpa" not in open(hp).read(), calls)
+try: S.admin_remove("not-a-thumbprint", run=rec, hosts=hp); t("a malformed thumbprint is refused", False)
+except S.SetupError: t("a malformed thumbprint is refused", True)
 
 # ---- the web server over HTTPS on phd.home.arpa
 stubs = F.start_stubs(); home = os.path.join(tmp, "home"); os.environ["PHD_HOME"] = home; F.make_belt(os.path.join(home, "belts", "b"))
