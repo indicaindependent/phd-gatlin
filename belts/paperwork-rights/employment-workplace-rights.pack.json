@@ -60,7 +60,7 @@
   },
   {
    "prompt": "Help me rewrite my resume for an office job.",
-   "expect_cartridge": "career-coach",
+   "expect_cartridge": "resume-interview-coach",
    "note": "routes to another belt"
   },
   {

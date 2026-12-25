@@ -2,7 +2,7 @@
  "format": "pin0-belt/1",
  "belt_id": "paperwork-rights",
  "title": "Belt 2: Paperwork and Rights (law, money, documents)",
- "version": "2026.12.25",
+ "version": "2026.12.25.2",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
@@ -19,7 +19,7 @@
   {
    "slot": "03",
    "cartridge_id": "employment-workplace-rights",
-   "sha256": "5bf23cbd5f664e1f81966e449a1fd75b17ca959b8c0886fc3b64b56643d2dbf3"
+   "sha256": "723d262914b7b0b868fdb1b8f81ca3bcd70e2a64e53a6e8206127b51e8c56ca5"
   },
   {
    "slot": "04",
@@ -74,7 +74,7 @@
   {
    "slot": "14",
    "cartridge_id": "small-claims-court-prep",
-   "sha256": "b109fbd474eecb17cd4282d3ec57011145b06213a9b76ec598b1d9435d24e335"
+   "sha256": "81bde8d8ba425fc905d3cdcb648fd5ee9181f2f1e9f3b98c149caf5504b51c7f"
   }
  ]
 }

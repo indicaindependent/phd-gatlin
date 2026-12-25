@@ -30,7 +30,8 @@
 | Setup wizard (`windows/setup_server.py` + `setup_page/`): 8 steps on a local page (this PC, belts, downloads with progress, address and padlock with ONE admin prompt, passphrase, start with Windows, done); token-protected, 127.0.0.1 only | working, tested on Linux CI | `python3 tests/run_wizard_offline.py` |
 | Windows installer (`windows/build-msi.py`): a per-machine MSI with the official Python 3.12.10 embeddable package (SHA-256 pinned) and the cryptography wheels (checked against PyPI's digests); Start menu: **PHD Gatlin** (setup the first time, then the app) and **remove address and certificate**. The AI models are downloaded by setup, not shipped. | builds in CI (about 16 MB); **not yet installed on a real Windows PC**; not released | CI job `msi` |
 | Belt 1 Home Front (`belts/home-front/`, 14 experts, CC BY 4.0) | **draft, high-risk experts not yet graded**; loads, hashes match; routing on its own 83 questions: 72 right, 2 wrong, 9 need the chat model's tie-break (not yet measured) | `python3 tests/run_belts_offline.py` |
-| Belt 2 Paperwork and Rights (`belts/paperwork-rights/`, 14 experts, CC BY 4.0) | **draft, high-risk experts not yet graded**; routing across Belts 1 and 2 on 167 questions: 135 right, 5 wrong, 27 need the chat tie-break (right expert offered in 26) | `python3 tests/run_belts_offline.py` |
+| Belt 2 Paperwork and Rights (`belts/paperwork-rights/`, 14 experts, v2026.12.25.2) | **draft, high-risk experts graded PASS with one must-fix** | `python3 tests/run_belts_offline.py` |
+| Belt 3 Work and Growth (`belts/work-growth/`, 14 experts, all low risk) | **draft**; routing across Belts 1 to 3 on 252 questions: 191 right, 10 wrong, 51 need the chat tie-break (right expert offered in 43) | `python3 tests/run_belts_offline.py` |
 | PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 

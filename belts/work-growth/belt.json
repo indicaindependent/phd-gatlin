@@ -1,0 +1,80 @@
+{
+ "format": "pin0-belt/1",
+ "belt_id": "work-growth",
+ "title": "Belt 3: Work and Growth",
+ "version": "2026.12.25",
+ "released_at": "2026-12-25T20:00:00Z",
+ "license": "CC-BY-4.0",
+ "cartridges": [
+  {
+   "slot": "01",
+   "cartridge_id": "career-coach",
+   "sha256": "112104251011d1b6417270d0eb3e69cdddce9ae5538e187cf1c04b81768ac779"
+  },
+  {
+   "slot": "02",
+   "cartridge_id": "resume-interview-coach",
+   "sha256": "7996a3f94a3f190fabee394db6bda49b186713c69cfcb7a0cf0a21d8bed59acb"
+  },
+  {
+   "slot": "03",
+   "cartridge_id": "small-business-starter",
+   "sha256": "d0fb782eff0910c65798794ecdac74074b13e93cf46f09312f6289f80ffb8f1f"
+  },
+  {
+   "slot": "04",
+   "cartridge_id": "marketing-strategist",
+   "sha256": "579bdd962c01c2f65c3a613cef9d9afaa37e5793dbc2bd2d3cd74dee6b26095e"
+  },
+  {
+   "slot": "05",
+   "cartridge_id": "sales-negotiation-coach",
+   "sha256": "c9abf9ae245e6604930432fb7365c63a766917973bd8fd058db89e92ed1746d9"
+  },
+  {
+   "slot": "06",
+   "cartridge_id": "grant-proposal-writer",
+   "sha256": "7c1009fb2ad47bc2e69a7bb5f87227dd2e30979b7257f194043deaf849ca24de"
+  },
+  {
+   "slot": "07",
+   "cartridge_id": "community-nonprofit-organizer",
+   "sha256": "bc24afb61ff53c82b3e70797eee844391ee059e6e642bbfe121251c06e3c20ab"
+  },
+  {
+   "slot": "08",
+   "cartridge_id": "public-speaking-coach",
+   "sha256": "bc956f233640fa983995a8ae90d2b096c035f986a59a037846d06c4a1c9c0766"
+  },
+  {
+   "slot": "09",
+   "cartridge_id": "writing-editor",
+   "sha256": "ba82cf2f34bba3b3eea49839a552929c605c0b07fb3f565561186d3733f7f9ee"
+  },
+  {
+   "slot": "10",
+   "cartridge_id": "research-fact-check-analyst",
+   "sha256": "c3eee1a7efb102e377b29790e4f014f68451a8881c108c8232942e0f6051b92d"
+  },
+  {
+   "slot": "11",
+   "cartridge_id": "study-coach-tutor",
+   "sha256": "bc01baf35b4a26ebb9d446a86c4f6235eb016d4d084d9a258b64beb5c3d93c0a"
+  },
+  {
+   "slot": "12",
+   "cartridge_id": "language-partner",
+   "sha256": "11bf1eed5ccb0ccb1a9d42c443811ace8286bd56bd28b3ca4802aed764a90dd3"
+  },
+  {
+   "slot": "13",
+   "cartridge_id": "focus-planning-coach",
+   "sha256": "5ff3ee50b80f59af73482632cd417794143fe493575d312e924ad283f9707542"
+  },
+  {
+   "slot": "14",
+   "cartridge_id": "accessibility-assistive-tech",
+   "sha256": "6f236556e2054254b7a9b12a9c537838c3d727f5fa0a51370b758af8f4506d61"
+  }
+ ]
+}
