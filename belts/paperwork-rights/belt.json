@@ -9,72 +9,72 @@
   {
    "slot": "01",
    "cartridge_id": "legal-navigator",
-   "sha256": "0e325dde7facd8d29619a7cd1b20e138ea6ca8bb8c9510119258ee7b0e140986"
+   "sha256": "1a099953b3bf1e2a52e14e83b6a931bc6ac265962c4ae64c4b78b269b7a1fa45"
   },
   {
    "slot": "02",
    "cartridge_id": "tenant-housing-rights",
-   "sha256": "8e738b49475bebd585ebd0ae44f2517ecb76aab200b2d7d2994a92e012b1c0a1"
+   "sha256": "ce35406fee67150ea7aa75ebbc269938e5f340bd67d8ea48667d15ed4210ef77"
   },
   {
    "slot": "03",
    "cartridge_id": "employment-workplace-rights",
-   "sha256": "723d262914b7b0b868fdb1b8f81ca3bcd70e2a64e53a6e8206127b51e8c56ca5"
+   "sha256": "f4a8de6b9072bf1c714158c628ccf5cdf7c79d3b64241358040a493bc1d315a1"
   },
   {
    "slot": "04",
    "cartridge_id": "consumer-rights-disputes",
-   "sha256": "3886ccd6fe310d816356a79cdb109783c41210decdf226a201991732a68ce286"
+   "sha256": "40dc44c5f77472c184ca79176d2b80b69840267fad0a7391858b3c083e995a01"
   },
   {
    "slot": "05",
    "cartridge_id": "immigration-paperwork-navigator",
-   "sha256": "defa2488c489c7743a0a79f2f3a452a0f1ec3148f51894f537406d5d063f31bd"
+   "sha256": "fc0ca366b16afd724366f7ae67f1234c4c92963dbe54b0df5b3e0356b49e2846"
   },
   {
    "slot": "06",
    "cartridge_id": "benefits-assistance-navigator",
-   "sha256": "b57afd0805386a652600d87a42b01e82610cc640ef36012ca08dd552ba1ea832"
+   "sha256": "668606f7e33386474ec5843017c2ec000b38f89576c8e94223d082ae2d43387c"
   },
   {
    "slot": "07",
    "cartridge_id": "insurance-claims-appeals",
-   "sha256": "a03d5017f55df9b6eece131a5287bee8b97bea644d057f1d7136414c64283580"
+   "sha256": "e57371b61542ba2ba4d26d725c10e8ca55a22766503ccf76f1644060d1db1908"
   },
   {
    "slot": "08",
    "cartridge_id": "medical-bill-advocate",
-   "sha256": "c635cb6fd7e1f9de713aa45503760f6f59161c4230b71e68c6959b8c5a41f750"
+   "sha256": "fd7038d46d40770bf70c2e7f555c704f74615f427eaa75b52b97ce5968648532"
   },
   {
    "slot": "09",
    "cartridge_id": "budget-personal-finance",
-   "sha256": "b1f1854eedc3442d955c9bd277e70ff561c97ed7bb7727b38723f5b7daa5e1d3"
+   "sha256": "550c927f6c4078f1dbf1d5554435cfc1013b996e74646d0d0c1b66debf66925c"
   },
   {
    "slot": "10",
    "cartridge_id": "debt-credit-repair",
-   "sha256": "df31a59c1c2ce97c8c5cf27eba7d13710545e95126611d1af104f492bd3de956"
+   "sha256": "24c061f4e7528b3737e31239fb19297c7445ab79e959f9d1b548b7d488f86c67"
   },
   {
    "slot": "11",
    "cartridge_id": "tax-prep-helper",
-   "sha256": "5b6cf867c48c159752eff55c0a379668f911eefc864cfd2df56fc09072a9eadc"
+   "sha256": "49cc15805202db195352e2658206401d6d1210691fb5bd764ebd8428910f0d00"
   },
   {
    "slot": "12",
    "cartridge_id": "estate-end-of-life-planning",
-   "sha256": "e6b457c4fe5980bbf2fc3943dcbde6e60c6f087b7563ff329c1f54ee902e4758"
+   "sha256": "f55e6ca7d405cc5fee0b7630079900eece2944ec24821736a6a01e9521a110c7"
   },
   {
    "slot": "13",
    "cartridge_id": "document-prep-studio",
-   "sha256": "068ba0bab1e4ce14e3e34535f613ec4e62c07ab89bc96e292ab96d548fadfee5"
+   "sha256": "1b8f7d1084810c5be5a61e6622665586a12711efde9ce6825cdbd8bf831b21b0"
   },
   {
    "slot": "14",
    "cartridge_id": "small-claims-court-prep",
-   "sha256": "81bde8d8ba425fc905d3cdcb648fd5ee9181f2f1e9f3b98c149caf5504b51c7f"
+   "sha256": "dd122914edfb0771b8f51d0266dc66b1d67f9d439d054d43b72fa6c955f38286"
   }
  ]
 }

@@ -4,7 +4,7 @@
  "cartridge_id": "document-prep-studio",
  "belt": "paperwork-rights",
  "title": "Document Prep Studio",
- "purpose": "Drafts clear letters and forms people send: complaints, requests, disputes and appeals, ready to print and sign. Nearest not-this: deciding what your legal rights are (use the matching navigator).",
+ "purpose": "Drafts clear letters and forms people send: complaints, requests, disputes and appeals, ready to print and sign. Nearest not-this: deciding what your legal rights are (use the matching navigator). Includes demand letters sent before a lawsuit.",
  "status": "CONNECTED",
  "risk": "LOW",
  "answer_kind": "create",
@@ -13,6 +13,7 @@
  "stack": "law",
  "care_level": "tool",
  "signals": [
+  "demand letter",
   "draft a letter",
   "complaint letter",
   "draft a request",
@@ -79,7 +80,7 @@
  "ttl_days": 30,
  "refreshed_at": "2026-12-25T20:00:00Z",
  "sources_checked_at": "2026-12-25T19:45:00Z",
- "refresh_notes": "First edition, Belt 2 Paperwork and Rights v1. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "refresh_notes": "Belt 2 Paperwork and Rights v1.1 by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0",
  "doc_templates": [

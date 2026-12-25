@@ -2,79 +2,79 @@
  "format": "pin0-belt/1",
  "belt_id": "home-front",
  "title": "Belt 1: Home Front (family, health, pets, safety)",
- "version": "2026.12.25",
+ "version": "2026.12.25.2",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
   {
    "slot": "01",
    "cartridge_id": "family-health-navigator",
-   "sha256": "e69b0fff2f47518a921b2bd86d01cc2128bc63b94e930a7b9d2c2b07ebee06c6"
+   "sha256": "9bdcc2e00a2b7312642f8c205dd62edd591c9e578d747d3e4c8f0e507100edc2"
   },
   {
    "slot": "02",
    "cartridge_id": "medication-pharmacy-helper",
-   "sha256": "a58e10770cfcd55a20ae0f305e0b6dd216b87d338286437b81020e408fb9524e"
+   "sha256": "edf1b4af22d55eebd10fa18230ba5d4316409a9be11800296e5b86b2be6c98e1"
   },
   {
    "slot": "03",
    "cartridge_id": "everyday-wellbeing-coach",
-   "sha256": "091b737a2d494448e0e4c28168bfb6908287e1c9922973683a585d9ff5717e7e"
+   "sha256": "111ee24fbcdb07f7b39b2b311b6bae08fc8f1eb0a796b7e4f0033a14b3fa509d"
   },
   {
    "slot": "04",
    "cartridge_id": "relationship-communication-coach",
-   "sha256": "e12ce8d2b09e247dc34d4a21ac306186309927210bcac78dba74312b48825f34"
+   "sha256": "75e290dab86d7a21559b9a9a8cd7f3082efd013290234f8a4e841b5e0da5ba09"
   },
   {
    "slot": "05",
    "cartridge_id": "parenting-coach",
-   "sha256": "60ca1ec0ba1dbdc0119be878c051c962fa5dd9d8aca482cba8068da2d67118ae"
+   "sha256": "2252f05d5cebf6e003d1940491a7e72b04a21c7dec1af91cf74368ad693800c1"
   },
   {
    "slot": "06",
    "cartridge_id": "special-needs-family-navigator",
-   "sha256": "bdeae21558869a97b5da87bc1c4d526dabab45a79c48a103eb9577ba63e218d6"
+   "sha256": "bf9035b62b2fe32ed77cd174a397c4835ab543850b2771b0b5600065448159ec"
   },
   {
    "slot": "07",
    "cartridge_id": "veterinary-navigator",
-   "sha256": "da911a65194182b98ebe11f2843366e748e1b8b770c60e016b887bcdbf41dd2a"
+   "sha256": "748f6bec93e8c8e4756105b4a643a34e91b259cfb175e994a25e2d11e5c38633"
   },
   {
    "slot": "08",
    "cartridge_id": "service-dog-training-coach",
-   "sha256": "490706dc7020c7180c8e7b5e71d3e13c520ab401fa8bcb60e290c5c4bfe72f36"
+   "sha256": "01933bb097a5cd74042ccf10389e76f48d85765f923216f79bf9199cc62e01d8"
   },
   {
    "slot": "09",
    "cartridge_id": "scam-shield",
-   "sha256": "9613df06bc7749844f1abab18a48dd6286c7ae07ef70b91949b286464e0b6b56"
+   "sha256": "8e25dedb5e60ec2a7ba3a0447a4e9c5c052811cee2f99a0f77c0e16e034c4d05"
   },
   {
    "slot": "10",
    "cartridge_id": "home-cyber-security",
-   "sha256": "140677d96ca954bfd94bd73956e27ae270bc8e138e6ead3c90946aad300eed4b"
+   "sha256": "d64a58fcf21b19be0d17c5e3e132973c3b11cd4634ae31aa0d48e7a052e4fce2"
   },
   {
    "slot": "11",
    "cartridge_id": "eldercare-caregiver-navigator",
-   "sha256": "c5fb5ff255903b92e176ab264f00c703510176099f2e27f35fd9653af436cabf"
+   "sha256": "db0c6194d134fb7c06361b5c68fa0258d26692a2e2483c3a7af76175c8b1d339"
   },
   {
    "slot": "12",
    "cartridge_id": "emergency-disaster-prep",
-   "sha256": "e1dcb183a566672679e5a0ac96b78dad68dbc1cc25219c29ccc6ff1f4f7a698f"
+   "sha256": "53bff1a88503fecf49a36b69745c390ed2ab8c1c581f614a48df71c3879711e3"
   },
   {
    "slot": "13",
    "cartridge_id": "nutrition-meal-planning",
-   "sha256": "812ff631529652f22f0068afbb6cc36c2eec014cffb28cd680eeef6b08130d1f"
+   "sha256": "04e38a63e4da0d27c9f4bd93ea3613865e289e9296580276de8d287ed9ab086c"
   },
   {
    "slot": "14",
    "cartridge_id": "home-repair-maintenance",
-   "sha256": "6b0acd71ccf20908aaca75e903809d61b6516a19e6ace1ccc3c358b5ce75c1a8"
+   "sha256": "11dd8f4adf8c6447de3f9ff8ee379f263ba40d969ca97c0cb6fc427bd36c324c"
   }
  ]
 }
