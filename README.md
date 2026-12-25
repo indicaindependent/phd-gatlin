@@ -28,7 +28,8 @@
 | Pinned downloads (`windows/components.json`): llama.cpp b13707 for Windows (CPU, CUDA 12.4, Vulkan), gpt-oss-20b MXFP4 (Apache-2.0), EmbeddingGemma 300M (Gemma Terms of Use, downloaded on your PC, not redistributed) | pinned with SHA-256 | |
 | Launcher (`windows/phd_launch.py`): one launcher at a time, each model server started only if its port is free (a healthy one is reused, a foreign one stops the launch with a plain message), Pin 0's model flags, HTTPS page on `phd.home.arpa`, opens the browser | working, tested on Linux CI with stand-in model servers | `python3 tests/run_launch_offline.py` |
 | Setup wizard (`windows/setup_server.py` + `setup_page/`): 8 steps on a local page (this PC, belts, downloads with progress, address and padlock with ONE admin prompt, passphrase, start with Windows, done); token-protected, 127.0.0.1 only | working, tested on Linux CI | `python3 tests/run_wizard_offline.py` |
-| Compiled installer (MSI) that installs the app and opens the wizard; PHD tab for Pin 0 | next | |
+| Windows installer (`windows/build-msi.py`): a per-machine MSI with the official Python 3.12.10 embeddable package (SHA-256 pinned) and the cryptography wheels (checked against PyPI's digests); Start menu: **PHD Gatlin** (setup the first time, then the app) and **remove address and certificate**. The AI models are downloaded by setup, not shipped. | builds in CI (about 16 MB); **not yet installed on a real Windows PC**; not released | CI job `msi` |
+| PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
 PHD Gatlin is built from [Pin 0](https://github.com/indicaindependent/pin0)'s design, without the app builder. Existing Pin 0 chamber packs load unchanged.

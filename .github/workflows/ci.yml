@@ -21,3 +21,16 @@ jobs:
       - run: python3 tests/run_windows_setup_offline.py
       - run: python3 tests/run_launch_offline.py
       - run: python3 tests/run_wizard_offline.py
+  msi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq wixl msitools >/dev/null
+      - run: python3 windows/build-msi.py --version 0.0.0 --out dist
+      - name: The MSI holds Python, the cryptography binding and the app
+        run: |
+          mkdir x && cd x && msiextract ../dist/PHD-Gatlin-0.0.0-x64.msi >/dev/null
+          B=$(find . -type d -name "PHD Gatlin" | head -1)
+          for f in python/pythonw.exe python/python312.dll python/Lib/site-packages/cryptography/hazmat/bindings/_rust.pyd app/windows/phd_launch.py app/windows/setup_page/setup.html app/web/static/index.html NOTICE.txt; do test -f "$B/$f" || { echo "missing $f"; exit 1; }; done
+          grep -q "import site" "$B/python/python312._pth"
+
