@@ -18,7 +18,7 @@ PY_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"  
 WHEELS = [("cryptography", "50.0.1", "cryptography-50.0.1-cp311-abi3-win_amd64.whl"),
           ("cffi", "2.1.1", "cffi-2.1.1-cp312-cp312-win_amd64.whl"),
           ("pycparser", "3.12", "pycparser-3.12-py3-none-any.whl")]
-APP_DIRS = ["harness", "web", "windows"]
+APP_DIRS = ["harness", "web", "windows", "belts"]
 SKIP = {"build-msi.py", "__pycache__", "dist"}
 NS = uuid.UUID("6b2e3a1c-7d4f-4e2b-9a8c-5f1e0d2c3b4a")   # fixed namespace: the same file path keeps the same component GUID across builds
 UPGRADE_CODE = "4F1C2B7E-9A3D-4C5E-8B6F-1A2D3E4F5A6B"

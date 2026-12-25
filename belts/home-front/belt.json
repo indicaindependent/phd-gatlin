@@ -1,0 +1,80 @@
+{
+ "format": "pin0-belt/1",
+ "belt_id": "home-front",
+ "title": "Belt 1: Home Front (family, health, pets, safety)",
+ "version": "2026.12.25",
+ "released_at": "2026-12-25T20:00:00Z",
+ "license": "CC-BY-4.0",
+ "cartridges": [
+  {
+   "slot": "01",
+   "cartridge_id": "family-health-navigator",
+   "sha256": "e69b0fff2f47518a921b2bd86d01cc2128bc63b94e930a7b9d2c2b07ebee06c6"
+  },
+  {
+   "slot": "02",
+   "cartridge_id": "medication-pharmacy-helper",
+   "sha256": "a58e10770cfcd55a20ae0f305e0b6dd216b87d338286437b81020e408fb9524e"
+  },
+  {
+   "slot": "03",
+   "cartridge_id": "everyday-wellbeing-coach",
+   "sha256": "091b737a2d494448e0e4c28168bfb6908287e1c9922973683a585d9ff5717e7e"
+  },
+  {
+   "slot": "04",
+   "cartridge_id": "relationship-communication-coach",
+   "sha256": "e12ce8d2b09e247dc34d4a21ac306186309927210bcac78dba74312b48825f34"
+  },
+  {
+   "slot": "05",
+   "cartridge_id": "parenting-coach",
+   "sha256": "60ca1ec0ba1dbdc0119be878c051c962fa5dd9d8aca482cba8068da2d67118ae"
+  },
+  {
+   "slot": "06",
+   "cartridge_id": "special-needs-family-navigator",
+   "sha256": "bdeae21558869a97b5da87bc1c4d526dabab45a79c48a103eb9577ba63e218d6"
+  },
+  {
+   "slot": "07",
+   "cartridge_id": "veterinary-navigator",
+   "sha256": "da911a65194182b98ebe11f2843366e748e1b8b770c60e016b887bcdbf41dd2a"
+  },
+  {
+   "slot": "08",
+   "cartridge_id": "service-dog-training-coach",
+   "sha256": "490706dc7020c7180c8e7b5e71d3e13c520ab401fa8bcb60e290c5c4bfe72f36"
+  },
+  {
+   "slot": "09",
+   "cartridge_id": "scam-shield",
+   "sha256": "9613df06bc7749844f1abab18a48dd6286c7ae07ef70b91949b286464e0b6b56"
+  },
+  {
+   "slot": "10",
+   "cartridge_id": "home-cyber-security",
+   "sha256": "140677d96ca954bfd94bd73956e27ae270bc8e138e6ead3c90946aad300eed4b"
+  },
+  {
+   "slot": "11",
+   "cartridge_id": "eldercare-caregiver-navigator",
+   "sha256": "c5fb5ff255903b92e176ab264f00c703510176099f2e27f35fd9653af436cabf"
+  },
+  {
+   "slot": "12",
+   "cartridge_id": "emergency-disaster-prep",
+   "sha256": "e1dcb183a566672679e5a0ac96b78dad68dbc1cc25219c29ccc6ff1f4f7a698f"
+  },
+  {
+   "slot": "13",
+   "cartridge_id": "nutrition-meal-planning",
+   "sha256": "812ff631529652f22f0068afbb6cc36c2eec014cffb28cd680eeef6b08130d1f"
+  },
+  {
+   "slot": "14",
+   "cartridge_id": "home-repair-maintenance",
+   "sha256": "6b0acd71ccf20908aaca75e903809d61b6516a19e6ace1ccc3c358b5ce75c1a8"
+  }
+ ]
+}

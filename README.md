@@ -29,6 +29,7 @@
 | Launcher (`windows/phd_launch.py`): one launcher at a time, each model server started only if its port is free (a healthy one is reused, a foreign one stops the launch with a plain message), Pin 0's model flags, HTTPS page on `phd.home.arpa`, opens the browser | working, tested on Linux CI with stand-in model servers | `python3 tests/run_launch_offline.py` |
 | Setup wizard (`windows/setup_server.py` + `setup_page/`): 8 steps on a local page (this PC, belts, downloads with progress, address and padlock with ONE admin prompt, passphrase, start with Windows, done); token-protected, 127.0.0.1 only | working, tested on Linux CI | `python3 tests/run_wizard_offline.py` |
 | Windows installer (`windows/build-msi.py`): a per-machine MSI with the official Python 3.12.10 embeddable package (SHA-256 pinned) and the cryptography wheels (checked against PyPI's digests); Start menu: **PHD Gatlin** (setup the first time, then the app) and **remove address and certificate**. The AI models are downloaded by setup, not shipped. | builds in CI (about 16 MB); **not yet installed on a real Windows PC**; not released | CI job `msi` |
+| Belt 1 Home Front (`belts/home-front/`, 14 experts, CC BY 4.0) | **draft, high-risk experts not yet graded**; loads, hashes match; routing on its own 83 questions: 72 right, 2 wrong, 9 need the chat model's tie-break (not yet measured) | `python3 tests/run_belts_offline.py` |
 | PHD tab for Pin 0 | next | |
 | The four belts (56 experts) | being written | |
 
