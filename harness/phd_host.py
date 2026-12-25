@@ -1,0 +1,200 @@
+"""PHD Gatlin host: route a question to the right expert cartridge on the loaded belts, and answer with the local model.
+
+Built from Pin 0's host design (embedding shortlist + one model label check, follow-ups stay on the expert),
+without the app builder and without action holds: PHD runs no actions, it only answers. Differences that matter:
+  - Cartridges come from belts (pin0-pack/2) and Pin 0 chamber packs (pin0-pack/1); every belt file is hash-checked.
+  - SMART TTL never blocks: an expired brief still answers, with a warning to reconnect and refresh.
+  - Red flags (the cartridge's own, plus a fixed crisis rule) put referral lines first. They never silence the answer.
+  - A tie between two experts is answered by both, side by side (a "volley"), instead of a menu.
+Model servers: chat on PHD_CHAT_PORT (default 8091), embeddings on PHD_EMBED_PORT (default 8092), OpenAI-style.
+"""
+import datetime, hashlib, json, math, os, re, time, urllib.request
+
+CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
+CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
+NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
+CRISIS = re.compile(r"\b(kill (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die)\b", re.I)
+CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
+               "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
+SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
+DATEQ = re.compile(r"\b(what('?s| is) (the )?(date|day|time)|today'?s date|what day is it)\b", re.I)
+
+# ---------------------------------------------------------------- loading
+class LoadError(Exception):
+    pass
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def _check_pack(p, where):
+    need = ["format", "slot", "title", "purpose", "signals", "scope_in", "scope_out", "brief_md", "fresh_until"]
+    miss = [k for k in need if k not in p]
+    if miss: raise LoadError(f"{where}: missing {', '.join(miss)}")
+    if p["format"] not in ("pin0-pack/1", "pin0-pack/2"): raise LoadError(f"{where}: unknown format {p['format']!r}")
+    if p["format"] == "pin0-pack/2":
+        for k in ("cartridge_id", "care_level", "ttl_days", "refreshed_at"):
+            if k not in p: raise LoadError(f"{where}: cartridge missing {k}")
+        if p.get("stale_policy", "label") != "label": raise LoadError(f"{where}: cartridges never block on age (stale_policy must be label)")
+    if p.get("brief_sha256") and _sha(p["brief_md"].encode()) != p["brief_sha256"]: raise LoadError(f"{where}: brief_sha256 does not match the brief")
+
+def load_belt(folder):
+    """A belt folder holds belt.json and the 14 cartridge files it names. Every file must match its hash in belt.json."""
+    belt = json.load(open(os.path.join(folder, "belt.json")))
+    if belt.get("format") != "pin0-belt/1": raise LoadError(f"{folder}: belt.json is not pin0-belt/1")
+    if len(belt.get("cartridges", [])) != 14: raise LoadError(f"{folder}: a belt holds exactly 14 cartridges")
+    out = []
+    for ent in belt["cartridges"]:
+        path = os.path.join(folder, ent["cartridge_id"] + ".pack.json")
+        raw = open(path, "rb").read()
+        if _sha(raw) != ent["sha256"]: raise LoadError(f"{path}: file does not match the belt's SHA-256 (changed or corrupt)")
+        p = json.loads(raw); _check_pack(p, path)
+        if p["cartridge_id"] != ent["cartridge_id"] or p["slot"] != ent["slot"]: raise LoadError(f"{path}: slot or ID differs from belt.json")
+        p = dict(p, _belt=belt["belt_id"], _belt_title=belt["title"]); out.append(p)
+    return out
+
+def load_pin0_magazine(folder):
+    """A Pin 0 magazine (six pin0-pack/1 chambers) loads too, so existing packs keep working in PHD."""
+    out = []
+    for f in sorted(os.listdir(folder)):
+        if f.endswith(".pack.json"):
+            p = json.load(open(os.path.join(folder, f))); _check_pack(p, f)
+            out.append(dict(p, cartridge_id=p.get("cartridge_id") or "pin0-" + p["slot"], care_level=p.get("care_level", "coach"), _belt="pin0-" + os.path.basename(folder.rstrip("/")), _belt_title="Pin 0 magazine"))
+    return out
+
+# ---------------------------------------------------------------- model calls
+def _post(port, path, obj, timeout=300):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj).encode(), headers={"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
+
+def emb(texts):
+    return [d["embedding"] for d in _post(EMBED_PORT, "/v1/embeddings", {"input": texts})["data"]]
+
+def cos(a, b):
+    na = math.sqrt(sum(x * x for x in a)); nb = math.sqrt(sum(y * y for y in b))
+    return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
+
+def chat(messages, max_tokens=None, temperature=0.3):
+    r = _post(CHAT_PORT, "/v1/chat/completions", {"messages": messages, "max_tokens": max_tokens or CFG["max_tokens"], "temperature": temperature, "cache_prompt": False})
+    return (r["choices"][0]["message"].get("content") or "").strip()
+
+# ---------------------------------------------------------------- freshness (SMART TTL: warn, never block)
+def ttl(c, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if c.get("format") == "pin0-pack/2":
+        at = datetime.datetime.fromisoformat(c["refreshed_at"].replace("Z", "+00:00"))
+        days = int(c.get("ttl_days", 30)); age = (now - at).days; exp = (at + datetime.timedelta(days=days)).date().isoformat()
+        return ("EXPIRED" if age > days else "EXPIRING" if age >= days - 6 else "FRESH"), exp
+    exp = c["fresh_until"]; left = (datetime.date.fromisoformat(exp) - now.date()).days
+    return ("EXPIRED" if left < 0 else "EXPIRING" if left <= 6 else "FRESH"), exp
+
+def ttl_line(c, now=None):
+    st, exp = ttl(c, now)
+    if st == "EXPIRED": return f"This expert's brief expired on {exp}. Connect to the internet and open PHD Gatlin to refresh it."
+    if st == "EXPIRING": return f"This expert's brief is due for a refresh by {exp}; it refreshes itself next time PHD Gatlin opens online."
+    return ""
+
+# ---------------------------------------------------------------- the belt in memory
+class Belts:
+    def __init__(self, cartridges):
+        ids = [c["cartridge_id"] for c in cartridges]
+        if len(ids) != len(set(ids)): raise LoadError("the same cartridge is loaded twice")
+        self.C = cartridges
+        self.E = emb(["title: none | text: " + c["title"] + ". " + c["purpose"] + ". Covers: " + ", ".join(c["signals"] + c["scope_in"]) for c in cartridges]) if cartridges else []
+
+    def get(self, cid):
+        return next((c for c in self.C if c["cartridge_id"] == cid), None)
+
+def _phrase(p, msg):
+    return re.search(r"(?<![A-Za-z0-9])" + re.escape(p.lower()) + r"(?![A-Za-z0-9])", msg.lower()) is not None
+
+def direct(msg, c):
+    return any(_phrase(s, msg) for s in c["signals"] + c["scope_in"])
+
+LABEL_SYS = ("You route one question to an expert. Reply with exactly one expert ID from the list, or two IDs joined by + "
+             "if the question clearly needs both, or NONE if no expert fits. No other words.")
+
+def label_check(msg, cands):
+    lines = "\n".join(f"{c['cartridge_id']}: {c['title']}. {c['purpose']}. Covers: {', '.join(c['scope_in'])}. Not: {', '.join(c['scope_out'])}." for c in cands)
+    raw = chat([{"role": "system", "content": LABEL_SYS}, {"role": "user", "content": f"Experts:\n{lines}\n\nQuestion: {msg}\n\nAnswer:"}], max_tokens=24, temperature=0)
+    ids = {c["cartridge_id"] for c in cands}
+    found = [t for t in re.findall(r"[a-z0-9][a-z0-9-]{2,47}", raw.lower()) if t in ids]
+    if not found: return []
+    return list(dict.fromkeys(found))[:2]
+
+def route(B, msg, state):
+    """Returns {'kind': SMALLTALK|DATE|NONE|EXPERT|VOLLEY, 'c': [...], 'why': str}."""
+    if SMALL.match(msg): return {"kind": "SMALLTALK", "c": [], "why": "small talk"}
+    if DATEQ.search(msg): return {"kind": "DATE", "c": [], "why": "date question"}
+    if not B.C: return {"kind": "NONE", "c": [], "why": "no belt loaded"}
+    last = state.get("last")
+    if last and time.time() - last["t"] < CFG["follow_secs"] and len(msg.split()) <= 12 and not any(direct(msg, c) for c in B.C if c["cartridge_id"] != last["id"]):
+        c = B.get(last["id"])
+        if c: return {"kind": "EXPERT", "c": [c], "why": "follow-up"}
+    q = emb(["title: none | text: " + msg])[0]
+    s = sorted(((cos(q, e), c) for e, c in zip(B.E, B.C)), key=lambda x: -x[0])
+    hits = [c for c in B.C if direct(msg, c)]
+    if len(hits) == 1: return {"kind": "EXPERT", "c": hits, "why": "direct signal"}
+    (s1, c1) = s[0]; (s2, c2) = s[1] if len(s) > 1 else (0.0, None)
+    if s1 < CFG["floor"] and not hits: return {"kind": "NONE", "c": [], "why": f"best match {s1:.2f} under the floor"}
+    if c2 is not None and (s1 - s2 < CFG["tie_margin"] or len(hits) > 1):
+        seen, cands = set(), []
+        for c in (hits or []) + [c for _, c in s[:4]]:
+            if c["cartridge_id"] not in seen: seen.add(c["cartridge_id"]); cands.append(c)
+        cands = cands[:4]
+        pick = label_check(msg, cands)
+        if len(pick) == 2: return {"kind": "VOLLEY", "c": [B.get(pick[0]), B.get(pick[1])], "why": "two experts needed"}
+        if len(pick) == 1: return {"kind": "EXPERT", "c": [B.get(pick[0])], "why": "label check"}
+        if s1 < CFG["floor"]: return {"kind": "NONE", "c": [], "why": "label check found none"}
+    return {"kind": "EXPERT", "c": [c1], "why": f"best match {s1:.2f}"}
+
+# ---------------------------------------------------------------- answering
+HOUSE = ("You are one expert loaded into PHD Gatlin, a private helper running on the user's own computer. "
+         "Answer in plain, warm language, short paragraphs and lists where they help. Use only what your brief and the "
+         "question support; cite brief sources like [S1] when you use them. Say clearly when something is outside your "
+         "brief. Never claim to be a licensed professional.")
+CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepare, and say who to see. Never diagnose, never prescribe, never tell them to skip a professional.",
+        "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
+        "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
+
+def red_flag_lines(c, msg):
+    out = []
+    if CRISIS.search(msg): out.append(CRISIS_LINE)
+    flags = [f for f in c.get("red_flags", []) if _phrase(f, msg)]
+    if flags:
+        who = ", ".join(c.get("refer_to", [])) or "a qualified professional"
+        out.append(f"Important: what you describe ({'; '.join(flags)}) needs a real person. Please contact {who} as soon as you can.")
+    return out
+
+def answer_one(c, msg, history):
+    sys_msg = HOUSE + "\n" + CARE.get(c.get("care_level", "coach"), CARE["coach"]) + "\n\n# Your brief\n" + c["brief_md"]
+    msgs = [{"role": "system", "content": sys_msg}] + history[-2 * CFG["history_turns"]:] + [{"role": "user", "content": msg}]
+    return chat(msgs)
+
+def header(c, slot_word="Round"):
+    st, exp = ttl(c)
+    fresh = f"fresh to {exp}" if st == "FRESH" else f"{st.lower()} ({exp})"
+    return f"{slot_word} {c['slot']} . {c['title']} | {fresh}"
+
+def turn(port, msg, state, B=None, now=None):
+    """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict."""
+    B = B or state.get("_belts")
+    r = route(B, msg, state); k = r["kind"]
+    if k == "SMALLTALK": return {"kind": k, "out": "Hello. Ask me anything, and the right expert on your belt will answer.", "cartridges": []}
+    if k == "DATE":
+        n = now or datetime.datetime.now(datetime.timezone.utc)
+        return {"kind": k, "out": n.astimezone().strftime("Today is %A, %B %d, %Y. The time here is %H:%M."), "cartridges": []}
+    if k == "NONE":
+        crisis = [CRISIS_LINE] if CRISIS.search(msg) else []
+        names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
+        return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
+    hist = state.setdefault("history", [])
+    parts = []
+    for c in r["c"]:
+        flags = red_flag_lines(c, msg); warn = ttl_line(c, now)
+        body = answer_one(c, msg, hist)
+        foot = NOT_PRO if c.get("care_level") == "navigator" or c.get("risk") == "HIGH" else ""
+        parts.append("\n".join(x for x in [header(c)] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
+    out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
+    hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
+    state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
+    return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}
