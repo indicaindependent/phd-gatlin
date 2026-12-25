@@ -16,6 +16,7 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install --quiet -r windows/requirements-windows.txt
       - run: python3 tests/run_host_offline.py
+      - run: python3 tests/run_emergency_offline.py
       - run: python3 tests/run_belts_offline.py
       - run: python3 tests/run_server_offline.py
       - run: python3 tests/run_update_offline.py

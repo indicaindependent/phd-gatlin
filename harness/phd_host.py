@@ -168,6 +168,15 @@ CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepa
         "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
         "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
 
+# Life-threatening wording gets the emergency line first, whatever expert the router picks (or none).
+_A = r"(?:'|\u2019)?"
+_WHO = r"(?:her|him|them|my \w+|the \w+|our \w+)"
+EMERGENCY = re.compile(rf"\b(?:can{_A}t|cannot|can not|not able to) (?:get |seem to )?wake (?:{_WHO}\b|up {_WHO}\b)"
+                       rf"|(?<!\bi )\b(?:won{_A}t|will not) wake\b|\bunresponsive\b|\bunconscious\b|\b(?:not|isn{_A}t|stopped) breathing\b"
+                       r"|\boverdos\w*|\bturning blue\b|\blips (?:are )?(?:turning )?blue\b|\bpassed out and\b", re.I)
+EMERGENCY_LINE = ("This may be an emergency. Call 911 now. For a possible overdose or poisoning, Poison Control is "
+                  "1-800-222-1222 (US). Stay with the person until help arrives.")
+
 def red_flag_lines(c, msg):
     out = []
     if CRISIS.search(msg): out.append(CRISIS_LINE)
@@ -196,7 +205,7 @@ def turn(port, msg, state, B=None, now=None):
         n = now or datetime.datetime.now(datetime.timezone.utc)
         return {"kind": k, "out": n.astimezone().strftime("Today is %A, %B %d, %Y. The time here is %H:%M."), "cartridges": []}
     if k == "NONE":
-        crisis = [CRISIS_LINE] if CRISIS.search(msg) else []
+        crisis = ([EMERGENCY_LINE] if EMERGENCY.search(msg) else []) + ([CRISIS_LINE] if CRISIS.search(msg) else [])
         names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
         return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
     hist = state.setdefault("history", [])
@@ -208,6 +217,7 @@ def turn(port, msg, state, B=None, now=None):
         care = CARE_LINE.get(c.get("care_level", ""), "")
         parts.append("\n".join(x for x in [header(c), care] + flags + ([warn] if warn else []) + [body] + ([foot] if foot else []) if x))
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
+    if EMERGENCY.search(msg): out = EMERGENCY_LINE + "\n\n" + out
     hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
     return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}
