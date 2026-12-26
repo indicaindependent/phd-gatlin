@@ -2,7 +2,7 @@
  "format": "pin0-belt/1",
  "belt_id": "work-growth",
  "title": "Belt 3: Work and Growth",
- "version": "2026.12.26.1",
+ "version": "2026.12.26.2",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
@@ -59,7 +59,7 @@
   {
    "slot": "11",
    "cartridge_id": "study-coach-tutor",
-   "sha256": "b6c88266a9b9e33bcb7d90131337ae605047a2775f66dfb52083ce6f13207ec1"
+   "sha256": "c53edda9ae7a0facf2be5a638b8b0eabb3373f91af4107fa171984b7eecbf5d8"
   },
   {
    "slot": "12",
@@ -69,7 +69,7 @@
   {
    "slot": "13",
    "cartridge_id": "focus-planning-coach",
-   "sha256": "65fdbd88e6910330106036e860679a06fd1f60b9dd37d0506014df163e8e4b79"
+   "sha256": "a7b4eb6474a76f045a95009e9a7f86c9be48316df3ffdd0c46c74cb452868030"
   },
   {
    "slot": "14",

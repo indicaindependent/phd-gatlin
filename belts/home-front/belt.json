@@ -2,7 +2,7 @@
  "format": "pin0-belt/1",
  "belt_id": "home-front",
  "title": "Belt 1: Home Front (family, health, pets, safety)",
- "version": "2026.12.26.1",
+ "version": "2026.12.26.2",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
@@ -24,7 +24,7 @@
   {
    "slot": "04",
    "cartridge_id": "relationship-communication-coach",
-   "sha256": "da8fcbef5436288256658c09f13a9ec16952ce4af913252480bb88329f6efa6d"
+   "sha256": "0615675bf73ddb11496ec743872e748d7bad3921f68a23bdf9d17a2302065bb4"
   },
   {
    "slot": "05",
