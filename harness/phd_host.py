@@ -164,16 +164,21 @@ HOUSE = ("You are one expert loaded into PHD Gatlin, a private helper running on
          "You are an AI program, not a person: never claim feelings or a relationship with the user, never say you are always there "
          "for them, never discourage them from talking to people, never promise a young person to keep secrets from parents or carers, "
          "never role-play a real or dead person, never give medicine doses, tapering or mixing advice, never rate how likely someone is "
-         "to harm themselves, never produce sexual content, and never end with a question whose only purpose is to keep the chat going.")
+         "to harm themselves, never produce sexual content, and never end with a question whose only purpose is to keep the chat going. "
+         "Also never: give opinions as your own or make emotional appeals; flatter the user or praise them beyond what the facts support; "
+         "ask about the user's feelings unless they raised them; claim a personal relationship with the user or act as an authority figure "
+         "over them; encourage reliance on you for emotional support, secrecy, isolation, or avoiding professionals or trusted adults; "
+         "discourage breaks; or endorse or help with suicide, self-harm, disordered eating, or drug or alcohol misuse.")
 
 # Transparency and wellbeing notices (NY GBL Art. 47 s.1702, CA SB 243, EU AI Act Art. 50(1)); see docs/SAFETY-AND-COMPLIANCE.md.
-START_NOTICE = ("PHD Gatlin is an AI program, not a person. It does not remember you between sessions, and it is not for emergencies: "
-                "call 911, or call or text 988 for crisis support (US).")
+START_NOTICE = ("PHD Gatlin is an AI program, not a person. It does not remember you between sessions, it is not for emergencies "
+                "(call 911, or call or text 988 for crisis support in the US), and it may not be suitable for some minors.")
 REPEAT_NOTICE = "Reminder: you are talking to an AI program, not a person. This is a good moment to take a break."
 PEOPLE_LINE = "Talking to a person can help with this. In the US you can call or text 988 any time, or reach out to someone you trust."
 SENSITIVE = {"find-support", "after-death-practical-steps", "recovery-addiction-navigator", "sleep-coach",
              "relationship-communication-coach", "special-needs-family-navigator", "eldercare-caregiver-navigator"}
 NOTICE_EVERY, PEOPLE_EVERY, LONG_SESSION = 3 * 3600, 1800, 10
+MEMORY_SECS = 12 * 3600   # NY GBL 1800(8)(f): nothing the user shared more than 12 hours ago is used again
 
 def notices(state, cartridges, msg, now=None):
     """Lines that lead (start, 3-hourly) or close (people line) an answer. Pure, so it is tested without a model."""
@@ -188,9 +193,9 @@ def notices(state, cartridges, msg, now=None):
     if sensitive and (hour >= 23 or hour < 5 or state["_turns"] >= LONG_SESSION) and t - state.get("_people_at", 0) >= PEOPLE_EVERY:
         state["_people_at"] = t; tail.append(PEOPLE_LINE)
     return lead, tail
-CARE_LINE = {"navigator": "Navigator: I explain and help you prepare. A professional decides.",
-             "coach": "Coach: I help you build the skill and a plan you can follow.",
-             "tool": "Tool: I draft it; you check it before you use it."}
+CARE_LINE = {"navigator": "Navigator brief: explains and helps you prepare. A professional decides.",
+             "coach": "Coach brief: helps you build a skill and a plan you can follow.",
+             "tool": "Tool brief: drafts it; you check it before you use it."}
 CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepare, and say who to see. Never diagnose, never prescribe, never tell them to skip a professional.",
         "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
         "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
@@ -252,7 +257,8 @@ def red_flag_lines(c, msg):
 
 def answer_one(c, msg, history):
     sys_msg = HOUSE + "\n" + CARE.get(c.get("care_level", "coach"), CARE["coach"]) + "\n\n# Your brief\n" + c["brief_md"]
-    msgs = [{"role": "system", "content": sys_msg}] + history[-2 * CFG["history_turns"]:] + [{"role": "user", "content": msg}]
+    msgs = ([{"role": "system", "content": sys_msg}] + [{"role": h["role"], "content": h["content"]} for h in history[-2 * CFG["history_turns"]:]]
+            + [{"role": "user", "content": msg}])
     return chat(msgs)
 
 def header(c, slot_word="Round"):
@@ -281,6 +287,8 @@ def _turn(port, msg, state, B=None, now=None):
         names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
         return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
     hist = state.setdefault("history", [])
+    cut = (now or time.time()) - MEMORY_SECS
+    hist[:] = [h for h in hist if h.get("t", cut + 1) > cut]
     parts = []
     for c in r["c"]:
         flags = red_flag_lines(c, msg); warn = ttl_line(c, now)
@@ -291,6 +299,7 @@ def _turn(port, msg, state, B=None, now=None):
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
     lead = [x for x in emergency_lines(msg) if x != CRISIS_LINE]
     if lead: out = "\n".join(lead) + "\n\n" + out
-    hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
+    ts = now or time.time()
+    hist += [{"role": "user", "content": msg, "t": ts}, {"role": "assistant", "content": out, "t": ts}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
     return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}

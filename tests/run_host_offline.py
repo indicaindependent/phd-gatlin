@@ -94,7 +94,7 @@ t("a short follow-up stays with the same expert", r2["cartridges"] == ["scam-shi
 r = H.turn(0, "My landlord gave me an eviction notice, what are my rights?", {}, B)
 t("expired brief still answers (SMART TTL never blocks)", r["cartridges"] == ["tenant-rights"] and "STUB ANSWER" in r["out"], r)
 t("expired brief tells the user to reconnect and refresh", "expired on" in r["out"] and "Connect to the internet" in r["out"], r["out"])
-t("every answer shows its care-level line", "Navigator: I explain and help you prepare. A professional decides." in r["out"], r["out"])
+t("every answer shows its care-level line", H.CARE_LINE["navigator"] in r["out"], r["out"])
 r = H.turn(0, "I need a lawyer, what are my legal options in general?", {}, B)
 t("the fallback generalist answers when no specific expert fits", r["cartridges"] == ["legal-navigator"] and r["why"].startswith("fallback"), r)
 r = H.turn(0, "My landlord sent an eviction notice; what are my rights as a renter?", {}, B)

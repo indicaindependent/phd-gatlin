@@ -26,6 +26,20 @@ s = {}; tails = [H.notices(s, ["after-death-practical-steps"], "q%d" % i, noon +
 t("a long daytime session on a sensitive topic turns toward people", any(x == [H.PEOPLE_LINE] for x in tails[9:]) and not any(tails[:9]))
 for phrase in ("not a person", "never claim feelings", "always there", "keep secrets", "dead person", "doses", "sexual content", "keep the chat going"):
     t("house rule: " + phrase, phrase in H.HOUSE)
+for phrase in ("opinions as your own", "flatter", "feelings unless they raised them", "authority figure", "emotional support", "isolation", "discourage breaks", "disordered eating"):
+    t("NY Art. 48 / CA SB 1119 rule: " + phrase, phrase in H.HOUSE)
+t("expert labels speak as a brief, not as a person in authority", all(not v.split(":", 1)[1].strip().startswith("I ") for v in H.CARE_LINE.values()))
+t("the notice says it may not suit some minors", "may not be suitable for some minors" in H.START_NOTICE)
+st = {"history": [{"role": "user", "content": "old health detail", "t": noon - 13 * 3600}, {"role": "user", "content": "recent", "t": noon - 3600}]}
+H.answer_one = lambda c, m, hist: "|".join(h["content"] for h in hist)
+B_ = type("B", (), {"C": []})()
+try:
+    H.route = lambda B, msg, state: {"kind": "ONE", "c": [{"cartridge_id": "tax-prep-helper", "title": "Tax", "care_level": "tool"}], "why": "test"}
+    H.header = lambda c: ""; H.ttl_line = lambda c, now: ""
+    r = H._turn(0, "next", st, B=B_, now=noon)
+    t("nothing shared more than 12 hours ago is sent to the model again (NY GBL 1800(8)(f))", "old health detail" not in r["out"] and "recent" in r["out"], r["out"])
+except Exception as e:
+    t("12-hour memory limit test ran", False, repr(e))
 html = open(os.path.join(os.path.dirname(__file__), "..", "web", "static", "index.html")).read()
 t("the chat page shows the AI notice before the first message", "AI program, not a person" in html and "988" in html)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)
