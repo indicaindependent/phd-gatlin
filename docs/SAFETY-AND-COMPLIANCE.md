@@ -2,7 +2,15 @@
 
 PHD Gatlin is an information and preparation tool that runs entirely on your own PC. It is not a companion, not therapy, and not a person. This page is also the published crisis protocol that California SB 243 asks operators to make public.
 
-> **Not legal advice.** This is the project's own reading of the laws below, checked against the primary text where we could fetch it (December 26, 2026), and reviewed by the project's security grader. Whether a free, offline, open-source app has an "operator" under these laws has not been decided by a lawyer.
+> **Not legal advice.** This is the project's own reading of the laws below, checked against the primary text where we could fetch it (December 26, 2026), and reviewed by the project's security grader. It has not been tested in court.
+
+## Who the operator is
+
+PHD Gatlin is free, open-source software. The project publishes the code and the expert belts. It does not host the app, run it for anyone, or see any conversation: everything runs on the computer where it is installed.
+
+**The operator of a PHD Gatlin installation is the person who chooses to download it and install it on their own computer.** That person decides whether it is installed, who can use that computer, and how it is used. Anyone who installs it for other people, or makes it available to them, is the operator of that installation.
+
+Where these laws place duties on an "operator", they fall on that person. The safety features on this page are built in and switched on by default so that every operator starts compliant without having to configure anything.
 
 ## Crisis protocol (applies to every expert)
 
