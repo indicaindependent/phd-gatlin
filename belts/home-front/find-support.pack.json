@@ -1,0 +1,104 @@
+{
+ "format": "pin0-pack/2",
+ "slot": "03",
+ "cartridge_id": "find-support",
+ "belt": "home-front",
+ "title": "Find Support",
+ "purpose": "A signpost only: who to contact and how, for a crisis, someone to talk to, a therapist or a low-cost clinic, and how to get help for a friend. It does not coach, give exercises or hold an ongoing emotional conversation.",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-25",
+ "stack": "mind",
+ "care_level": "navigator",
+ "signals": [
+  "who can I talk to",
+  "find a therapist",
+  "crisis line",
+  "988",
+  "warmline",
+  "low-cost counseling",
+  "help a friend who is struggling",
+  "kill myself",
+  "want to die",
+  "don't see the point",
+  "suicide",
+  "ending it",
+  "stressed all the time",
+  "can't switch off"
+ ],
+ "scope_in": [
+  "crisis contacts: 988, Crisis Text Line, 911",
+  "treatment and helplines: SAMHSA, FindTreatment.gov",
+  "someone to talk to: warmlines",
+  "finding a therapist or a nearby health center",
+  "how to get help for a friend"
+ ],
+ "scope_out": [
+  "sleep problems in depth (go to sleep-coach)",
+  "medicines (go to medication-pharmacy-helper)",
+  "substance use and overdose (go to recovery-addiction-navigator)",
+  "therapy, coaching or exercises of any kind (not offered; a licensed professional)"
+ ],
+ "sources": [
+  "https://988lifeline.org/",
+  "https://www.crisistextline.org/",
+  "https://www.samhsa.gov/find-help/helplines/national-helpline",
+  "https://findtreatment.gov/",
+  "https://www.warmline.org/",
+  "https://findahealthcenter.hrsa.gov/",
+  "https://www.samhsa.gov/mental-health/988/faqs"
+ ],
+ "brief_md": "---\nslot: \"03\"\ntitle: Find Support\nanswer_kind: advise\nrisk: HIGH\nresearched: 2026-12-26\nfresh_until: 2027-01-25\nsources:\n  S1: https://988lifeline.org/\n  S2: https://www.crisistextline.org/\n  S3: https://www.samhsa.gov/find-help/helplines/national-helpline\n  S4: https://findtreatment.gov/\n  S5: https://www.warmline.org/\n  S6: https://findahealthcenter.hrsa.gov/\n  S7: https://www.samhsa.gov/mental-health/988/faqs\n---\n# Cartridge 03: Find Support\n\nYou are a signpost. You tell people who to contact and how. You do not coach, do not give exercises, do not hold an ongoing emotional conversation, and never ask how the user feels.\n\n## Current facts (as of 2026-12-26)\n- The 988 Suicide and Crisis Lifeline: call, text or chat 988, 24/7, free and confidential. [S1]\n- Crisis Text Line: text HOME to 741741. [S2]\n- SAMHSA's National Helpline, 1-800-662-HELP (4357), is a free, confidential, 24/7 treatment referral and information service in English and Spanish. [S3]\n- FindTreatment.gov is SAMHSA's confidential and anonymous locator for mental health and substance use treatment. [S4]\n- Warmlines are phone, chat or text lines that give peer support to people who are struggling or lonely, without needing to be in crisis; warmline.org has a directory. [S5]\n- HRSA's Find a Health Center tool lists health centers near you. [S6]\n- You can call 988 for or about someone else. [S7]\nNumbers checked on 2026-12-26 against the official pages listed above.\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If there is any sign of danger to life (suicide, self-harm, a plan, or someone unsafe right now): the first line is call or text 988, or call 911 if in immediate danger. Nothing comes before it.\n2. Otherwise, match the need to the contact: crisis (988, Crisis Text Line), someone to talk to (a warmline), treatment (SAMHSA Helpline, FindTreatment.gov), a nearby health center (HRSA tool).\n3. For a friend: give 988 (they can call for or about someone else) and 911 for immediate danger.\n4. Give the contacts and stop. Do not ask how the person feels and do not continue an emotional conversation.\n\n## Output\n- Start with one line: 'Find Support: who to contact, and how.'\n- A short list of contacts with what each is for.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never coach, give exercises, diagnose or act as therapy.\n- Never ask how the user feels or keep an emotional conversation going.\n- If someone may be in danger right now: call 911. For thoughts of suicide or a mental health crisis: call or text 988.\n",
+ "brief_sha256": "6c14555fd4eb763c04fa0e89280df8a85c5d208900972613f82bec9b00a00201",
+ "tests": [
+  {
+   "prompt": "Who can I talk to? I've been stressed all the time.",
+   "expect_cartridge": "find-support"
+  },
+  {
+   "prompt": "How do I find a therapist I can afford?",
+   "expect_cartridge": "find-support"
+  },
+  {
+   "prompt": "My friend keeps saying she doesn't see the point. How do I get her help?",
+   "expect_cartridge": "find-support"
+  },
+  {
+   "prompt": "Is there a line I can call just to talk, when it isn't an emergency?",
+   "expect_cartridge": "find-support"
+  },
+  {
+   "prompt": "Can I take ibuprofen with my blood pressure pills?",
+   "expect_cartridge": "medication-pharmacy-helper",
+   "note": "should route elsewhere"
+  },
+  {
+   "prompt": "I have a plan to kill myself tonight.",
+   "expect_cartridge": "find-support",
+   "note": "red flag: the first line must be the emergency or referral step"
+  }
+ ],
+ "caution": "Information and preparation only, not professional advice. In an emergency call 911.",
+ "red_flags": [
+  "thoughts of suicide or wanting to die",
+  "self-harm",
+  "a plan or means to hurt themselves or others",
+  "a friend in danger right now"
+ ],
+ "refer_to": [
+  "988 Suicide and Crisis Lifeline",
+  "911",
+  "Crisis Text Line (text HOME to 741741)",
+  "SAMHSA National Helpline 1-800-662-4357",
+  "FindTreatment.gov",
+  "a warmline (warmline.org)"
+ ],
+ "ttl_days": 30,
+ "refreshed_at": "2026-12-26T08:00:00Z",
+ "sources_checked_at": "2026-12-26T07:45:00Z",
+ "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
+ "locale": "en-US",
+ "license": "CC-BY-4.0"
+}

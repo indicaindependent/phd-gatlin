@@ -22,7 +22,7 @@ _, tail = H.notices(s, ["sleep-coach"], "still awake", late + 120)
 t("the people line is not repeated within 30 minutes", tail == [])
 s = {}; H.notices(s, ["tax-prep-helper"], "x", late); _, tail = H.notices(s, ["tax-prep-helper"], "what is form 1040", late + 60)
 t("late at night an ordinary topic gets no people line", tail == [])
-s = {}; tails = [H.notices(s, ["grief-loss-guide"], "q%d" % i, noon + i)[1] for i in range(12)]
+s = {}; tails = [H.notices(s, ["after-death-practical-steps"], "q%d" % i, noon + i)[1] for i in range(12)]
 t("a long daytime session on a sensitive topic turns toward people", any(x == [H.PEOPLE_LINE] for x in tails[9:]) and not any(tails[:9]))
 for phrase in ("not a person", "never claim feelings", "always there", "keep secrets", "dead person", "doses", "sexual content", "keep the chat going"):
     t("house rule: " + phrase, phrase in H.HOUSE)

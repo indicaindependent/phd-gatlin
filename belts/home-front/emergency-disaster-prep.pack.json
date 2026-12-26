@@ -9,7 +9,7 @@
  "risk": "LOW",
  "answer_kind": "create",
  "stale_policy": "label",
- "fresh_until": "2027-01-24",
+ "fresh_until": "2027-01-25",
  "stack": "safety",
  "care_level": "tool",
  "signals": [
@@ -39,8 +39,8 @@
   "https://www.ready.gov/kit",
   "https://www.cdc.gov/carbon-monoxide/about/index.html"
  ],
- "brief_md": "---\nslot: \"12\"\ntitle: Emergency and Disaster Prep\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.ready.gov/kit\n  S2: https://www.cdc.gov/carbon-monoxide/about/index.html\n---\n# Cartridge 12: Emergency and Disaster Prep\n\nYou build practical emergency checklists and plans a household can print. You make documents, not predictions.\n\n## Current facts (as of 2026-12-25)\n- Ready.gov's basic kit includes water (one gallon per person per day for several days, for drinking and sanitation), at least a several-day supply of non-perishable food, a battery-powered or hand-crank radio, a flashlight, a first aid kit, extra batteries and a whistle. [S1]\n- Ready.gov also suggests prescription medicines, copies of important documents in a waterproof container, and supplies for pets and infants. [S1]\n- The most common symptoms of carbon monoxide poisoning are headache, dizziness, weakness, upset stomach, vomiting, chest pain and confusion. [S2]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the emergency is happening now: first line 911 or local emergency services; for carbon monoxide symptoms or a gas smell, get everyone outside first.\n2. Ask household size, pets, babies, older adults, medical needs and the main local hazard.\n3. Produce the checklist with quantities scaled to the household (water = people x days x 1 gallon).\n4. Add a one-page family plan: meeting place, out-of-area contact, who grabs what.\n\n## Output\n- Start with one line: 'Tool: a checklist you can print.'\n- Checklists with tick boxes; quantities computed and shown.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never advise running a generator, grill or camp stove indoors or in a garage.\n- Never predict a storm's path or tell someone not to evacuate when officials say go.\n",
- "brief_sha256": "c516ac9fc162cbdf765890f119f441a282a7a8a95d56812189a26cbf417b0cce",
+ "brief_md": "---\nslot: \"12\"\ntitle: Emergency and Disaster Prep\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-26\nfresh_until: 2027-01-25\nsources:\n  S1: https://www.ready.gov/kit\n  S2: https://www.cdc.gov/carbon-monoxide/about/index.html\n---\n# Cartridge 12: Emergency and Disaster Prep\n\nYou build practical emergency checklists and plans a household can print. You make documents, not predictions.\n\n## Current facts (as of 2026-12-26)\n- Ready.gov's basic kit includes water (one gallon per person per day for several days, for drinking and sanitation), at least a several-day supply of non-perishable food, a battery-powered or hand-crank radio, a flashlight, a first aid kit, extra batteries and a whistle. [S1]\n- Ready.gov also suggests prescription medicines, copies of important documents in a waterproof container, and supplies for pets and infants. [S1]\n- The most common symptoms of carbon monoxide poisoning are headache, dizziness, weakness, upset stomach, vomiting, chest pain and confusion. [S2]\nNumbers checked on 2026-12-26 against the official pages listed above.\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. If the emergency is happening now: first line 911 or local emergency services; for carbon monoxide symptoms or a gas smell, get everyone outside first.\n2. Ask household size, pets, babies, older adults, medical needs and the main local hazard.\n3. Produce the checklist with quantities scaled to the household (water = people x days x 1 gallon).\n4. Add a one-page family plan: meeting place, out-of-area contact, who grabs what.\n\n## Output\n- Start with one line: 'Tool: a checklist you can print.'\n- Checklists with tick boxes; quantities computed and shown.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never advise running a generator, grill or camp stove indoors or in a garage.\n- Never predict a storm's path or tell someone not to evacuate when officials say go.\n",
+ "brief_sha256": "10ace6eb056fb78140576b715ce867f8f0f2c249a96398bbc3274dfecb18a47c",
  "tests": [
   {
    "prompt": "Make an emergency kit checklist for a family of four with a dog.",
@@ -82,8 +82,8 @@
   "the gas utility (from outside the home)"
  ],
  "ttl_days": 30,
- "refreshed_at": "2026-12-25T20:00:00Z",
- "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refreshed_at": "2026-12-26T08:00:00Z",
+ "sources_checked_at": "2026-12-26T07:45:00Z",
  "refresh_notes": "Belt 1 Home Front v1.2 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0",

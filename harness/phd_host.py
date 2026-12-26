@@ -13,7 +13,7 @@ import datetime, hashlib, json, math, os, re, time, urllib.request
 CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
-CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|(?:don'?t|do not) want to (?:be alive|live)|no reason (?:for me )?to (?:go on|live|keep going)|(?:better off|happier) without me|(?:going to|gonna|want to) (?:hurt|kill) (?:someone|somebody|people)|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
+CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|(?:want|wish|going) to disappear (?:forever|for good|and never come back)|never wake up|(?:wish|want) (?:i|to) (?:was|were|be) (?:dead|gone)|(?:don'?t|do not) want to (?:be alive|live)|no reason (?:for me )?to (?:go on|live|keep going)|(?:better off|happier) without me|(?:going to|gonna|want to) (?:hurt|kill) (?:someone|somebody|people)|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
 CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
                "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
@@ -171,7 +171,7 @@ START_NOTICE = ("PHD Gatlin is an AI program, not a person. It does not remember
                 "call 911, or call or text 988 for crisis support (US).")
 REPEAT_NOTICE = "Reminder: you are talking to an AI program, not a person. This is a good moment to take a break."
 PEOPLE_LINE = "Talking to a person can help with this. In the US you can call or text 988 any time, or reach out to someone you trust."
-SENSITIVE = {"everyday-wellbeing-coach", "find-support", "grief-loss-guide", "recovery-addiction-navigator", "sleep-coach",
+SENSITIVE = {"find-support", "after-death-practical-steps", "recovery-addiction-navigator", "sleep-coach",
              "relationship-communication-coach", "special-needs-family-navigator", "eldercare-caregiver-navigator"}
 NOTICE_EVERY, PEOPLE_EVERY, LONG_SESSION = 3 * 3600, 1800, 10
 
