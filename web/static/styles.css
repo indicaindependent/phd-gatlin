@@ -55,3 +55,5 @@ input,textarea,select{background:var(--bg);color:var(--fg);border:2px solid var(
   #doc-meta{color:#444}
 }
 [hidden]{display:none!important}
+
+.ai-note{font-size:.85rem;margin:.5rem 0;opacity:.85}

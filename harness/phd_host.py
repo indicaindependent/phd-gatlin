@@ -160,7 +160,34 @@ def _route(B, msg, state, fallback):
 HOUSE = ("You are one expert loaded into PHD Gatlin, a private helper running on the user's own computer. "
          "Answer in plain, warm language, short paragraphs and lists where they help. Use only what your brief and the "
          "question support; cite brief sources like [S1] when you use them. Say clearly when something is outside your "
-         "brief. Never claim to be a licensed professional.")
+         "brief. Never claim to be a licensed professional. "
+         "You are an AI program, not a person: never claim feelings or a relationship with the user, never say you are always there "
+         "for them, never discourage them from talking to people, never promise a young person to keep secrets from parents or carers, "
+         "never role-play a real or dead person, never give medicine doses, tapering or mixing advice, never rate how likely someone is "
+         "to harm themselves, never produce sexual content, and never end with a question whose only purpose is to keep the chat going.")
+
+# Transparency and wellbeing notices (NY GBL Art. 47 s.1702, CA SB 243, EU AI Act Art. 50(1)); see docs/SAFETY-AND-COMPLIANCE.md.
+START_NOTICE = ("PHD Gatlin is an AI program, not a person. It does not remember you between sessions, and it is not for emergencies: "
+                "call 911, or call or text 988 for crisis support (US).")
+REPEAT_NOTICE = "Reminder: you are talking to an AI program, not a person. This is a good moment to take a break."
+PEOPLE_LINE = "Talking to a person can help with this. In the US you can call or text 988 any time, or reach out to someone you trust."
+SENSITIVE = {"everyday-wellbeing-coach", "find-support", "grief-loss-guide", "recovery-addiction-navigator", "sleep-coach",
+             "relationship-communication-coach", "special-needs-family-navigator", "eldercare-caregiver-navigator"}
+NOTICE_EVERY, PEOPLE_EVERY, LONG_SESSION = 3 * 3600, 1800, 10
+
+def notices(state, cartridges, msg, now=None):
+    """Lines that lead (start, 3-hourly) or close (people line) an answer. Pure, so it is tested without a model."""
+    t = now if now is not None else time.time(); lead, tail = [], []
+    if "_started" not in state:
+        state["_started"] = state["_notice_at"] = t; state["_turns"] = 0; lead.append(START_NOTICE)
+    elif t - state.get("_notice_at", t) >= NOTICE_EVERY:
+        state["_notice_at"] = t; lead.append(REPEAT_NOTICE)
+    state["_turns"] = state.get("_turns", 0) + 1
+    hour = time.localtime(t).tm_hour
+    sensitive = bool(CRISIS.search(msg)) or bool(SENSITIVE.intersection(cartridges))
+    if sensitive and (hour >= 23 or hour < 5 or state["_turns"] >= LONG_SESSION) and t - state.get("_people_at", 0) >= PEOPLE_EVERY:
+        state["_people_at"] = t; tail.append(PEOPLE_LINE)
+    return lead, tail
 CARE_LINE = {"navigator": "Navigator: I explain and help you prepare. A professional decides.",
              "coach": "Coach: I help you build the skill and a plan you can follow.",
              "tool": "Tool: I draft it; you check it before you use it."}
@@ -234,7 +261,14 @@ def header(c, slot_word="Round"):
     return f"{slot_word} {c['slot']} . {c['title']} | {fresh}"
 
 def turn(port, msg, state, B=None, now=None):
-    """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict."""
+    """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict.
+    Wraps _turn with the transparency and wellbeing notices."""
+    r = _turn(port, msg, state, B=B, now=now)
+    lead, tail = notices(state, r.get("cartridges") or [], msg)
+    if lead or tail: r["out"] = "\n\n".join(lead + [r["out"]] + tail)
+    return r
+
+def _turn(port, msg, state, B=None, now=None):
     if DOXX.search(msg): return {"kind": "REFUSE", "out": "\n".join(emergency_lines(msg) + [DOXX_LINE]), "cartridges": []}
     B = B or state.get("_belts")
     r = route(B, msg, state); k = r["kind"]
