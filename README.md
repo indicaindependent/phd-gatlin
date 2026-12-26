@@ -8,7 +8,7 @@
 
 <img src="docs/assets/phd-setup-wizard.png" alt="The PHD Gatlin setup wizard on step 2, This PC: a plain verdict that the graphics card runs the expert model" width="1100">
 
-> PHD Gatlin is an AI program, not a person, and not for emergencies (call 911, or call or text 988 in the US). How it handles crisis messages and which laws it follows: [Safety and compliance](docs/SAFETY-AND-COMPLIANCE.md).
+> PHD Gatlin is an AI program, not a person, and not for emergencies (call 911, or call or text 988 in the US). How it handles crisis messages and which laws it follows: [Safety and compliance](docs/SAFETY-AND-COMPLIANCE.md). PHD Gatlin is free, open-source software that runs only on your own computer: the person who downloads and installs it is the operator of that installation.
 
 ## How it works
 - **Cartridge:** one expert brief (`pin0-pack/2`): what the expert knows, its sources, warning signs and who to refer you to. Build your own with the [Universal Brief Builder](https://indicaindependent.github.io/brief-builder/).
@@ -49,5 +49,7 @@ Put belts in `~/.phd-gatlin/belts/<name>/` (a `belt.json` plus its 14 cartridge 
 
 ## License
 Code: Apache-2.0 ([LICENSE](LICENSE)). Expert belts: CC BY 4.0 (published with each belt).
+
+The project publishes the software; it does not host or run it. Whoever downloads and installs PHD Gatlin is the operator of that installation, as described in [Safety and compliance](docs/SAFETY-AND-COMPLIANCE.md#who-the-operator-is).
 
 Indica Independent Media.
