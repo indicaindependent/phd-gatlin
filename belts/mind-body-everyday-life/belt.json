@@ -2,79 +2,79 @@
  "format": "pin0-belt/1",
  "belt_id": "mind-body-everyday-life",
  "title": "Belt 4: Mind, Body and Everyday Life",
- "version": "2026.12.25.3",
+ "version": "2026.12.26.1",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
   {
    "slot": "01",
    "cartridge_id": "recovery-addiction-navigator",
-   "sha256": "f923570b09509eeeb425d4fa8516da7a890afbae8a91329260b40253b96608c5"
+   "sha256": "e41e5df7c82141773ba779ded501e84dbd1d3c95d9e65ec12c77aa3f915d3dab"
   },
   {
    "slot": "02",
-   "cartridge_id": "grief-loss-guide",
-   "sha256": "c911ce64e80028b9b92655925035ad3678c36ef61da5b14c7e5352c6726aa3bf"
+   "cartridge_id": "after-death-practical-steps",
+   "sha256": "4fcf87674ce223dd8904dda45001ea6b38da10b0b11ef10b5f4213830b63d11a"
   },
   {
    "slot": "03",
    "cartridge_id": "sleep-coach",
-   "sha256": "e9ae00a65498adb8cbe6611da229c5de4287fd6edc415f2e37b2646a46c0ec12"
+   "sha256": "aee68a23949d8db4752b1b3391d5c8b50bd3512d0af54e976a8d6a08b203c187"
   },
   {
    "slot": "04",
    "cartridge_id": "fitness-rehab-home-coach",
-   "sha256": "3d4b55783768cae3149ff50f0d5878abbf4edd52c233bd689d95857761244395"
+   "sha256": "663fdaa10c04c3f29c8d330e884d8215f2614b4ba1a6a1ab3e490e161709bd48"
   },
   {
    "slot": "05",
    "cartridge_id": "chronic-condition-self-management",
-   "sha256": "8e779f052bdeadf24a2e5011617b3c59268039fb248cb5ec84634d71cac8f0b4"
+   "sha256": "af5a0f5d09be10309d4946166b9c10dec996e8554d5831fa09934f5b0595cea8"
   },
   {
    "slot": "06",
    "cartridge_id": "car-buying-repair-coach",
-   "sha256": "6ed942978bd32d7eaf68b5408b18d97b966e103140bc1db56c52f64488c03134"
+   "sha256": "91d518d0dc1acfd5326559435ba674be4dd3bdd1f830159f313fd8260d7842bc"
   },
   {
    "slot": "07",
    "cartridge_id": "banking-credit-planning",
-   "sha256": "b0bc5421b59186188382b0046df727c31538766f33f5c8ffcf97c2de0ea93b65"
+   "sha256": "efc3c0a98dd9f37125da8537e2c24523d3bab7e6db458ee5a883864be0868d98"
   },
   {
    "slot": "08",
    "cartridge_id": "aging-well-senior-living",
-   "sha256": "14eb7bd9aac03544f8d4f6b66e2f9cc1de7270a546c017b137f0aee067d20676"
+   "sha256": "f500be111cef1f8246c722256109ef747ab4088a81a63472c00d69d54a58c599"
   },
   {
    "slot": "09",
    "cartridge_id": "family-online-safety",
-   "sha256": "639b883ff551fff8328e25b96d4f7e79b1fd25d3b4fff9d8187ea078365cd477"
+   "sha256": "552e3c5ab51f609910f47fbd2fe610bf0f57bf54cf8906cc12d5fe7de929ad3e"
   },
   {
    "slot": "10",
    "cartridge_id": "ai-literacy-oversight",
-   "sha256": "8aebd78f31b7f9be6b1651fcab935c674cc97202699054e86b65bdc146afaee8"
+   "sha256": "ba442432a9d099a10d11937985d2362dabdf092158de89b5284179438bb82205"
   },
   {
    "slot": "11",
    "cartridge_id": "mediation-conflict-resolution",
-   "sha256": "285247d90ce77b2496351dbd3ddc31588dcb6e05f0b12ca52cbb3f0843d19627"
+   "sha256": "335c5d0bddda71291048c6813932847b3dedb2203deb25b48fd593568ed29502"
   },
   {
    "slot": "12",
    "cartridge_id": "civic-voting-navigator",
-   "sha256": "43c21961767568c6495553d97824c139c71ad1db0aadc9bf998e6c5768a51d77"
+   "sha256": "a257f357efcb8cb48430d33da9047231ade9369dbc40ac6bc99bdf7f942dc8c2"
   },
   {
    "slot": "13",
    "cartridge_id": "travel-planning-safety",
-   "sha256": "00f1ce529a0f58e721b6d637605eb805778ccb19bd867296d18d206bccfcbd7f"
+   "sha256": "b34b0f37961e146176c279591eaf2590f6e554ed17fb1b570b989b92608dbdb6"
   },
   {
    "slot": "14",
    "cartridge_id": "everyday-tech-help",
-   "sha256": "05fb5eeb8f004ad865fc815972faf156e67060415aa4a72a4968b003c4be4e7d"
+   "sha256": "2df83244e6e9c797f0a107b98e83bf91f43500323c38b0e32d9e97ceb7e9750e"
   }
  ]
 }

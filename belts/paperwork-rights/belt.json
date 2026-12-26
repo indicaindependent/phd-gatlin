@@ -2,7 +2,7 @@
  "format": "pin0-belt/1",
  "belt_id": "paperwork-rights",
  "title": "Belt 2: Paperwork and Rights (law, money, documents)",
- "version": "2026.12.25.3",
+ "version": "2026.12.26.1",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
@@ -64,7 +64,7 @@
   {
    "slot": "12",
    "cartridge_id": "estate-end-of-life-planning",
-   "sha256": "7a9c7021b54ab35cd0aca83e69f6ddfe58b8dedad5855c481380f717d602e5a6"
+   "sha256": "beca83693bb935a191a6ab5550f4be107b7d01c20ec8f0e15d77e2272dfcdc95"
   },
   {
    "slot": "13",

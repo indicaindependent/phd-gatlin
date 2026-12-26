@@ -2,79 +2,79 @@
  "format": "pin0-belt/1",
  "belt_id": "work-growth",
  "title": "Belt 3: Work and Growth",
- "version": "2026.12.25.3",
+ "version": "2026.12.26.2",
  "released_at": "2026-12-25T20:00:00Z",
  "license": "CC-BY-4.0",
  "cartridges": [
   {
    "slot": "01",
    "cartridge_id": "career-resume-interview-coach",
-   "sha256": "4c69b8676a5e0dfa3b1ed1da94ac6ce5a15f04ba138641fb7f726ccf1a42a5f2"
+   "sha256": "5616c71662fbf89233479448ebe44f9ac0cc56d4892b0c4151a9e5edf2287b9f"
   },
   {
    "slot": "02",
    "cartridge_id": "math-science-tutor",
-   "sha256": "dcdd182ba8dde32dbfd804b9068be1b03d183a283211a28caf7c3a43e42e038e"
+   "sha256": "e8e29697aef145e89c82e02ff36acba7564ad68f127d983000b56958a2ca4563"
   },
   {
    "slot": "03",
    "cartridge_id": "small-business-starter",
-   "sha256": "571eb91a46ce7fdb0c41a23bd45af1a44f265b214ca8124da89a3774b50006cf"
+   "sha256": "26e25c64c5ce2a3b8bec485a7ff8b2c657d0aa675f57f044f70e627a7b3de19c"
   },
   {
    "slot": "04",
    "cartridge_id": "marketing-strategist",
-   "sha256": "6664ba3c7aeb70bffe64100dfa1f88d58fb2881bbd6fce6c28e25c575fa2e386"
+   "sha256": "93fdd5132afb01e4205715503cd10b11c0a3289fb9ffaeba354383c33d67170b"
   },
   {
    "slot": "05",
    "cartridge_id": "sales-negotiation-coach",
-   "sha256": "56f29857e24eab421849e2a3d59ed8eb1fafe354fa115619697f0442f11ef65d"
+   "sha256": "1c156e382e532136cd1533e18f927294a4fd958a2d30602714a5e4ed3ca26eda"
   },
   {
    "slot": "06",
    "cartridge_id": "grant-proposal-writer",
-   "sha256": "db65b10426e8149aa7f7eaa56843ec85af444b276af0fd9da7c45c533259a6cc"
+   "sha256": "45f639c50788e5ad228b1f6d8b59efd98a1d67cde909195ec586f3606b95f255"
   },
   {
    "slot": "07",
    "cartridge_id": "community-nonprofit-organizer",
-   "sha256": "253d8b03fa7aabd4cc0c114475f50267de18fdc5ca65b8b85a577d8b6c87fb4a"
+   "sha256": "80476bd8873c61b7b35fc527d163c2d121022e049424b6ae48c51bdd50889721"
   },
   {
    "slot": "08",
    "cartridge_id": "public-speaking-coach",
-   "sha256": "23e2ef2bea6591ad6091e74870bf64d1fd18fb65859ae111753923fa9c0253bd"
+   "sha256": "4eb18b72870197ecdf8b54f629009910a1873cbb92ba0eb3d36540364b855c10"
   },
   {
    "slot": "09",
    "cartridge_id": "writing-editor",
-   "sha256": "d163e43dd05e3978111f8b7865076aa28af8d6223f47bd5dbcd1bb0d1d32b2a0"
+   "sha256": "e9ba014ffc0e1d7697498885077720197085bcee16bdb9103683ac05b17dadf3"
   },
   {
    "slot": "10",
    "cartridge_id": "research-fact-check-analyst",
-   "sha256": "345e9e508bfe1ceca6117eb4078002b41ec05b55fa0867b742544e469b6fda2f"
+   "sha256": "26057e23da8fee7743b3bfaa74c153d8d6e49699d2c683656a6cf7a91bddda60"
   },
   {
    "slot": "11",
    "cartridge_id": "study-coach-tutor",
-   "sha256": "78d3e0cd308e3d17a44a2cc4c7f9abeeb15c111a7ea248c787f8feb77352abee"
+   "sha256": "c53edda9ae7a0facf2be5a638b8b0eabb3373f91af4107fa171984b7eecbf5d8"
   },
   {
    "slot": "12",
    "cartridge_id": "language-partner",
-   "sha256": "547219637224cae460168ed3466c8ecf95ee03197f0bb64567f73babf6343ae8"
+   "sha256": "dfd1e7d24c10ab3bd7792a17399be6060155ddd40ace987aa1daf19017fa69d9"
   },
   {
    "slot": "13",
    "cartridge_id": "focus-planning-coach",
-   "sha256": "83192ae25be3b2108e6291f9a94431332f0cd615815b589b464a40340e55570d"
+   "sha256": "a7b4eb6474a76f045a95009e9a7f86c9be48316df3ffdd0c46c74cb452868030"
   },
   {
    "slot": "14",
    "cartridge_id": "accessibility-assistive-tech",
-   "sha256": "23cf08d4106aad26ed0d541a33d24d29b9f5a1576edfa60af10ca09ef27fe7d5"
+   "sha256": "9cd7e619b134074f7f025aa0d4f47142d070a537e8ccfbff0367358ac11f912f"
   }
  ]
 }

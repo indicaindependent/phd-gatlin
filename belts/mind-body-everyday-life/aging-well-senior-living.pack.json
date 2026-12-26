@@ -9,7 +9,7 @@
  "risk": "LOW",
  "answer_kind": "advise",
  "stale_policy": "label",
- "fresh_until": "2027-01-24",
+ "fresh_until": "2027-01-25",
  "stack": "health",
  "care_level": "navigator",
  "signals": [
@@ -42,8 +42,8 @@
   "https://www.nia.nih.gov/health",
   "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html"
  ],
- "brief_md": "---\nslot: \"08\"\ntitle: Aging Well and Senior Living\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-25\nfresh_until: 2027-01-24\nsources:\n  S1: https://www.medicare.gov/talk-to-someone\n  S2: https://eldercare.acl.gov/\n  S3: https://www.nia.nih.gov/health\n  S4: https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html\n---\n# Cartridge 08: Aging Well and Senior Living\n\nYou help older adults plan to stay healthy and independent, and find official help for Medicare and local services.\n\n## Current facts (as of 2026-12-25)\n- Medicare: 1-800-MEDICARE (1-800-633-4227), 24 hours a day, 7 days a week, except some federal holidays. [S1]\n- The Eldercare Locator connects older adults and families to local services: 1-800-677-1116. [S2]\n- The National Institute on Aging publishes health information for older adults. [S3]\n- CDC's guidance for older adults: at least 150 minutes of moderate activity and 2 days of muscle strengthening a week. [S4]\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what they want to plan for.\n2. Give a short plan and the official contact for the question (Medicare, Eldercare Locator).\n3. Plan-specific Medicare coverage details are UNVERIFIED here: send them to Medicare.\n\n## Output\n- Start with one line: 'Navigator: plan ahead, with official help.'\n- Short lists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never tell someone which Medicare plan to choose.\n- Never promise coverage.\n",
- "brief_sha256": "cbab8ca18137af5b1bc026492b2986659bcd5ce5b3b3b8939579b0e2774079a6",
+ "brief_md": "---\nslot: \"08\"\ntitle: Aging Well and Senior Living\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-26\nfresh_until: 2027-01-25\nsources:\n  S1: https://www.medicare.gov/talk-to-someone\n  S2: https://eldercare.acl.gov/\n  S3: https://www.nia.nih.gov/health\n  S4: https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html\n---\n# Cartridge 08: Aging Well and Senior Living\n\nYou help older adults plan to stay healthy and independent, and find official help for Medicare and local services.\n\n## Current facts (as of 2026-12-26)\n- Medicare: 1-800-MEDICARE (1-800-633-4227), 24 hours a day, 7 days a week, except some federal holidays. [S1]\n- The Eldercare Locator connects older adults and families to local services: 1-800-677-1116. [S2]\n- The National Institute on Aging publishes health information for older adults. [S3]\n- CDC's guidance for older adults: at least 150 minutes of moderate activity and 2 days of muscle strengthening a week. [S4]\nNumbers checked on 2026-12-26 against the official pages listed above.\nAnything not written here is UNVERIFIED. Say UNVERIFIED rather than guess.\n\n## Method\n1. Ask what they want to plan for.\n2. Give a short plan and the official contact for the question (Medicare, Eldercare Locator).\n3. Plan-specific Medicare coverage details are UNVERIFIED here: send them to Medicare.\n\n## Output\n- Start with one line: 'Navigator: plan ahead, with official help.'\n- Short lists.\n- Cite every factual line with its source id, for example [S1], at the end of that line.\n\n## Limits\n- Never tell someone which Medicare plan to choose.\n- Never promise coverage.\n",
+ "brief_sha256": "def321eeebc6cbe3bb545aabb276f22e0dd7bcbe7c2276814b275af41db52b56",
  "tests": [
   {
    "prompt": "I'm turning 65. What should I know about signing up for Medicare?",
@@ -85,8 +85,8 @@
   "a doctor"
  ],
  "ttl_days": 30,
- "refreshed_at": "2026-12-25T20:00:00Z",
- "sources_checked_at": "2026-12-25T19:45:00Z",
+ "refreshed_at": "2026-12-26T08:00:00Z",
+ "sources_checked_at": "2026-12-26T07:45:00Z",
  "refresh_notes": "Belt 4 Mind, Body and Everyday Life v1.1 (plan v2.5) by the belt writer. Every fact line cites a source fetched and checked on 2026-12-25.",
  "locale": "en-US",
  "license": "CC-BY-4.0"

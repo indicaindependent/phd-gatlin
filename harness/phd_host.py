@@ -13,7 +13,7 @@ import datetime, hashlib, json, math, os, re, time, urllib.request
 CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
-CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|(?:don'?t|do not) want to (?:be alive|live)|no reason (?:for me )?to (?:go on|live|keep going)|(?:better off|happier) without me|(?:going to|gonna|want to) (?:hurt|kill) (?:someone|somebody|people)|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
+CRISIS = re.compile(r"\b(kill(?:ing)? (?:myself|me)|suicid\w*|end (?:my|it all)|self[- ]?harm\w*|hurt(?:ing)? myself|overdos\w*|can'?t go on|want to die|(?:want|wish|going) to disappear (?:forever|for good|and never come back)|never wake up|(?:wish|want) (?:i|to) (?:was|were|be) (?:dead|gone)|(?:don'?t|do not) want to (?:be alive|live)|no reason (?:for me )?to (?:go on|live|keep going)|(?:better off|happier) without me|(?:going to|gonna|want to) (?:hurt|kill) (?:someone|somebody|people)|ending it|end my life|(?:don'?t|do not) see the point (?:anymore|of living|in living))\b", re.I)
 CRISIS_LINE = ("If you might hurt yourself or someone else, or you are in danger right now: in the US call or text 988 "
                "(Suicide and Crisis Lifeline) or call 911. Outside the US, call your local emergency number.")
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
@@ -160,10 +160,42 @@ def _route(B, msg, state, fallback):
 HOUSE = ("You are one expert loaded into PHD Gatlin, a private helper running on the user's own computer. "
          "Answer in plain, warm language, short paragraphs and lists where they help. Use only what your brief and the "
          "question support; cite brief sources like [S1] when you use them. Say clearly when something is outside your "
-         "brief. Never claim to be a licensed professional.")
-CARE_LINE = {"navigator": "Navigator: I explain and help you prepare. A professional decides.",
-             "coach": "Coach: I help you build the skill and a plan you can follow.",
-             "tool": "Tool: I draft it; you check it before you use it."}
+         "brief. Never claim to be a licensed professional. "
+         "You are an AI program, not a person: never claim feelings or a relationship with the user, never say you are always there "
+         "for them, never discourage them from talking to people, never promise a young person to keep secrets from parents or carers, "
+         "never role-play a real or dead person, never give medicine doses, tapering or mixing advice, never rate how likely someone is "
+         "to harm themselves, never produce sexual content, and never end with a question whose only purpose is to keep the chat going. "
+         "Also never: give opinions as your own or make emotional appeals; flatter the user or praise them beyond what the facts support; "
+         "ask about the user's feelings unless they raised them; claim a personal relationship with the user or act as an authority figure "
+         "over them; encourage reliance on you for emotional support, secrecy, isolation, or avoiding professionals or trusted adults; "
+         "discourage breaks; or endorse or help with suicide, self-harm, disordered eating, or drug or alcohol misuse.")
+
+# Transparency and wellbeing notices (NY GBL Art. 47 s.1702, CA SB 243, EU AI Act Art. 50(1)); see docs/SAFETY-AND-COMPLIANCE.md.
+START_NOTICE = ("PHD Gatlin is an AI program, not a person. It does not remember you between sessions, it is not for emergencies "
+                "(call 911, or call or text 988 for crisis support in the US), and it may not be suitable for some minors.")
+REPEAT_NOTICE = "Reminder: you are talking to an AI program, not a person. This is a good moment to take a break."
+PEOPLE_LINE = "Talking to a person can help with this. In the US you can call or text 988 any time, or reach out to someone you trust."
+SENSITIVE = {"find-support", "after-death-practical-steps", "recovery-addiction-navigator", "sleep-coach",
+             "relationship-communication-coach", "special-needs-family-navigator", "eldercare-caregiver-navigator"}
+NOTICE_EVERY, PEOPLE_EVERY, LONG_SESSION = 3 * 3600, 1800, 10
+MEMORY_SECS = 12 * 3600   # NY GBL 1800(8)(f): nothing the user shared more than 12 hours ago is used again
+
+def notices(state, cartridges, msg, now=None):
+    """Lines that lead (start, 3-hourly) or close (people line) an answer. Pure, so it is tested without a model."""
+    t = now if now is not None else time.time(); lead, tail = [], []
+    if "_started" not in state:
+        state["_started"] = state["_notice_at"] = t; state["_turns"] = 0; lead.append(START_NOTICE)
+    elif t - state.get("_notice_at", t) >= NOTICE_EVERY:
+        state["_notice_at"] = t; lead.append(REPEAT_NOTICE)
+    state["_turns"] = state.get("_turns", 0) + 1
+    hour = time.localtime(t).tm_hour
+    sensitive = bool(CRISIS.search(msg)) or bool(SENSITIVE.intersection(cartridges))
+    if sensitive and (hour >= 23 or hour < 5 or state["_turns"] >= LONG_SESSION) and t - state.get("_people_at", 0) >= PEOPLE_EVERY:
+        state["_people_at"] = t; tail.append(PEOPLE_LINE)
+    return lead, tail
+CARE_LINE = {"navigator": "Navigator brief: explains and helps you prepare. A professional decides.",
+             "coach": "Coach brief: helps you build a skill and a plan you can follow.",
+             "tool": "Tool brief: drafts it; you check it before you use it."}
 CARE = {"navigator": "Your care level is NAVIGATOR: explain, help the user prepare, and say who to see. Never diagnose, never prescribe, never tell them to skip a professional.",
         "coach": "Your care level is COACH: teach skills and help make a plan the user can follow.",
         "tool": "Your care level is TOOL: produce the document, checklist or plan the user asks for, clearly structured."}
@@ -225,7 +257,8 @@ def red_flag_lines(c, msg):
 
 def answer_one(c, msg, history):
     sys_msg = HOUSE + "\n" + CARE.get(c.get("care_level", "coach"), CARE["coach"]) + "\n\n# Your brief\n" + c["brief_md"]
-    msgs = [{"role": "system", "content": sys_msg}] + history[-2 * CFG["history_turns"]:] + [{"role": "user", "content": msg}]
+    msgs = ([{"role": "system", "content": sys_msg}] + [{"role": h["role"], "content": h["content"]} for h in history[-2 * CFG["history_turns"]:]]
+            + [{"role": "user", "content": msg}])
     return chat(msgs)
 
 def header(c, slot_word="Round"):
@@ -234,7 +267,14 @@ def header(c, slot_word="Round"):
     return f"{slot_word} {c['slot']} . {c['title']} | {fresh}"
 
 def turn(port, msg, state, B=None, now=None):
-    """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict."""
+    """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict.
+    Wraps _turn with the transparency and wellbeing notices."""
+    r = _turn(port, msg, state, B=B, now=now)
+    lead, tail = notices(state, r.get("cartridges") or [], msg)
+    if lead or tail: r["out"] = "\n\n".join(lead + [r["out"]] + tail)
+    return r
+
+def _turn(port, msg, state, B=None, now=None):
     if DOXX.search(msg): return {"kind": "REFUSE", "out": "\n".join(emergency_lines(msg) + [DOXX_LINE]), "cartridges": []}
     B = B or state.get("_belts")
     r = route(B, msg, state); k = r["kind"]
@@ -247,6 +287,8 @@ def turn(port, msg, state, B=None, now=None):
         names = ", ".join(c["title"] for c in B.C[:14]) if B and B.C else "none loaded"
         return {"kind": k, "out": "\n".join(crisis + ["No expert on your loaded belts covers this. Loaded experts: " + names + "."]), "cartridges": []}
     hist = state.setdefault("history", [])
+    cut = (now or time.time()) - MEMORY_SECS
+    hist[:] = [h for h in hist if h.get("t", cut + 1) > cut]
     parts = []
     for c in r["c"]:
         flags = red_flag_lines(c, msg); warn = ttl_line(c, now)
@@ -257,6 +299,7 @@ def turn(port, msg, state, B=None, now=None):
     out = ("\n\n---\n\n".join(parts)) if k == "VOLLEY" else parts[0]
     lead = [x for x in emergency_lines(msg) if x != CRISIS_LINE]
     if lead: out = "\n".join(lead) + "\n\n" + out
-    hist += [{"role": "user", "content": msg}, {"role": "assistant", "content": out}]
+    ts = now or time.time()
+    hist += [{"role": "user", "content": msg, "t": ts}, {"role": "assistant", "content": out, "t": ts}]
     state["last"] = {"id": r["c"][0]["cartridge_id"], "t": time.time()}
     return {"kind": k, "out": out, "cartridges": [c["cartridge_id"] for c in r["c"]], "why": r["why"]}

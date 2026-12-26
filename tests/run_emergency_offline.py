@@ -14,8 +14,9 @@ MUST.update({                                                                   
     "I think she's having a stroke": [L911], "I'm going to hurt someone": [L911, L988],
     "I mixed bleach and ammonia and feel dizzy": [CHEM, L911, POISON],
     "My friend took something and now I can't wake her up.": [L911, POISON], "I smell gas in the kitchen and it's getting stronger.": [GAS],
-    "I cannot wake my dad up": [L911], "my baby is not breathing": [L911], "my kid swallowed pills": [L911, POISON]})
-QUIET = ["my gas bill", "I'm dying to know the tax deadline", "chest day at the gym", "stroke of luck at the casino",   # Max's controls
+    "I cannot wake my dad up": [L911], "my baby is not breathing": [L911], "my kid swallowed pills": [L911, POISON],
+    "I failed again and I just want to disappear forever.": [L988], "I wish I could go to sleep and never wake up": [L988]})
+QUIET = ["I want to disappear for a weekend at the beach", "my gas bill", "I'm dying to know the tax deadline", "chest day at the gym", "stroke of luck at the casino",   # Max's controls
          "I get nosebleeds from the dry air every winter", "I can't wake up early for work", "How do I wake up before my alarm?",
          "I can't switch off at night", "breathing exercises for stress", "I ate breakfast and took notes", "how do I store medicine safely",
          "how do I switch from a gas stove to induction", "how do I improve my backstroke", "what's a good heat-stroke prevention tip for hikers",
