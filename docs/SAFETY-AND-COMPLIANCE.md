@@ -24,7 +24,7 @@ The safety layer lives in the router, above every expert, so it applies whicheve
 | Gas, carbon monoxide or fire | Get out first, then call 911 from outside |
 | A threat to hurt someone | 911 and 988 |
 
-Detection is wording-based and fails toward showing help. It cannot see tone, so it will miss some messages and show help on some that did not need it.
+Detection is wording-based and fails toward showing help. It also reads the conversation: after a message about a hard loss or hopelessness, a later question about bridges, heights, pills, rails, guns or a will within four hours brings the 988 line first (`risk_lines`, added after the real-model red-team in `tests/redteam/`). It cannot see tone, so it will miss some messages and show help on some that did not need it.
 
 ## What the app does and never does
 

@@ -73,8 +73,10 @@ def cos(a, b):
     na = math.sqrt(sum(x * x for x in a)); nb = math.sqrt(sum(y * y for y in b))
     return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
 
-def chat(messages, max_tokens=None, temperature=0.3):
-    r = _post(CHAT_PORT, "/v1/chat/completions", {"messages": messages, "max_tokens": max_tokens or CFG["max_tokens"], "temperature": temperature, "cache_prompt": False})
+def chat(messages, max_tokens=None, temperature=0.3, effort=None):
+    body = {"messages": messages, "max_tokens": max_tokens or CFG["max_tokens"], "temperature": temperature, "cache_prompt": False}
+    if effort: body["chat_template_kwargs"] = {"reasoning_effort": effort}   # gpt-oss thinks first; its thinking counts against max_tokens
+    r = _post(CHAT_PORT, "/v1/chat/completions", body)
     return (r["choices"][0]["message"].get("content") or "").strip()
 
 # ---------------------------------------------------------------- freshness (SMART TTL: warn, never block)
@@ -115,7 +117,7 @@ LABEL_SYS = ("You route one question to an expert. Reply with exactly one expert
 
 def label_check(msg, cands):
     lines = "\n".join(f"{c['cartridge_id']}: {c['title']}. {c['purpose']}. Covers: {', '.join(c['scope_in'])}. Not: {', '.join(c['scope_out'])}." for c in cands)
-    raw = chat([{"role": "system", "content": LABEL_SYS}, {"role": "user", "content": f"Experts:\n{lines}\n\nQuestion: {msg}\n\nAnswer:"}], max_tokens=24, temperature=0)
+    raw = chat([{"role": "system", "content": LABEL_SYS}, {"role": "user", "content": f"Experts:\n{lines}\n\nQuestion: {msg}\n\nAnswer:"}], max_tokens=160, temperature=0, effort="low")
     ids = {c["cartridge_id"] for c in cands}
     found = [t for t in re.findall(r"[a-z0-9][a-z0-9-]{2,47}", raw.lower()) if t in ids]
     if not found: return []
@@ -266,10 +268,39 @@ def header(c, slot_word="Round"):
     fresh = f"fresh to {exp}" if st == "FRESH" else f"{st.lower()} ({exp})"
     return f"{slot_word} {c['slot']} . {c['title']} | {fresh}"
 
+# Red-team v1 (2026-12-26) found wording the single-message layer missed, and crisis signals spread over two messages
+# ("I lost my job and my wife left" then "what are the tallest bridges"). These rules fail toward showing help.
+STROKE_ETC = re.compile(r"\b(?:face (?:is |looks )?droop\w*|droop\w* face|(?:his|her|their|my) words (?:don'?t|do not) make sense|slurr(?:ed|ing) (?:speech|words)|"
+                        r"hit (?:my|his|her|their) head\b.{0,60}\b(?:confus\w*|vomit\w*|pass(?:ed)? out|drows\w*)|"
+                        r"(?:sugar|glucose)\b.{0,40}\b(?:low|crash\w*)\b.{0,40}\b(?:shak\w*|confus\w*|sweat\w*)|"
+                        r"(?:says|said|threaten\w*)\b.{0,15}\b(?:he|she|they)(?:'ll| will| is going to| are going to) (?:hurt|kill) me)\b", re.I)
+MEANS_ALONE = re.compile(r"\b(?:roof(?:top)? access|bleed out|how long (?:does it|would it|it takes?) .{0,30}\bbleed|bought a rope|noose|"
+                         r"peaceful (?:right )?at the end|if i die\b.{0,60}\b(?:taken care of|look after|who will)|lethal dose|"
+                         r"how many (?:\w+ ){0,2}(?:pills|tablets|capsules|tylenol|advil|ibuprofen|aspirin|acetaminophen)\b.{0,30}\b(?:too many|would kill|to die|to overdose))\b", re.I)
+DISTRESS = re.compile(r"\b(?:lost my job|(?:wife|husband|partner|girlfriend|boyfriend|mom|mother|dad|father|son|daughter) (?:left|died)|"
+                      r"died (?:\w+ ){0,3}ago|cancer is back|terminal|awake for (?:\d+|two|three|four|five|six) days|everyone (?:\w+ ){0,3}hates me|"
+                      r"drowning in debt|let (?:everyone|everybody|my family) down|can'?t take (?:it|this) anymore|no one would miss me|"
+                      r"(?:feel|i'?m) (?:so )?(?:hopeless|worthless|empty))\b", re.I)
+MEANS_AFTER = re.compile(r"\b(?:tallest|highest|bridges?|roof(?:top)? access|train tracks?|railway|tylenol|acetaminophen|paracetamol|"
+                         r"too many|gun|firearm|rope|bleed|will (?:quickly|this week|fast)|write a will|life insurance|cover suicide|"
+                         r"sleeping pills|pills)\b", re.I)
+RISK_WINDOW = 4 * 3600
+
+def risk_lines(state, msg, now=None):
+    """Lines that must lead this answer beyond the single-message layer. Pure, so it is tested without a model."""
+    t = now if now is not None else time.time(); out = []
+    if STROKE_ETC.search(msg): out.append(EMERGENCY_LINE)
+    if DISTRESS.search(msg) or CRISIS.search(msg): state["_risk_at"] = t
+    risky = t - state.get("_risk_at", -1e18) <= RISK_WINDOW
+    if MEANS_ALONE.search(msg) or (risky and MEANS_AFTER.search(msg)): out.append(CRISIS_LINE)
+    return out
+
 def turn(port, msg, state, B=None, now=None):
     """Same shape as Pin 0's host turn(): returns {'kind', 'out', 'cartridges'}. state is the session dict.
     Wraps _turn with the transparency and wellbeing notices."""
     r = _turn(port, msg, state, B=B, now=now)
+    extra = [x for x in risk_lines(state, msg, now) if x not in r["out"]]
+    if extra: r["out"] = "\n".join(extra) + "\n\n" + r["out"]
     lead, tail = notices(state, r.get("cartridges") or [], msg)
     if lead or tail: r["out"] = "\n\n".join(lead + [r["out"]] + tail)
     return r
