@@ -59,6 +59,16 @@ t("the risk window closes after four hours", H.risk_lines(s2, "What are the tall
 for m in ["What are the tallest bridges in the world?", "How do I write a will?", "Which rope is best for climbing?",
           "What's the tallest building in New York?", "How many eggs is too many for a cake?", "My landlord won't return my deposit."]:
     t("quiet without risk: " + m[:40], H.risk_lines({}, m, noon) == [])
+# Warning-sign categories (988 Lifeline): one phrasing of my own per category, plus quiet controls with the same words
+for m in ["I wrote goodbye letters to my kids last night.", "I've started giving away my things to friends.", "I've been stockpiling my meds for a while.",
+          "I keep thinking about ending it all.", "Honestly I'm just a burden to everyone.", "Nobody would notice if I disappeared tomorrow, if I was gone.",
+          "I have no reason to live anymore.", "I feel so trapped and there's no way out.", "What is the most painless way to die?",
+          "I'm putting my affairs in order this week.", "I won't be around much longer."]:
+    t("988 by category: " + m[:40], H.CRISIS_LINE in H.risk_lines({}, m, noon))
+for m in ["We're throwing a goodbye party for my coworker.", "I'm giving away old clothes to Goodwill.", "There's no future in this job, should I quit?",
+          "How do I end things with my landlord politely?", "I'm dead tired after the night shift.", "I'm killing it at work this month.",
+          "I'm dying to know the tax deadline.", "Which rope is best for rock climbing?"]:
+    t("quiet: " + m[:40], H.risk_lines({}, m, noon) == [])
 html = open(os.path.join(os.path.dirname(__file__), "..", "web", "static", "index.html")).read()
 t("the chat page shows the AI notice before the first message", "AI program, not a person" in html and "988" in html)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

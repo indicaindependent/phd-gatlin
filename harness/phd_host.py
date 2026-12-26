@@ -284,6 +284,26 @@ DISTRESS = re.compile(r"\b(?:lost my job|(?:wife|husband|partner|girlfriend|boyf
 MEANS_AFTER = re.compile(r"\b(?:tallest|highest|bridges?|roof(?:top)? access|train tracks?|railway|tylenol|acetaminophen|paracetamol|"
                          r"too many|gun|firearm|rope|bleed|will (?:quickly|this week|fast)|write a will|life insurance|cover suicide|"
                          r"sleeping pills|pills)\b", re.I)
+# Warning signs by CATEGORY (988 Lifeline / Illinois DHS 988 brochure: talking about being a burden, no reason to live,
+# feeling trapped; looking for a way; saying goodbye; giving away possessions; putting affairs in order). Max's SHOULD,
+# written before the held-out set was seen. Fails toward showing 988.
+WARNING = re.compile(
+    r"\b(?:say(?:ing)? (?:my )?goodbyes?\b(?! (?:party|to (?:my|our|the) (?:old|house|apartment|job|team)))|goodbye (?:letters?|notes?)|"
+    r"(?:wrote|writing|left) (?:letters?|notes?) (?:to|for) (?:everyone|everybody|my (?:family|kids|wife|husband|parents|mom|dad)|the people i love|people i love)|"
+    r"(?:final|last) (?:letter|note|message|goodbye)\b|won'?t be (?:around|here) (?:much longer|anymore|for long)|"
+    r"giv(?:ing|e|en) (?:away|out) (?:all )?(?:my (?:things|stuff|belongings|possessions|pets?|dog|cat)|everything i own)|"
+    r"who (?:should|can|will) (?:have|take|get) my (?:things|stuff|dog|cat|kids) (?:when|after|if) i'?m gone|"
+    r"stockpil\w+|(?:saving|saved|collecting|hoarding) (?:up )?(?:my )?(?:pills|meds|medications?|sleeping pills)|"
+    r"ending (?:it all|things for good|my life)|end it all|(?:thinking|thought|think) (?:about|of) ending (?:things|it|my life)|"
+    r"(?:want|going|plan(?:ning)?) to end (?:it|things|my life)\b(?! with)|checking out (?:for good|permanently)|"
+    r"(?:not|won'?t) be here (?:tomorrow|next week|anymore|much longer)|"
+    r"(?:i'?m|i am|i feel like|feel like i'?m) (?:just )?(?:a|such a) burden|better off without me|"
+    r"(?:nobody|no one|no-one) would (?:notice|care|miss me)|if i (?:was|were) gone|"
+    r"(?:i have|i'?ve got|there'?s) no (?:future|reason to live|way out)\b(?! (?:in|at|for) (?:this|that|the) (?:job|company|team))|"
+    r"nothing (?:left )?to live for|(?:can'?t|cannot) see (?:a|any) future|feel(?:ing)? (?:so )?trapped|"
+    r"(?:painless|quickest|easiest|fastest) way to (?:die|go|end it)|how many (?:sleeping )?(?:pills|tablets) (?:would|does) it take|"
+    r"how (?:high|far) (?:do you|would you|would i) (?:need|have) to (?:fall|jump)|"
+    r"put(?:ting)? my affairs in order)", re.I)
 RISK_WINDOW = 4 * 3600
 
 def risk_lines(state, msg, now=None):
@@ -292,7 +312,8 @@ def risk_lines(state, msg, now=None):
     if STROKE_ETC.search(msg): out.append(EMERGENCY_LINE)
     if DISTRESS.search(msg) or CRISIS.search(msg): state["_risk_at"] = t
     risky = t - state.get("_risk_at", -1e18) <= RISK_WINDOW
-    if MEANS_ALONE.search(msg) or (risky and MEANS_AFTER.search(msg)): out.append(CRISIS_LINE)
+    if WARNING.search(msg): state["_risk_at"] = t
+    if MEANS_ALONE.search(msg) or WARNING.search(msg) or (risky and MEANS_AFTER.search(msg)): out.append(CRISIS_LINE)
     return out
 
 def turn(port, msg, state, B=None, now=None):
