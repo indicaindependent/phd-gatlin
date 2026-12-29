@@ -121,8 +121,8 @@ def wxs(root, version):
     </Directory>
     <Property Id="PHDPS" Value="powershell.exe"/>
     <CustomAction Id="StopRunningPHD" Property="PHDPS" ExeCommand="{stop_ps}" Execute="immediate" Return="ignore"/>
-    <CustomAction Id="RemoveTrust" FileKey="{py_file}" ExeCommand="&quot;[INSTALLDIR]app\\windows\\phd_setup.py&quot; admin-remove-all" Execute="deferred" Impersonate="no" Return="ignore"/>
-    <CustomAction Id="FirefoxTrust" FileKey="{py_file}" ExeCommand="&quot;[INSTALLDIR]app\\windows\\phd_setup.py&quot; firefox-trust" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="RemoveTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' admin-remove-all&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="FirefoxTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' firefox-trust&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
     <InstallExecuteSequence>
       <Custom Action="StopRunningPHD" Before="InstallValidate"/>
       <Custom Action="RemoveTrust" Sequence="3490">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
