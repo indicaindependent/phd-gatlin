@@ -92,6 +92,32 @@ t("ours() only matches PHD Gatlin's own processes", L.ours({"ExecutablePath": r"
   and L.ours({"ExecutablePath": r"c:\\users\\x\\appdata\\local\\phd gatlin\\llama\\llama-server.exe"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\users\\x\\appdata\\local\\phd gatlin")
   and not L.ours({"ExecutablePath": r"c:\\tools\\llama\\llama-server.exe"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\users\\x\\appdata\\local\\phd gatlin")
   and not L.ours({"ExecutablePath": r"c:\\python\\python.exe", "CommandLine": "python other.py"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\x"))
+# ---- Intel/AMD graphics: measured, switched only if faster, otherwise back to the processor
+real = L._load("phd_setup_real", os.path.join(ROOT, "windows", "phd_setup.py"))
+t("the engine's own device list is parsed (not the card name)", real.DEVICE_LINE.match("  Vulkan0: Intel(R) Arc(TM) 140V GPU (16GB) (16384 MiB, 15800 MiB free)").groups()[2:] == ("16384", "15800"))
+class FS:
+    MIN_VRAM_MIB = real.MIN_VRAM_MIB; devs = []
+    @staticmethod
+    def install_engine(d, comp, engine, progress=None): return llama
+    @classmethod
+    def list_devices(cls, d, run=None): return cls.devs
+json.dump({"backend": "cpu", "setup_complete": True, "app_version": L._version()}, open(os.path.join(data, "settings.json"), "w"))
+procs.clear(); L.STARTED.clear(); L.ensure_model("chat", *L.model_cmds(L.settings())["chat"], wait=30, popen=popen)
+FS.devs = [{"id": "Vulkan0", "name": "Test iGPU", "total_mib": 16384, "free_mib": 15800}]; speeds = iter([4.0, 11.5])
+r6 = L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})
+c6 = L.settings()
+t("graphics measurably faster: switch to Vulkan on that device", r6["ok"] and c6["backend"] == "vulkan" and c6["vulkan_device"] == "Vulkan0" and "engine_offer" not in c6, (r6, c6.get("backend")))
+t("the Vulkan command puts the model on the graphics device", "--device" in L.model_cmds(c6)["chat"][1] and L.model_cmds(c6)["chat"][1][L.model_cmds(c6)["chat"][1].index("-ngl") + 1] == "99")
+json.dump({"backend": "cpu", "setup_complete": True, "app_version": L._version()}, open(os.path.join(data, "settings.json"), "w")); speeds = iter([6.0, 5.0])
+r7 = L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})
+t("graphics slower than the processor: stay on the processor and say so plainly", not r7["ok"] and L.settings()["backend"] == "cpu" and "not faster" in r7["message"], r7)
+FS.devs = [{"id": "Vulkan0", "name": "Small iGPU", "total_mib": 8192, "free_mib": 7000}]; speeds = iter([6.0])
+r8 = L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})
+t("shared memory too small for the model: stay on the processor", not r8["ok"] and "12 GB" in r8["message"], r8)
+FS.devs = []; speeds = iter([6.0])
+t("no Vulkan device: stay on the processor", not L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})["ok"])
+t("the processor model server is running again after a failed test", L.healthy(cp))
+L._stop("chat")
 for p in procs:
     try: p.terminate()
     except Exception: pass

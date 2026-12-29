@@ -51,17 +51,50 @@ def hardware(install_dir=None, run=subprocess.run, ram_mib=None, free_mib=None):
     ram = _ram_mib() if ram_mib is None else ram_mib
     free = (shutil.disk_usage(install_dir or HERE).free // 1048576) if free_mib is None else free_mib
     best = max(gpus, key=lambda g: g["vram_mib"]) if gpus else None
+    try_vulkan = not gpus   # no NVIDIA card: Intel or AMD graphics may run the model through Vulkan; measured later, never guessed from a name
     if best and best["vram_mib"] >= MIN_VRAM_MIB:
         backend, verdict = "cuda", f"Fast: your {best['name']} ({round(best['vram_mib'] / 1024)} GB) runs the model on the graphics card."
     elif best:
         backend, verdict = "cpu", (f"Your {best['name']} has {round(best['vram_mib'] / 1024)} GB; the model needs about 12 GB on the card, so it will run on the processor instead. "
                                    "That works, but answers will be much slower (we have not measured how much slower yet).")
     else:
-        backend, verdict = "cpu", "No NVIDIA graphics card found, so the model runs on the processor. That works, but answers will be much slower (not yet measured)."
+        backend, verdict = "cpu", ("No NVIDIA graphics card found, so the model runs on the processor for now. That works, but answers are slower. "
+                                   "PHD Gatlin can test your graphics (Intel or AMD) and switch to it if it is measurably faster.")
     problems = []
     if ram and ram < MIN_RAM_MIB: problems.append(f"This PC has {ram // 1024} GB of memory; 16 GB or more is needed.")
     if free < MODEL_DISK_MIB: problems.append(f"About 14 GB of free disk space is needed; {free // 1024} GB is free.")
-    return {"os": platform.platform(), "gpus": gpus, "ram_mib": ram, "free_mib": free, "backend": backend, "verdict": verdict, "problems": problems, "ok": not problems}
+    return {"os": platform.platform(), "gpus": gpus, "try_vulkan": try_vulkan, "ram_mib": ram, "free_mib": free, "backend": backend, "verdict": verdict, "problems": problems, "ok": not problems}
+
+# ---------------------------------------------------------------- engines (each in its own folder: the zips share file names)
+DEVICE_LINE = re.compile(r"^\s*((?:Vulkan|CUDA|SYCL|Metal)\d+):\s*(.+?)\s*\((\d+)\s*MiB,\s*(\d+)\s*MiB free\)\s*$")
+def list_devices(llama_dir, run=subprocess.run):
+    """The engine's own device list (llama-server --list-devices). Returns [{id, name, total_mib, free_mib}]."""
+    exe = os.path.join(llama_dir, "llama-server" + (".exe" if os.name == "nt" else ""))
+    try:
+        r = run([exe, "--list-devices"], capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise SetupError(f"the graphics engine did not run: {type(e).__name__}")
+    out = []
+    for line in (r.stdout or "").splitlines() + (r.stderr or "").splitlines():
+        m = DEVICE_LINE.match(line)
+        if m: out.append({"id": m.group(1), "name": m.group(2), "total_mib": int(m.group(3)), "free_mib": int(m.group(4))})
+    return out
+def engine_dir(data, engine):
+    return os.path.join(data, "engines", engine)
+def install_engine(data, comp, engine, progress=None, opener=None):
+    """Download one pinned llama.cpp build and unpack it, flat, into its own folder."""
+    import zipfile
+    f = comp["llama_cpp"]["files"][engine]
+    ddir = os.path.join(data, "downloads"); os.makedirs(ddir, exist_ok=True)
+    z = download(f["url"], os.path.join(ddir, f["name"]), f["sha256"], f.get("size"), progress=progress, opener=opener)
+    target = engine_dir(data, engine); os.makedirs(target, exist_ok=True)
+    with zipfile.ZipFile(z) as zz:
+        for n in zz.namelist():
+            if n.endswith("/"): continue
+            base = os.path.basename(n)
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", base): continue
+            with zz.open(n) as src, open(os.path.join(target, base), "wb") as out: shutil.copyfileobj(src, out)
+    return target
 
 # ---------------------------------------------------------------- downloads
 def download(url, dest, sha256, size=None, progress=None, chunk=1 << 20, opener=None, tries=5, pause=3):
@@ -241,9 +274,69 @@ def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_di
     r = run(["certutil", "-addstore", "-f", "Root", trusted], capture_output=True, text=True)
     if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
     hosts_add(hosts)
-    for ff in ff_dirs if ff_dirs is not None else [os.path.join(os.environ.get(v, ""), "Mozilla Firefox") for v in ("ProgramFiles", "ProgramFiles(x86)")]:
-        if ff and os.path.isdir(ff): firefox_policy(ff)
+    firefox_trust(run=run, ff_dirs=ff_dirs)
     return True
+# ---------------------------------------------------------------- Firefox
+# Firefox keeps its own certificate list. It trusts the Windows store only with the ImportEnterpriseRoots policy, and it
+# reads policies ONLY when it starts. Setting the policy in the registry covers every Firefox on the PC (per-machine,
+# per-user and Store installs); policies.json is also written into every install folder we can find. We never overwrite a
+# policy someone else set: a marker records what we added, and uninstall removes only that.
+FF_POLICY_KEY = r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates"
+MARK_KEY = r"HKLM\SOFTWARE\Indica Independent Media\PHD Gatlin"
+def _reg_query(run, key, name):
+    r = run(["reg", "query", key, "/v", name], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+def firefox_dirs(run=subprocess.run):
+    """Firefox install folders from the registry (machine, 32-bit and per-user) plus the usual places."""
+    found = []
+    for root in (r"HKLM\SOFTWARE\Mozilla\Mozilla Firefox", r"HKLM\SOFTWARE\WOW6432Node\Mozilla\Mozilla Firefox", r"HKCU\SOFTWARE\Mozilla\Mozilla Firefox"):
+        r = run(["reg", "query", root, "/s", "/v", "Install Directory"], capture_output=True, text=True)
+        for line in (r.stdout or "").splitlines() if r.returncode == 0 else []:
+            m = re.match(r"\s*Install Directory\s+REG_SZ\s+(.+?)\s*$", line)
+            if m: found.append(m.group(1))
+    for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        if os.environ.get(v): found.append(os.path.join(os.environ[v], "Mozilla Firefox"))
+    out = []
+    for d in found:
+        if d and os.path.isdir(d) and os.path.normcase(d) not in [os.path.normcase(x) for x in out]: out.append(d)
+    return out
+def firefox_trust(run=subprocess.run, ff_dirs=None):
+    if os.name == "nt" or run is not subprocess.run:
+        if _reg_query(run, FF_POLICY_KEY, "ImportEnterpriseRoots") is None:
+            run(["reg", "add", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
+            run(["reg", "add", MARK_KEY, "/v", "firefox_policy_added", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
+    done = []
+    for ff in ff_dirs if ff_dirs is not None else firefox_dirs(run):
+        if ff and os.path.isdir(ff):
+            f = os.path.join(ff, "distribution", "policies.json")
+            had = os.path.exists(f) and (json.load(open(f)).get("policies", {}).get("Certificates", {}).get("ImportEnterpriseRoots") is not None)
+            firefox_policy(ff)
+            if not had: open(os.path.join(ff, "distribution", "phd-gatlin-added.txt"), "w").write("PHD Gatlin added ImportEnterpriseRoots to policies.json; its uninstaller removes it.\n")
+            done.append(ff)
+    return done
+def firefox_untrust(run=subprocess.run, ff_dirs=None):
+    if _reg_query(run, MARK_KEY, "firefox_policy_added") is not None:
+        run(["reg", "delete", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/f"], capture_output=True, text=True)
+        run(["reg", "delete", MARK_KEY, "/v", "firefox_policy_added", "/f"], capture_output=True, text=True)
+    for ff in ff_dirs if ff_dirs is not None else firefox_dirs(run):
+        mark = os.path.join(ff, "distribution", "phd-gatlin-added.txt"); f = os.path.join(ff, "distribution", "policies.json")
+        if not os.path.exists(mark): continue
+        try:
+            cur = json.load(open(f)); cur.get("policies", {}).get("Certificates", {}).pop("ImportEnterpriseRoots", None)
+            if not cur.get("policies", {}).get("Certificates"): cur.get("policies", {}).pop("Certificates", None)
+            if cur.get("policies"): json.dump(cur, open(f, "w"), indent=2)
+            else: os.remove(f)
+        except (OSError, ValueError):
+            pass
+        os.remove(mark)
+def admin_remove_all(run=subprocess.run, hosts=None, ff_dirs=None):
+    """Uninstall (runs as the installer, not as the user): remove the trusted root by its name, the hosts line and the
+    Firefox setting we added. The user's data folder is kept."""
+    run(["certutil", "-delstore", "Root", ROOT_CN], capture_output=True, text=True)
+    hosts_remove(hosts)
+    try: os.remove(os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin", "root-trusted.crt"))
+    except OSError: pass
+    firefox_untrust(run=run, ff_dirs=ff_dirs)
 
 def root_thumbprint(cert_dir):
     """certutil identifies a certificate by its SHA-1 thumbprint (the Windows 'cert hash'), not SHA-256."""
@@ -256,6 +349,8 @@ def admin_remove(thumbprint, run=subprocess.run, hosts=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint or ""): raise SetupError("expected a 40-character certificate thumbprint")
     run(["certutil", "-delstore", "Root", thumbprint], capture_output=True, text=True)
     hosts_remove(hosts)
+    try: firefox_untrust(run=run)
+    except Exception: pass
     try: os.remove(os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin", "root-trusted.crt"))
     except OSError: pass
 
@@ -266,6 +361,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "hardware": print(json.dumps(hardware(), indent=1))
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply": admin_apply(sys.argv[2]); print("ok")
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
+    elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-all": admin_remove_all(); print("ok")
+    elif len(sys.argv) > 1 and sys.argv[1] == "firefox-trust": firefox_trust(); print("ok")   # installer, every install and upgrade
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":
         cdir = os.path.join(data_dir(), "certs")
         if os.path.exists(os.path.join(cdir, "root.crt")): admin_remove(root_thumbprint(cdir))

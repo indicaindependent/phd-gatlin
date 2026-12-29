@@ -24,9 +24,11 @@ SESS = {}; LOCK = threading.Lock()
 BODY_MAX = {"/api/belts/add": 42_000_000}
 # Hooks set by the Windows launcher (None when the server runs on its own, e.g. in tests):
 ON_QUIT = None        # stop the model servers this app started, then exit
+ENGINE_CHECK = None   # test Intel/AMD graphics (Vulkan) against the processor, switch only if faster
 START_EMBED = None    # start the embedder after it has been downloaded; returns True when it answers
 def LOG(): return plog.get("server", HOME)
-STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+STATIC = {"/theme.css": ("theme.css", "text/css; charset=utf-8"), "/fonts/AtkinsonHyperlegibleNext.ttf": ("fonts/AtkinsonHyperlegibleNext.ttf", "font/ttf"),
+          "/fonts/Fraunces.ttf": ("fonts/Fraunces.ttf", "font/ttf"), "/fonts/JetBrainsMono.ttf": ("fonts/JetBrainsMono.ttf", "font/ttf"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/styles.css": ("styles.css", "text/css; charset=utf-8"),
           "/favicon.svg": ("favicon.svg", "image/svg+xml")}
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 DOC_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -66,7 +68,7 @@ def embed_file():
     except (OSError, ValueError, KeyError): name = "embeddinggemma-300M-Q8_0.gguf"
     return os.path.join(HOME, "models", name)
 class State:
-    belts = None; errors = []; update = {"status": "not run"}; notices = []; embed = {"status": "unknown"}
+    belts = None; errors = []; update = {"status": "not run"}; notices = []; embed = {"status": "unknown"}; engine = {"status": "idle"}
     @classmethod
     def reload(cls):
         cs, errs = load_all()
@@ -93,6 +95,7 @@ def status_view():
     except (OSError, ValueError): cfg = {}
     return {"version": plog.version(), "engine": cfg.get("backend"), "engine_offer": cfg.get("engine_offer"), "upgraded_from": cfg.get("upgraded_from"),
             "notices": State.notices + list(cfg.get("notices") or []), "embed": State.embed, "can_quit": ON_QUIT is not None,
+            "engine_check": State.engine, "engine_result": cfg.get("engine_result"), "can_check_engine": ENGINE_CHECK is not None,
             "belts": belts_admin.listing(HOME, host.load_belt)}
 def _embed_download():
     """Download the routing model once (SHA-256 pinned), then start it and load the belts. Runs in a thread."""
@@ -291,6 +294,14 @@ class H(BaseHTTPRequestHandler):
                 try: res = belts_admin.remove(HOME, str(b.get("id", "")))
                 except belts_admin.BeltError as e: return self.j(400, {"error": str(e)})
                 plog.step(LOG(), "belts.removed", id=res["removed"]); State.reload(); return self.j(200, dict(res, **status_view(), view=belt_view()))
+            if p == "/api/engine/check":
+                if ENGINE_CHECK is None: return self.j(400, {"error": "The graphics test is only available in the installed app."})
+                if State.engine.get("status") == "running": return self.j(200, {"ok": True})
+                def go():
+                    State.engine = {"status": "running", "step": "starting"}
+                    try: r = ENGINE_CHECK(lambda **k: State.engine.update(k)); State.engine = {"status": "done", **(r or {})}
+                    except Exception as ex: State.engine = {"status": "done", "ok": False, "message": str(ex)[:200]}
+                threading.Thread(target=go, daemon=True).start(); return self.j(200, {"ok": True})
             if p == "/api/embedder/download":
                 if State.embed.get("status") not in ("downloading", "starting"): threading.Thread(target=_embed_download, daemon=True).start()
                 return self.j(200, {"ok": True})

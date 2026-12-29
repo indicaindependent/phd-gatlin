@@ -24,7 +24,7 @@ import cryptography
 t("the bundled cryptography library loads on Windows", cryptography.__version__.startswith("50."), cryptography.__version__)
 menu = os.path.join(os.environ["ProgramData"], "Microsoft", "Windows", "Start Menu", "Programs", "PHD Gatlin")
 links = sorted(os.listdir(menu)) if os.path.isdir(menu) else []
-t("both Start menu items are installed", len(links) == 2, links)
+t("the three Start menu items are installed (open, save log for support, remove address and certificate)", len(links) == 3, links)
 
 class Chat(F.Stub):
     def do_GET(self):

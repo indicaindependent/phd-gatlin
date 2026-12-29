@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PHD Gatlin</title>
 <link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <details id="help" class="help noprint">
-  <summary>Need help now? <span>PHD Gatlin does not watch for danger. If someone may be at risk, get help now.</span></summary>
+  <summary><svg class="warnicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 5.5 7.6 13H4.4L12 7.5zM11 10v5h2v-5h-2zm0 6.5v2h2v-2h-2z" fill="currentColor"/></svg><span class="warnword">Warning.</span> Need help now? <span>PHD Gatlin does not watch for danger. If someone may be at risk, get help now.</span></summary>
   <ul>
     <li><b>Danger or a medical emergency</b> <a href="tel:911">Call 911</a></li>
     <li><b>Thinking about suicide or self-harm, or in crisis</b> <a href="tel:988">Call 988</a> or <a href="sms:988">text 988</a></li>
@@ -37,10 +38,12 @@
     <button id="reload" class="ghost" title="Load belts again from disk">Reload belts</button>
     <button id="belts-btn" class="ghost" aria-haspopup="dialog">Belts</button>
     <a id="support" class="ghost button" href="/api/support-zip" download="PHD-Gatlin-support.zip">Save log for support</a>
+    <button id="theme" class="ghost theme-toggle" title="Light or dark">Theme: Auto</button>
     <button id="out" class="ghost">Sign out</button>
     <button id="quit" class="ghost" hidden>Quit</button>
   </header>
   <div id="notices" class="notice" role="status" hidden></div>
+  <div class="row engine-row"><button id="engine-btn" class="ghost" hidden>Test my graphics</button></div>
   <dialog id="beltdlg" aria-labelledby="beltdlg-h">
     <h2 id="beltdlg-h">Belts</h2>
     <p class="small">Belts are optional add-ons. PHD Gatlin works without them.</p>

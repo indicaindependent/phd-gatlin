@@ -158,6 +158,9 @@ def handler(wz, static_dir):
             p = self.path.split("?")[0]
             files = {"/": ("setup.html", "text/html; charset=utf-8"), "/setup.js": ("setup.js", "text/javascript"), "/setup.css": ("setup.css", "text/css")}
             if p in files: return self.send(200, open(os.path.join(static_dir, files[p][0]), "rb").read(), files[p][1])
+            shared = {"/theme.css": ("theme.css", "text/css"), "/fonts/AtkinsonHyperlegibleNext.ttf": ("fonts/AtkinsonHyperlegibleNext.ttf", "font/ttf"),
+                      "/fonts/Fraunces.ttf": ("fonts/Fraunces.ttf", "font/ttf"), "/fonts/JetBrainsMono.ttf": ("fonts/JetBrainsMono.ttf", "font/ttf")}
+            if p in shared: return self.send(200, open(os.path.join(os.path.dirname(HERE), "web", "static", shared[p][0]), "rb").read(), shared[p][1])
             if not self.authed(): return self.send(403, {"error": "setup token required"})
             if p == "/api/state": return self.send(200, wz.state())
             return self.send(404, {"error": "not found"})

@@ -1,3 +1,12 @@
+// light or dark: follows Windows until the user picks one; the choice is remembered on this browser
+(function () {
+  const KEY = "phd-theme", order = ["auto", "light", "dark"];
+  const apply = (v) => { if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", v);
+    const b = document.getElementById("theme"); if (b) b.textContent = "Theme: " + v[0].toUpperCase() + v.slice(1); };
+  let cur = "auto"; try { cur = localStorage.getItem(KEY) || "auto"; } catch {}
+  apply(cur);
+  document.addEventListener("click", (e) => { if (e.target && e.target.id === "theme") { cur = order[(order.indexOf(cur) + 1) % 3]; try { localStorage.setItem(KEY, cur); } catch {} apply(cur); } });
+})();
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 async function api(path, body, ms) {
@@ -62,8 +71,13 @@ let STATUS = {};
 async function loadStatus() {
   const r = await api("/api/status"); if (r.s !== 200) return; STATUS = r.j;
   $("quit").hidden = !r.j.can_quit;
-  const extra = []; if (r.j.engine_offer) extra.push(`Updated to ${r.j.version}. ${r.j.engine_offer.verdict || ""}`);
+  const extra = []; if (r.j.engine_offer && !(r.j.engine_check || {}).status?.startsWith("run")) extra.push(`${r.j.upgraded_from ? "Updated to " + r.j.version + ". " : ""}${r.j.engine_offer.verdict || ""}`);
+  const ec = r.j.engine_check || {};
+  if (ec.status === "running") extra.push(`Testing your graphics: ${ec.step || ""}${ec.size ? " " + Math.round((100 * (ec.done || 0)) / ec.size) + "%" : ""}. Answers wait until this finishes.`);
+  else if (ec.status === "done" && ec.message) extra.push(ec.message);
   showNotices([...(r.j.notices || []), ...extra]);
+  $("engine-btn").hidden = !(r.j.can_check_engine && r.j.engine_offer && ec.status !== "running");
+  if (ec.status === "running" && !ENGINE_IV) ENGINE_IV = setInterval(async () => { await loadStatus(); if ((STATUS.engine_check || {}).status !== "running") { clearInterval(ENGINE_IV); ENGINE_IV = null; } }, 3000);
   renderBeltList(r.j.belts || []); renderEmbed(r.j.embed || {});
 }
 function renderBeltList(list) {
@@ -77,7 +91,8 @@ function renderBeltList(list) {
     li.append(rm); ul.append(li);
   }
 }
-let EMBED_IV = null;
+let EMBED_IV = null; let ENGINE_IV = null;
+$("engine-btn").onclick = async () => { if (!confirm("Test your graphics now? It downloads about 31 MB, restarts the AI model and takes a few minutes. Answers wait until it finishes.")) return; await api("/api/engine/check", {}); loadStatus(); };
 function renderEmbed(e) {
   const m = $("embedmsg"); const st = e.status || "";
   if (st === "downloading") { const pct = e.size ? Math.round((100 * (e.done || 0)) / e.size) : 0; m.textContent = `Downloading the routing model belts need: ${pct}%`; }

@@ -53,9 +53,11 @@ def model_ok(port, expect):
 
 def model_cmds(cfg):
     llama = os.path.join(os.environ.get("PHD_LLAMA_DIR") or cfg.get("llama_dir") or LLAMA_DIR, "llama-server" + EXE)
-    gpu = cfg.get("backend") == "cuda"
+    be = cfg.get("backend"); gpu = be in ("cuda", "vulkan")
+    moe = be == "cuda" or (be == "vulkan" and cfg.get("vulkan_moe_offload"))
     chat = [llama, "-m", os.path.join(DATA, "models", "gpt-oss-20b-MXFP4.gguf"), "--host", "127.0.0.1", "--port", str(CHAT_PORT),
-            "-c", "8192", "-ngl", "99" if gpu else "0", "-fa", "on", "--jinja"] + (["--n-cpu-moe", "4"] if gpu else [])
+            "-c", "8192", "-ngl", "99" if gpu else "0", "-fa", "on", "--jinja"] + (["--n-cpu-moe", "4"] if moe else []) \
+           + (["--device", cfg["vulkan_device"]] if be == "vulkan" and cfg.get("vulkan_device") else [])
     emb = [llama, "-m", os.path.join(DATA, "models", "embeddinggemma-300M-Q8_0.gguf"), "--host", "127.0.0.1", "--port", str(EMBED_PORT),
            "--embedding", "-ngl", "0", "-c", "2048"]
     return {"chat": (CHAT_PORT, chat), "embed": (EMBED_PORT, emb)}
@@ -188,6 +190,8 @@ def recheck_after_upgrade(cfg, setup):
         cur = cfg.get("backend") or "cpu"
         if hw.get("backend") and hw["backend"] != cur and RANK.get(hw["backend"], 0) > RANK.get(cur, 0):
             cfg["engine_offer"] = {"backend": hw["backend"], "verdict": hw.get("verdict")}
+        elif hw.get("try_vulkan") and cur == "cpu" and not (cfg.get("engine_result") or {}).get("tested"):
+            cfg["engine_offer"] = {"backend": "vulkan", "verdict": "Your PC has no NVIDIA card. PHD Gatlin can test your Intel or AMD graphics and use them if they are measurably faster."}
         _plog().step(LOG(), "upgrade.hardware_checked", from_version=cfg.get("upgraded_from"), to_version=ver, current=cur, suggested=hw.get("backend"))
     except Exception as e:
         try: _plog().fail(LOG(), "upgrade.hardware_check_failed", e)
@@ -196,6 +200,69 @@ def recheck_after_upgrade(cfg, setup):
     return cfg
 
 RANK = {"cpu": 0, "vulkan": 1, "cuda": 2}
+
+# ------------------------------------------------------------------ Intel / AMD graphics through Vulkan, measured
+VULKAN_FULL_MIB = 12600    # the whole model plus context on the graphics device
+
+def measure_tps(port, timeout=600):
+    """Tokens per second for one short fixed request (no user content)."""
+    body = json.dumps({"messages": [{"role": "user", "content": "Count from 1 to 60 with spaces."}], "max_tokens": 64, "temperature": 0}).encode()
+    t0 = time.time()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r: j = json.load(r)
+    tps = (j.get("timings") or {}).get("predicted_per_second")
+    if not tps:
+        n = (j.get("usage") or {}).get("completion_tokens") or 0; tps = n / max(time.time() - t0, 0.001)
+    return round(float(tps), 2)
+
+def _stop(name):
+    p = STARTED.pop(name, None)
+    if p is None: return
+    try: p.terminate(); p.wait(timeout=15)
+    except Exception:
+        try: p.kill()
+        except Exception: pass
+
+def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, popen=subprocess.Popen, measure=None, comp=None):
+    """Try Vulkan on this PC: the engine's own device list, a memory fit check, then a short measured test against the
+    processor. Switch only if Vulkan starts and is faster; otherwise go back to the processor and say so plainly."""
+    setup = setup or _load("phd_setup", os.path.join(HERE, "phd_setup.py")); measure = measure or measure_tps
+    comp = comp or json.load(open(os.path.join(HERE, "components.json")))
+    cfg = settings(); lg = LOG(); res = {"tested": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    def finish(ok, msg, **kw):
+        c = settings(); c.pop("engine_offer", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
+        if ok: c.update(kw.get("switch", {}))
+        c["engine_result"].pop("switch", None)
+        json.dump(c, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        _plog().step(lg, "engine.check_done", ok=ok, **{k: v for k, v in res.items() if k != "at"})
+        progress(step="done", ok=ok, message=msg); return c["engine_result"]
+    try:
+        progress(step="measuring the processor"); res["cpu_tps"] = measure(CHAT_PORT)
+        progress(step="downloading the graphics engine")
+        vdir = setup.install_engine(DATA, comp, "vulkan", progress=lambda d, n: progress(step="downloading the graphics engine", done=d, size=n))
+        progress(step="asking the graphics engine which devices it sees")
+        devs = [d for d in setup.list_devices(vdir, run=run) if d["id"].startswith("Vulkan")]
+        res["devices"] = [{k: d[k] for k in ("id", "name", "total_mib", "free_mib")} for d in devs]
+        if not devs: return finish(False, "The graphics engine found no usable graphics device, so PHD Gatlin stays on the processor.")
+        best = max(devs, key=lambda d: d["free_mib"])
+        if best["free_mib"] < setup.MIN_VRAM_MIB:
+            return finish(False, f"Your graphics can use about {best['free_mib'] // 1024} GB of memory; the model needs about 12 GB there, so PHD Gatlin stays on the processor.")
+        trial = dict(cfg, backend="vulkan", llama_dir=vdir, vulkan_device=best["id"], vulkan_moe_offload=best["free_mib"] < VULKAN_FULL_MIB)
+        progress(step="testing the graphics engine"); _stop("chat")
+        try:
+            ensure_model("chat", *model_cmds(trial)["chat"], wait=900, popen=popen); res["vulkan_tps"] = measure(CHAT_PORT)
+        except Exception as e:
+            res["vulkan_error"] = str(e)[:200]; _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
+            return finish(False, "The graphics engine did not start on this PC, so PHD Gatlin went back to the processor. Save a log for support if you want us to look.")
+        if res["vulkan_tps"] <= res["cpu_tps"] * 1.1:
+            _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
+            return finish(False, f"Your graphics were not faster ({res['vulkan_tps']} vs {res['cpu_tps']} tokens a second on the processor), so PHD Gatlin stays on the processor.")
+        return finish(True, f"Switched to your graphics: {res['vulkan_tps']} tokens a second, up from {res['cpu_tps']} on the processor.",
+                      switch={k: trial[k] for k in ("backend", "llama_dir", "vulkan_device", "vulkan_moe_offload")})
+    except Exception as e:
+        try: _plog().fail(lg, "engine.check_failed", e)
+        except Exception: pass
+        return finish(False, f"The graphics test could not finish ({type(e).__name__}), so PHD Gatlin stays on the processor.")
 
 def url_for(port):
     return "https://phd.home.arpa/" if port == 443 else f"https://phd.home.arpa:{port}/"
@@ -238,6 +305,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
             try: return ensure_model("embed", *model_cmds(settings())["embed"], wait=180, popen=popen) in ("started", "reused")
             except LaunchError: return False
         web.START_EMBED = start_embed
+        web.ENGINE_CHECK = lambda progress: engine_check(progress=progress, popen=popen)
         srv = None
         for p in web_ports:
             if port_open(p): continue

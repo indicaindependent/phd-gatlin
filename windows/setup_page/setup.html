@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up PHD Gatlin</title><link rel="stylesheet" href="setup.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up PHD Gatlin</title><link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="setup.css"></head>
 <body>
 <main class="wiz">
   <p class="kicker">PHD GATLIN . SETUP</p>
@@ -31,7 +32,7 @@
 
   <section data-step="4" hidden>
     <h1>Address and padlock</h1>
-    <p>PHD Gatlin will live at <strong>https://phd.home.arpa</strong>. Setup makes a certificate that can only vouch for <code>home.arpa</code> names on this PC, then Windows asks once for admin permission to trust it and add the address.</p>
+    <p>PHD Gatlin will live at <strong>https://phd.home.arpa</strong>. Setup makes a certificate that can only vouch for <code>home.arpa</code> names on this PC, then Windows asks once for admin permission to trust it and add the address. <strong>Using Firefox?</strong> Close it completely and open it again after this step; Firefox only picks up the new certificate when it starts.</p>
     <p id="fp" class="small"></p>
     <p id="el-msg" role="status"></p>
     <button id="el-go">Set up the address</button> <button data-next id="el-next" disabled>Next</button>
