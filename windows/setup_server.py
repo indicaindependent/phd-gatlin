@@ -4,7 +4,7 @@ Steps: 1 Welcome  2 This PC (hardware verdict)  3 Belts  4 Downloads (resumable,
        5 Address and padlock (local certificates, then ONE Windows admin prompt)  6 Passphrase  7 Start with Windows  8 Done
 Only this machine can reach it (127.0.0.1), and every API call needs the random token from the URL the installer opened.
 """
-import hmac, importlib.util, json, os, secrets, shutil, subprocess, sys, threading, time, zipfile
+import functools, hmac, importlib.util, json, os, secrets, shutil, subprocess, sys, threading, time, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
@@ -17,6 +17,14 @@ OPERATOR_TEXT = "I am installing PHD Gatlin on my own computer and I am the oper
 def app_version():
     try: return open(os.path.join(APP, "VERSION")).read().strip()
     except OSError: return "unknown"
+
+def needs_operator(f):
+    """No setup step runs until the operator statement is accepted, however it is called."""
+    @functools.wraps(f)
+    def g(self, *a, **k):
+        if not self.accepted(): raise ValueError("Tick the operator statement first.")
+        return f(self, *a, **k)
+    return g
 
 class Wizard:
     def __init__(self, data, components=None, belts_src=None, run=subprocess.run, opener=None, on_windows=None):
@@ -42,6 +50,7 @@ class Wizard:
         json.dump(rec, open(os.path.join(self.data, "operator_acceptance.json"), "w"), indent=1); self.save(operator=rec); return {"ok": True}
     def accepted(self): return bool((self.settings().get("operator") or {}).get("accepted"))
 
+    @needs_operator
     def hardware(self):
         h = S.hardware(self.data, run=self.run); self.save(backend=h["backend"]); return h
 
@@ -51,6 +60,7 @@ class Wizard:
         files = [("llama", lc["cuda"]), ("cudart", lc["cudart"])] if s.get("backend") == "cuda" else [("llama", lc["cpu"])]
         return files + [("chat", self.comp["models"]["chat"])] + ([("embed", self.comp["models"]["embed"])] if s.get("belts") else [])   # the embedder only routes optional belts
 
+    @needs_operator
     def start_downloads(self):
         with self.lock:
             if self.progress["state"] == "running": return self.progress
@@ -77,9 +87,11 @@ class Wizard:
         except Exception as e:
             self.progress.update(state="error", error=str(e))
 
+    @needs_operator
     def certs(self):
         c = S.make_ca(os.path.join(self.data, "certs")); self.save(root_sha256=c["root_sha256"]); return {"root_sha256": c["root_sha256"]}
 
+    @needs_operator
     def elevate(self):
         """The ONE admin prompt: trust the root, add the hosts line, Firefox policy. Runs this same Python elevated."""
         cdir = os.path.join(self.data, "certs")
@@ -91,6 +103,7 @@ class Wizard:
             return {"ok": False, "error": "Windows did not finish the admin step (it may have been cancelled). You can try again."}
         self.save(elevated=True); return {"ok": True}
 
+    @needs_operator
     def passphrase(self, p):
         if len(p) < 12: raise ValueError("Use at least 12 characters.")
         f = os.path.join(self.data, "pass.json"); json.dump(W.hash_pass(p), open(f, "w"))
@@ -98,6 +111,7 @@ class Wizard:
         except OSError: pass
         self.save(passphrase_set=True); return {"ok": True}
 
+    @needs_operator
     def startup(self, on):
         """Start PHD Gatlin when you sign in to Windows: a shortcut in your own Startup folder (no admin needed)."""
         if not self.win: self.save(start_with_windows=bool(on)); return {"ok": True, "simulated": True}
@@ -115,6 +129,7 @@ class Wizard:
         return {"operator_text": OPERATOR_TEXT, "operator_accepted": self.accepted(), "settings": {k: s.get(k) for k in ("backend", "belts", "llama_dir", "root_sha256", "elevated", "passphrase_set", "start_with_windows", "setup_complete")},
                 "progress": self.progress}
 
+    @needs_operator
     def finish(self):
         s = self.settings(); missing = (["operator"] if not self.accepted() else []) + [k for k in ("backend", "llama_dir", "root_sha256", "passphrase_set") if not s.get(k)]
         if self.win and not s.get("elevated"): missing.append("elevated")

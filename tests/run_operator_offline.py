@@ -18,4 +18,12 @@ t("the MSI blocks a silent or basic-UI install unless OPERATOR_ACCEPTED=1", 'Ins
 t("the MSI stores the flag for the first start", 'Name="operator_accepted"' in x and "[OPERATOR_ACCEPTED]" in x)
 src = open(os.path.join(ROOT, "windows", "phd_launch.py")).read()
 t("the launcher opens setup until the operator statement is accepted", 'not (cfg.get("operator") or {}).get("accepted")' in src)
+sp = importlib.util.spec_from_file_location("setup_server", os.path.join(ROOT, "windows", "setup_server.py")); WS = importlib.util.module_from_spec(sp); sp.loader.exec_module(WS)
+calls = []; d = tempfile.mkdtemp(); wz = WS.Wizard(d, run=lambda *a, **k: calls.append(a), on_windows=False); wz.launch = lambda: calls.append("launch")
+for name, args in (("hardware", ()), ("start_downloads", ()), ("certs", ()), ("elevate", ()), ("passphrase", ("a long enough passphrase",)), ("startup", (True,)), ("finish", ())):
+    try: getattr(wz, name)(*args); r = "ran"
+    except ValueError as e: r = str(e)
+    t(f"setup step {name} refuses before the operator statement", r == "Tick the operator statement first.", r)
+t("the refused steps ran nothing and wrote nothing", not calls and not os.listdir(d), (calls, os.listdir(d)))
+wz.operator(True, WS.OPERATOR_TEXT); r = wz.passphrase("a long enough passphrase"); t("after the statement is accepted, setup steps run", wz.settings().get("passphrase_set"), r)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)
