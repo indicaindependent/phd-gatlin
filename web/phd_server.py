@@ -69,8 +69,13 @@ def embed_file():
     return os.path.join(HOME, "models", name)
 class State:
     belts = None; errors = []; update = {"status": "not run"}; notices = []; embed = {"status": "unknown"}; engine = {"status": "idle"}
+    _reload_lock = threading.Lock()
     @classmethod
     def reload(cls):
+        with cls._reload_lock:   # one reload at a time: a slow one must not overwrite a newer one (e.g. after a belt is removed)
+            cls._reload()
+    @classmethod
+    def _reload(cls):
         cs, errs = load_all()
         cls.notices = []
         if cs and os.environ.get("PHD_REQUIRE_EMBED") == "1" and not embed_ready():
@@ -108,8 +113,8 @@ def _embed_download():
         plog.step(LOG(), "embed.downloaded", seconds=round(time.time() - t0, 1), bytes=os.path.getsize(embed_file()))
         State.embed = {"status": "starting"}
         ok = START_EMBED() if START_EMBED else embed_ready()
+        if ok: State.reload()   # load the belts BEFORE saying "ready", so nobody reads the belt list in between
         State.embed = {"status": "ready" if ok else "not running"}
-        State.reload()
     except Exception as ex:
         State.embed = {"status": "error", "error": str(ex)[:300]}
         plog.fail(LOG(), "embed.download_failed", ex)
