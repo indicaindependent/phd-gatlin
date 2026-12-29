@@ -54,8 +54,8 @@ def make_belt(folder, now=None, belt_id="test-belt", expired=("tenant-rights",))
              "tests": [{"prompt": f"q{j}"} for j in range(6)], "cartridge_id": cid, "stack": stack, "care_level": "navigator" if risk == "HIGH" else "coach",
              "ttl_days": 30, "refreshed_at": (now - datetime.timedelta(days=45 if cid in expired else 2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "refresh_notes": "test", "locale": "en-US", "license": "CC-BY-4.0", "red_flags": flags, "refer_to": refer}
-        txt = json.dumps(p, indent=1) + "\n"; open(os.path.join(folder, cid + ".pack.json"), "w").write(txt)
+        txt = json.dumps(p, indent=1) + "\n"; open(os.path.join(folder, cid + ".pack.json"), "w", newline="\n", encoding="utf-8").write(txt)   # exact bytes on Windows too: the hash is of these bytes
         ents.append({"slot": p["slot"], "cartridge_id": cid, "sha256": hashlib.sha256(txt.encode()).hexdigest()})
     json.dump({"format": "pin0-belt/1", "belt_id": belt_id, "title": "Test Belt", "version": "2026.12.25", "released_at": "2026-12-25T00:00:00Z", "license": "CC-BY-4.0", "cartridges": ents},
-              open(os.path.join(folder, "belt.json"), "w"))
+              open(os.path.join(folder, "belt.json"), "w", newline="\n", encoding="utf-8"))
     return folder

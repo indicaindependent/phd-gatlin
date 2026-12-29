@@ -40,7 +40,8 @@ def wait_page(secs=600):
         time.sleep(5)
     return False
 def ours():
-    r = ps("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'phd_launch' -or $_.Name -eq 'llama-server.exe' } | "
+    # the query's own PowerShell process has 'phd_launch' in its command line: leave it out
+    r = ps("Get-CimInstance Win32_Process | Where-Object { $_.Name -ne 'powershell.exe' -and ($_.CommandLine -match 'phd_launch' -or $_.Name -eq 'llama-server.exe') } | "
            "Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Compress")
     try: j = json.loads(r.stdout or "[]"); return j if isinstance(j, list) else [j]
     except ValueError: return []
@@ -103,9 +104,10 @@ elif phase == "new":
     with zipfile.ZipFile(buf, "w") as z:
         for f in os.listdir(src): z.write(os.path.join(src, f), "made-up-belt/" + f)
     s, raw, _ = call("/api/belts/add", {"zip_b64": base64.b64encode(buf.getvalue()).decode()}, ck, timeout=120)
-    t("a made-up belt is added (hashes checked)", s == 200 and "made-up-belt" in json.loads(raw).get("added", []), raw[:300])
+    added = s == 200 and "made-up-belt" in json.loads(raw).get("added", [])
+    t("a made-up belt is added (hashes checked)", added, raw[:300])
     t0 = time.time(); seen = set(); emb = {}
-    while time.time() - t0 < 900:
+    while added and time.time() - t0 < 900:
         _, raw, _ = call("/api/status", ck=ck); emb = json.loads(raw).get("embed", {}); seen.add(emb.get("status"))
         if emb.get("status") in ("ready", "error", "not running"): break
         time.sleep(3)
