@@ -127,5 +127,11 @@ cu = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--c
 t("PHD Gatlin answers over HTTPS on phd.home.arpa with the local root", cu.stdout == "200", cu.stdout + cu.stderr)
 cu2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", c["root"], f"https://127.0.0.1:{port}/"], capture_output=True, text=True)
 t("the certificate is not valid for a bare IP address", cu2.stdout == "000", cu2.stdout)
+# ---- the hosts file is kept byte for byte, and damage from an older version is put back
+hp = os.path.join(tmp, "hosts-enc"); raw = "# B\u00fcro\r\n10.0.0.5 drucker\r\n".encode("cp1252"); open(hp, "wb").write(raw)
+S.hosts_add(hp); t("accented letters survive adding our line", open(hp, "rb").read().startswith(raw)); S.hosts_remove(hp); t("and removing it gives back the same bytes", open(hp, "rb").read() == raw)
+open(hp, "wb").write(raw.decode("utf-8", "replace").encode("utf-8") + b"10.0.0.9 added-later\r\n"); open(hp + ".phd-backup", "wb").write(raw)
+t("a hosts file damaged by 0.4.0 is repaired from the backup, later edits kept", S.hosts_repair(hp) == 1 and open(hp, "rb").read() == raw + b"10.0.0.9 added-later\r\n", open(hp, "rb").read())
+t("an undamaged hosts file is not touched", S.hosts_repair(hp) == 0)
 ws.shutdown(); [x.shutdown() for x in stubs]; shutil.rmtree(tmp, ignore_errors=True)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

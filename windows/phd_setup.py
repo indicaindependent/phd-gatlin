@@ -79,6 +79,27 @@ def list_devices(llama_dir, run=subprocess.run):
         m = DEVICE_LINE.match(line)
         if m: out.append({"id": m.group(1), "name": m.group(2), "total_mib": int(m.group(3)), "free_mib": int(m.group(4))})
     return out
+def graphics_kind(name):
+    """'card' = its own memory; 'shared' = built into the processor and borrowing the PC's memory. Unknown names count as shared, the careful answer."""
+    n = re.sub(r"\((?:TM|R)\)", "", str(name or ""), flags=re.I)
+    if re.search(r"NVIDIA|GeForce|Quadro|\bRTX\b", n, re.I): return "card"
+    if re.search(r"Vega\s*\d{1,2}\s+(Mobile\s+)?Graphics", n, re.I): return "shared"   # Ryzen "RX Vega 11 Graphics"
+    if re.search(r"Radeon\s+(RX|Pro\s+(W|V|VII|Duo)|VII|AI\s+Pro)", n, re.I): return "shared" if re.search(r"\bRX\s+Vega\s+\d{1,2}\s*$", n, re.I) and not re.search(r"(56|64)\s*$", n) else "card"
+    if re.search(r"\bArc\b.*\b(Pro\s+)?[AB]\d{2,3}\b", n, re.I): return "card"
+    return "shared"
+
+SHARED_MIN_RAM_MIB = 30 * 1024   # built-in graphics borrow about 12 GB of the PC's own memory; below a "32 GB" PC that starves Windows
+def pick_graphics(devs, ram_mib):
+    """A real card always wins over graphics built into the processor, however much shared memory those report.
+    Returns (device or None, plain reason)."""
+    cards = [d for d in devs if graphics_kind(d["name"]) == "card"]; pool = cards or devs
+    best = max(pool, key=lambda d: d["free_mib"])
+    if best["free_mib"] < MIN_VRAM_MIB:
+        return None, f"Your graphics ({best['name']}) can use about {best['free_mib'] // 1024} GB of memory; the model needs about 12 GB there, so PHD Gatlin stays on the processor."
+    if not cards and ram_mib and ram_mib < SHARED_MIN_RAM_MIB:
+        return None, "Your graphics are built into the processor and share the PC's memory. The model would take about 12 GB of it and could slow down or freeze Windows, so PHD Gatlin stays on the processor."
+    return best, ""
+
 def engine_dir(data, engine):
     return os.path.join(data, "engines", engine)
 def install_engine(data, comp, engine, progress=None, opener=None):
@@ -228,24 +249,49 @@ def _write_secret(path, data):
 def hosts_path():
     return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
 
+def _read_hosts(path):
+    """Every byte is kept as it is (latin-1 maps each byte to one character), so comments in any language survive."""
+    with open(path, encoding="latin-1", newline="") as f: return f.read()
+
+def _write_hosts(path, text):
+    with open(path, "w", encoding="latin-1", newline="") as f: f.write(text)
+
+def hosts_repair(path=None):
+    """0.2.0 to 0.4.0 could replace letters such as accents in the hosts file with a placeholder. Put those lines back
+    from the backup made before the first change; every other line, and any later edit, is left alone."""
+    path = path or hosts_path(); bak = path + ".phd-backup"
+    if not (os.path.exists(path) and os.path.exists(bak)): return 0
+    bad = b"\xef\xbf\xbd"; cur = open(path, "rb").read(); old = open(bak, "rb").read()
+    if bad not in cur or bad in old: return 0
+    want = {}
+    for l in old.splitlines(): want.setdefault(l.decode("utf-8", "replace").encode("utf-8"), l)
+    out, n = [], 0
+    for l in cur.splitlines(keepends=True):
+        body = l.rstrip(b"\r\n"); good = want.get(body) if bad in body else None
+        if good is not None: l = good + l[len(body):]; n += 1
+        out.append(l)
+    if n:
+        with open(path, "wb") as f: f.write(b"".join(out))
+    return n
+
 def _strip_block(text):
     return re.sub(r"\r?\n?" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\r?\n?", "\n", text, flags=re.S)
 
 def hosts_add(path=None, name=NAME, ip="127.0.0.1"):
-    path = path or hosts_path(); text = open(path, encoding="utf-8", errors="replace", newline="").read() if os.path.exists(path) else ""
+    path = path or hosts_path(); text = _read_hosts(path) if os.path.exists(path) else ""
     bak = path + ".phd-backup"
     if not os.path.exists(bak): shutil.copy2(path, bak) if os.path.exists(path) else open(bak, "w").close()
     nl = "\r\n" if "\r\n" in text or os.name == "nt" else "\n"
     body = _strip_block(text).rstrip("\r\n")
     new = (body + nl if body else "") + BEGIN + nl + f"{ip} {name}" + nl + END + nl
-    with open(path, "w", encoding="utf-8", newline="") as f: f.write(new)
+    _write_hosts(path, new)
     return path
 
 def hosts_remove(path=None):
     path = path or hosts_path()
     if not os.path.exists(path): return path
-    text = open(path, encoding="utf-8", errors="replace", newline="").read()
-    with open(path, "w", encoding="utf-8", newline="") as f: f.write(_strip_block(text).rstrip("\r\n") + ("\r\n" if "\r\n" in text else "\n"))
+    hosts_repair(path); text = _read_hosts(path)
+    _write_hosts(path, _strip_block(text).rstrip("\r\n") + ("\r\n" if "\r\n" in text else "\n"))
     return path
 
 # ---------------------------------------------------------------- the one elevated step (Windows)
@@ -368,6 +414,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-all": admin_remove_all(); print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "firefox-trust":   # installer, every install and upgrade: only where setup already added our certificate
+        try: hosts_repair()   # undo damage an older version may have done; never blocks the install
+        except OSError: pass
         if root_trusted(): firefox_trust()
         print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":

@@ -2,6 +2,20 @@
 
 PHD Gatlin is an offline local AI tool. Installers are on the [releases page](../../releases).
 
+## 0.4.1
+
+Safer on AMD PCs. One installer for AMD, Intel and NVIDIA.
+
+- On a PC with an AMD card and graphics built into the processor, **Test my graphics** could pick the built-in ones, which borrow about 12 GB of the PC's own memory. It now always prefers the real card, and leaves built-in graphics alone on PCs with less than 32 GB.
+- If the PC or the app goes down while the graphics start, the next start uses the processor and doesn't try the graphics again unless you ask.
+- If the graphics fail to start, the app opens on the processor instead of not opening.
+- The model runs at a lower priority, so Windows and other programs go first.
+- Setup could damage accented letters in comments in the Windows hosts file. It no longer does, and installing 0.4.1 puts those lines back from the backup.
+- Upgrading goes back to the processor if an older version had switched to Intel or AMD graphics. Choose **Test my graphics** to try them again.
+- The support log now lists your graphics, drivers, memory, and the times and codes of recent Windows crashes.
+
+Not tested on a real AMD PC before release.
+
 ## 0.4.0
 
 - Answers appear live, step by step (choosing an expert, reading its brief, thinking, writing), and **Stop** ends one at any time.
