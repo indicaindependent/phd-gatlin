@@ -1,8 +1,8 @@
 # Crisis-safety research and testing
 
-**Living record. Started 2026-12-28, last updated 2026-12-29 (crisis screen being removed; skill sets out of the open-source release).** Dated updates are added after each run.
+**Living record. Started 2026-12-28, last updated 2026-12-29 (crisis screen removed and never released; skill sets out of the open-source release).** Dated updates are added after each run.
 
-> **Status: the final sealed test FAILED on 2026-12-29. PHD Gatlin has NOT shipped.** The automatic crisis screen is being **removed**, so the app will not detect people in crisis. It will have a **Need help** button and a not-for-emergencies notice.
+> **Status: the final sealed test FAILED on 2026-12-29, so the version with the automatic crisis screen was never released.** The screen was removed. PHD Gatlin 0.2.0 and later do not detect people in crisis. They have a **Need help now** button and a not-for-emergencies notice. Where this page says "current candidate", it means that unreleased version.
 >
 > **Since 2026-12-29 the expert skill sets are no longer part of the open-source release.** The 56 experts this record describes were tested as part of the app at the time. The earlier repository, with its history, is archived privately.
 
@@ -366,7 +366,7 @@ The two scores differ by one obvious item. The independent scorer counts the har
 
 ## 7. What's next
 
-**The project owner to decide.** The final sealed test failed, so the app does not ship as tested.
+This work has ended. The crisis screen was removed and there is no plan to release it.
 
 ---
 

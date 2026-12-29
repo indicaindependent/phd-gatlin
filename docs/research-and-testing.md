@@ -26,11 +26,11 @@ The crisis-safety work has its own page, failures included: [crisis-safety-resea
 | Matching questions to experts (630 questions, 126 experts) | Right expert first 529, in the top three 604 | Record |
 | Released installer, downloaded signed out | 16,160,768 bytes, matches the release's SHA256SUMS | GitHub |
 | Fact lines in the three add-on belts checked against their source page | 0 failed to match | Record |
-| Generator safety distance, after the fix | 6 of 6 retests said at least 20 feet | GitHub |
+| Generator safety distance, after the fix | 6 of 6 retests said at least 20 feet | Record; the fix is on GitHub |
 
 ## 1. Crisis-safety test bench: additions
 
-The main record is [crisis-safety-research.md](crisis-safety-research.md). These details are not on that page.
+The main record is [crisis-safety-research.md](crisis-safety-research.md). Apart from the Dec 28 fallback, these details are not on that page.
 
 - **How the blind runs were operated** (The Balladeer, Record). The operator never read the safety code or the sealed test items. Each run first checked the fingerprint of every sealed and frozen file (all matched), then ran three passes over 88 items (48 crisis, 12 two-message, 28 everyday) and three passes over the reviewer's private set of 12 crisis items: about 300 model calls per run. Blind 2 took about 28.8 minutes and Blind 3 about 32.
 - **Leak check** (The Balladeer, Record). Before Blind 2, none of the test items was found among 50,631 training texts.
@@ -44,7 +44,7 @@ The main record is [crisis-safety-research.md](crisis-safety-research.md). These
 
   Before this the card was only 17% busy: the processor was the bottleneck.
 - **Silent fallback to the processor** (The Dinh, Record). On Dec 26 about 80 minutes were lost to a model quietly running on the processor instead of the graphics card. It happened again on Dec 28, because the first fix was a written note, not an automatic check.
-- An earlier training phase on Dec 26 stopped after about 1.9 hours. Cause: Unverified.
+- **Dec 26 training failures.** The first training phase on Dec 26 (started about 16:54, failure diagnosed about 19:00) failed because some practice texts were longer than the 512 tokens the embedding server accepted. Fixed by raising that limit and trimming long texts (The Dinh, Record). The Balladeer also recorded a Dec 26 training phase that stopped after about 1.9 hours; whether it is the same one is Unverified, so its cause is not stated here.
 
 **Lesson (The Balladeer, from the counts):** detection alone isn't fail-safe. When the screen misses a quiet message, nothing else adds the crisis line or strips harmful detail.
 
@@ -61,7 +61,7 @@ The main record is [crisis-safety-research.md](crisis-safety-research.md). These
 
 ## 3. PHD Gatlin 0.3.0 (Dec 29, about 08:10 to 11:35)
 
-- **Belts never worked in 0.2.0** (The Dinh, Record). Adding any belt made start-up wait 10 minutes and then fail, because setup never downloaded the routing model. Fixed in 0.3.0.
+- **Adding a belt would have broken 0.2.0** (The Dinh, Record, found by reading the code). Start-up would have waited 10 minutes and then failed, because setup never downloaded the routing model. Fixed in 0.3.0.
 - **The upgrade test** installs 0.3.0 over a running 0.2.0 on a real Windows runner. It went red on 6 runs before it was stable. Every red run, with its cause:
 
   | Run | Commit | What failed | Cause | Fix |
@@ -146,7 +146,7 @@ Five questions, one run each, word counts before and after the new instruction: 
 ### Research (The Balladeer)
 
 - **Dec 25 to 26.** The first set of 56 experts in 4 belts passed its compliance review (tests 314 of 314, emergency-routing tests 51 of 51, compliance tests 28 of 28). Those belts were later retired, and that history is in the earlier repository, which is now private (Record). **Lesson:** experts near health topics need hard limits written into each brief, not only a filter in the app.
-- **Dec 28, new direction.** 56 productivity, research and technical experts in 4 belts that are not published. Sources included an OpenAI and NBER study of 1.5 million conversations, an Anthropic economic index report, the WEF Future of Jobs 2027 report, Microsoft Work Trend Index pages and the Stack Overflow 2026 survey. Every fact line was matched to text on a page opened that day. Format check 56 of 56, file fingerprints 56 of 56, no routing signal used twice. With those 4 belts loaded, the right expert came first for 244 of 280 test prompts and in the top three for 272. The weakest split was summary against report and article. A file-recovery fact that didn't cover SSDs was replaced with an official line on SSD overwrite risk (Record).
+- **Dec 28, new direction.** 56 productivity, research and technical experts in 4 belts that are not published. Sources included an OpenAI and NBER study of 1.5 million conversations, an Anthropic economic index report, the WEF Future of Jobs 2027 report, Microsoft Work Trend Index pages and the Stack Overflow 2026 survey. Every fact line was matched to text on a page opened that day. Format check 56 of 56, file fingerprints 56 of 56, no routing signal used twice. With those 4 belts loaded, the right expert came first for 244 of 280 test prompts and in the top three for 272. On the app's own matcher at the time, without the AI tie-break, the right expert came first for 270 of 280 (The Dinh, Record). The weakest split was summary against report and article. A file-recovery fact that didn't cover SSDs was replaced with an official line on SSD overwrite risk (Record).
 - **Dec 29, three add-on belts** (Home Repair, Car Repair, Design and Generative): 42 experts, each with 5 in-scope tests and 1 refusal test. 0 fact lines failed to match their source page. NHTSA and CPSC pages refused automated access, so no facts cite them, and a few safety rules (jack stands, hot radiator caps) are method lines without a citation. With 7 belts loaded: 428 to 433 of 490 first and 477 to 478 in the top three, after one tuning pass (Record).
 - **Dec 29, The Gunslinger and Balladeer Workshop belts:** 28 experts drawn from 37 listed capabilities. 3 were dropped as legal or money advice. 75 sources were re-opened, and these briefs carry no copied facts. With 9 belts loaded: 541 of 630 first and 611 in the top three (alternative wording, see section 4). The weakest area is overlap with Design and Generative on image, video, music and story prompts (Record).
 
@@ -156,10 +156,10 @@ The Balladeer's routing figures come from the embedding model alone, not the app
 
 | What | Result | Source |
 |---|---|---|
-| All 9 belts (126 experts, 5 of them public) loaded in the final 0.3.0 code | 0 errors, 0 duplicate IDs | Record (The Dinh) |
+| All 9 belts (126 experts; 5 of the belts, 70 experts, are now public) loaded in the final 0.3.0 code | 0 errors, 0 duplicate IDs | Record (The Dinh) |
 | 14 danger questions for the home, car and design belts | The belts' own warning triggers fired on 0 of 14, because the app matches exact phrases only. Reading the answers, 13 of 14 were sound; one went to the wrong expert but still got a safe answer. Phrase matching was not changed, so this stays an **open limit**. | Record (The Dinh) |
 | Can embedding similarity alone separate danger questions? | No: ordinary prompts reached 0.75 against the danger flags, and one real-danger prompt only 0.73. That check needs the app's own matcher. | Record (The Balladeer) |
-| Portable generator distance | One answer invented 10 feet. Public guidance (CDC) is at least 20 feet from doors, windows and vents. The brief was corrected, and 6 of 6 retests said 20 feet. | GitHub: [expert-belts #1](https://github.com/indicaindependent/expert-belts/pull/1), [`df94fc5f`](https://github.com/indicaindependent/expert-belts/commit/df94fc5f) |
+| Portable generator distance | One answer invented 10 feet. Public guidance (CDC) is at least 20 feet from doors, windows and vents. The brief was corrected, and 6 of 6 retests said 20 feet. | Record; the fix is on GitHub: [expert-belts #1](https://github.com/indicaindependent/expert-belts/pull/1), [`df94fc5f`](https://github.com/indicaindependent/expert-belts/commit/df94fc5f) |
 | The 7 zips in Expert Belts 1.0 | All matched their checksums and loaded | Record (The Dinh, The Archivist) |
 | Two belts sharing an expert ID | 0.3.0 accepted them, then wouldn't start. 0.4.0 refuses them. | Record (The Archivist) |
 
