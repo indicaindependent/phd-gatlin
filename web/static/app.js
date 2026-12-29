@@ -176,7 +176,22 @@ function md(text) {
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { flush(); out.append(el("hr")); i += 1; continue; }
     if (/^\s*\|.*\|/.test(l) && /^\s*\|?[\s:|-]+\|?\s*$/.test(L[i + 1] || "") && (L[i + 1] || "").includes("-")) { flush(); const w = el("div", "tw"); const t = el("table"); const h = el("tr"); for (const c of cells(l)) h.append(inline(el("th"), c)); t.append(h); i += 2; while (i < L.length && /^\s*\|/.test(L[i])) { const r = el("tr"); for (const c of cells(L[i])) r.append(inline(el("td"), c)); t.append(r); i += 1; } w.append(t); out.append(w); continue; }
     const re = /^(\s*)([-*•]|\d+[.)])\s+(.*)/;
-    if ((m = l.match(re))) { flush(); const ord = /\d/.test(m[2]); const u = el(ord ? "ol" : "ul"); if (ord) u.start = parseInt(m[2], 10); while (i < L.length && (m = L[i].match(re)) && (/\d/.test(m[2]) === ord || m[1].length > 1)) { const li = inline(el("li", m[1].length > 1 ? "in" : ""), m[3]); i += 1; while (i < L.length && /^\s{2,}\S/.test(L[i]) && !re.test(L[i])) { li.append(el("br")); inline(li, L[i].trim()); i += 1; } u.append(li); } out.append(u); continue; }
+    if ((m = l.match(re))) {   // lists, with sub-points kept inside their step so the step numbers stay right
+      flush(); const num = (k) => /\d/.test(k[2]);
+      const build = (ind) => {
+        const first = L[i].match(re), ord = num(first), u = el(ord ? "ol" : "ul"); let li = null; if (ord) u.start = parseInt(first[2], 10);
+        while (i < L.length) {
+          const k = L[i].match(re);
+          if (!L[i].trim()) { const nx = (L[i + 1] || "").match(re); if (nx && (nx[1].length > ind + 1 || (nx[1].length >= ind && num(nx) === ord))) { i += 1; continue; } break; }
+          if (!k) { if (li && /^\s{2,}\S/.test(L[i]) && !/^\s*```/.test(L[i])) { li.append(el("br")); inline(li, L[i].trim()); i += 1; continue; } break; }
+          if (li && k[1].length > ind + 1) { li.append(build(k[1].length)); continue; }
+          if (k[1].length < ind || num(k) !== ord) break;
+          li = inline(el("li"), k[3]); u.append(li); i += 1;
+        }
+        return u;
+      };
+      out.append(build(m[1].length)); continue;
+    }
     para.push(l); i += 1;
   }
   flush(); return out;
