@@ -33,11 +33,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq wixl msitools >/dev/null
       - run: python3 windows/build-msi.py --version $(cat VERSION) --out dist
-      - name: Build the 0.3.0 installer from main 3fd334d5, for the upgrade test
+      - name: Build the 0.4.0 installer from main 4bc023ce, for the upgrade test
         run: |
-          git fetch --depth=1 origin 3fd334d5ac311d11bdc37c38f8ef8e8629a3750d
-          git worktree add ../base 3fd334d5ac311d11bdc37c38f8ef8e8629a3750d
-          python3 ../base/windows/build-msi.py --version 0.3.0 --out dist-base
+          git fetch --depth=1 origin 4bc023ce235d08ee0b1b617543ebeea25730476d
+          git worktree add ../base 4bc023ce235d08ee0b1b617543ebeea25730476d
+          python3 ../base/windows/build-msi.py --version 0.4.0 --out dist-base
       - name: The MSI holds Python, the cryptography binding and the app
         run: |
           mkdir x && cd x && msiextract ../dist/PHD-Gatlin-$(cat ../VERSION)-x64.msi >/dev/null
@@ -93,14 +93,14 @@ jobs:
         with: { name: msi, path: dist }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: { name: msi-base, path: dist-base }
-      - name: Install 0.3.0, set it up and leave it running
+      - name: Install 0.4.0, set it up and leave it running
         shell: pwsh
         run: |
           $m = (Get-ChildItem dist-base\*.msi).FullName
           $p = Start-Process msiexec -ArgumentList "/i `"$m`" /qn OPERATOR_ACCEPTED=1 /l*v base.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content base.log -Tail 60; exit 1 }
           & "$env:ProgramFiles\PHD Gatlin\python\python.exe" tests\windows_upgrade_e2e.py old; exit $LASTEXITCODE
-      - name: Install the new version over the running 0.3.0
+      - name: Install the new version over the running 0.4.0
         shell: pwsh
         run: |
           $m = (Get-ChildItem dist\*.msi).FullName
@@ -110,6 +110,10 @@ jobs:
       - name: The new version keeps the data, starts, answers, adds and removes a belt, makes a safe support log
         shell: pwsh
         run: '& "$env:ProgramFiles\PHD Gatlin\python\python.exe" tests\windows_upgrade_e2e.py new; exit $LASTEXITCODE'
+      - name: The support log can read graphics, memory and crash times on Windows
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\PHD Gatlin\python\python.exe" -c "import sys,os; sys.path.insert(0, os.path.join(os.environ['ProgramFiles'], 'PHD Gatlin', 'app', 'harness')); import phd_log; f = phd_log.windows_facts(); print(f); sys.exit(0 if f and 'error' not in f and f.get('memory_mb') else 1)"; exit $LASTEXITCODE
       - name: Real Firefox trusts the page
         shell: pwsh
         run: |
