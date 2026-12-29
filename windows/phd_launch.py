@@ -99,8 +99,8 @@ class Lock:
         except FileExistsError:
             try: pid = int(open(self.path).read().strip() or 0)
             except (OSError, ValueError): pid = 0
-            if pid and _alive(pid): return False
-            os.remove(self.path); return self.acquire()   # stale lock from a crashed launcher
+            if pid and _alive(pid) and lock_owner_is_ours(pid): return False
+            os.remove(self.path); return self.acquire()   # stale lock: a crashed or stopped launcher, or its PID now used by another program
     def release(self):
         if self.fd is not None: os.close(self.fd); self.fd = None
         try: os.remove(self.path)
@@ -147,7 +147,7 @@ def stop_old(pid, run=subprocess.run, procs=None, kill=None):
     if os.name == "nt":
         plist = procs if procs is not None else _win_procs(run)
         targets = {int(p["ProcessId"]) for p in plist if ours(p) and (int(p["ProcessId"]) == pid or "llama-server" in str(p.get("ExecutablePath") or "").lower())}
-        targets |= {int(x) for x in (info.get("children") or [])}
+        targets |= {int(x) for x in (info.get("children") or []) if lock_owner_is_ours(int(x), plist)}   # only if still ours
         for t in sorted(targets):
             (kill or (lambda q: run(["taskkill", "/PID", str(q), "/T", "/F"], capture_output=True, text=True)))(t); stopped.append(t)
     else:
@@ -162,6 +162,13 @@ def stop_old(pid, run=subprocess.run, procs=None, kill=None):
     try: _plog().step(LOG(), "upgrade.stopped_old", old_version=info.get("version") or "0.2.0 or earlier", stopped=len(stopped))
     except Exception: pass
     return stopped
+
+def lock_owner_is_ours(pid, procs=None):
+    """A lock or run file only names a PID. After the old launcher is stopped (an upgrade, a crash, a reboot) Windows can
+    give that number to any other program, so check that the process really is PHD Gatlin before trusting it."""
+    if os.name != "nt" and procs is None: return True
+    plist = procs if procs is not None else _win_procs()
+    return any(int(p.get("ProcessId") or 0) == int(pid) and ours(p) for p in plist)
 
 def quit_app(lock=None, exit=os._exit):
     """Quit button: stop the model servers this launcher started, clear the run file and the lock, then exit."""
