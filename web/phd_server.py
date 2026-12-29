@@ -14,11 +14,21 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 _sp = importlib.util.spec_from_file_location("phd_host", os.path.join(ROOT, "harness", "phd_host.py")); host = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(host)
 _su = importlib.util.spec_from_file_location("belt_update", os.path.join(ROOT, "harness", "belt_update.py")); updater = importlib.util.module_from_spec(_su); _su.loader.exec_module(updater)
+def _mod(name, *path):
+    sp = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *path)); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+plog = _mod("phd_log", "harness", "phd_log.py"); belts_admin = _mod("belt_admin", "harness", "belt_admin.py")
 
 HOME = os.path.expanduser(os.environ.get("PHD_HOME", "~/.phd-gatlin"))
 SESSION_SECS = 30 * 86400
 SESS = {}; LOCK = threading.Lock()
-STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+BODY_MAX = {"/api/belts/add": 42_000_000}
+# Hooks set by the Windows launcher (None when the server runs on its own, e.g. in tests):
+ON_QUIT = None        # stop the model servers this app started, then exit
+ENGINE_CHECK = None   # test Intel/AMD graphics (Vulkan) against the processor, switch only if faster
+START_EMBED = None    # start the embedder after it has been downloaded; returns True when it answers
+def LOG(): return plog.get("server", HOME)
+STATIC = {"/theme.css": ("theme.css", "text/css; charset=utf-8"), "/fonts/AtkinsonHyperlegibleNext.ttf": ("fonts/AtkinsonHyperlegibleNext.ttf", "font/ttf"),
+          "/fonts/Fraunces.ttf": ("fonts/Fraunces.ttf", "font/ttf"), "/fonts/JetBrainsMono.ttf": ("fonts/JetBrainsMono.ttf", "font/ttf"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/styles.css": ("styles.css", "text/css; charset=utf-8"),
           "/favicon.svg": ("favicon.svg", "image/svg+xml")}
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 DOC_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -47,12 +57,31 @@ def load_all():
             errors.append(f"{name}: {e}")
     return cs, errors
 
+def embed_ready():
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"http://127.0.0.1:{host.EMBED_PORT}/health", timeout=2) as r: return r.status == 200
+    except Exception:
+        return False
+def embed_file():
+    try: name = json.load(open(os.path.join(ROOT, "windows", "components.json")))["models"]["embed"]["name"]
+    except (OSError, ValueError, KeyError): name = "embeddinggemma-300M-Q8_0.gguf"
+    return os.path.join(HOME, "models", name)
 class State:
-    belts = None; errors = []; update = {"status": "not run"}
+    belts = None; errors = []; update = {"status": "not run"}; notices = []; embed = {"status": "unknown"}; engine = {"status": "idle"}
     @classmethod
     def reload(cls):
         cs, errs = load_all()
+        cls.notices = []
+        if cs and os.environ.get("PHD_REQUIRE_EMBED") == "1" and not embed_ready():
+            # Belts need the small routing model. Without it the app still starts, with no belts, and says why.
+            cls.notices.append("Belts are installed, but the small routing model they need is not running, so PHD Gatlin started without belts. "
+                               "Open Belts and choose Download routing model." if not os.path.exists(embed_file()) else
+                               "Belts are installed, but the small routing model did not start, so PHD Gatlin started without belts. Save a log for support and send it.")
+            cs = []
         cls.belts = host.Belts(cs); cls.errors = errs
+        try: plog.step(LOG(), "belts.reload", experts=len(cs), errors=len(errs), notices=len(cls.notices))
+        except Exception: pass
 
 def belt_view():
     out = []
@@ -60,7 +89,30 @@ def belt_view():
         st, exp = host.ttl(c)
         out.append({"belt": c.get("_belt"), "belt_title": c.get("_belt_title"), "slot": c["slot"], "id": c["cartridge_id"], "title": c["title"], "purpose": c["purpose"],
                     "care": c.get("care_level"), "risk": c.get("risk"), "stack": c.get("stack"), "state": st, "expires": exp})
-    return {"cartridges": out, "errors": State.errors, "update": State.update}
+    return {"cartridges": out, "errors": State.errors, "update": State.update, "notices": State.notices, "embed": State.embed}
+def status_view():
+    try: cfg = json.load(open(os.path.join(HOME, "settings.json")))
+    except (OSError, ValueError): cfg = {}
+    return {"version": plog.version(), "engine": cfg.get("backend"), "engine_offer": cfg.get("engine_offer"), "upgraded_from": cfg.get("upgraded_from"),
+            "notices": State.notices + list(cfg.get("notices") or []), "embed": State.embed, "can_quit": ON_QUIT is not None,
+            "engine_check": State.engine, "engine_result": cfg.get("engine_result"), "can_check_engine": ENGINE_CHECK is not None,
+            "belts": belts_admin.listing(HOME, host.load_belt)}
+def _embed_download():
+    """Download the routing model once (SHA-256 pinned), then start it and load the belts. Runs in a thread."""
+    try:
+        setup = _mod("phd_setup", "windows", "phd_setup.py")
+        e = json.load(open(os.path.join(ROOT, "windows", "components.json")))["models"]["embed"]
+        os.makedirs(os.path.join(HOME, "models"), exist_ok=True)
+        t0 = time.time(); State.embed = {"status": "downloading", "done": 0, "size": e.get("size")}
+        setup.download(e["url"], embed_file(), e["sha256"], e.get("size"), progress=lambda d, n: State.embed.update(done=d, size=n))
+        plog.step(LOG(), "embed.downloaded", seconds=round(time.time() - t0, 1), bytes=os.path.getsize(embed_file()))
+        State.embed = {"status": "starting"}
+        ok = START_EMBED() if START_EMBED else embed_ready()
+        State.embed = {"status": "ready" if ok else "not running"}
+        State.reload()
+    except Exception as ex:
+        State.embed = {"status": "error", "error": str(ex)[:300]}
+        plog.fail(LOG(), "embed.download_failed", ex)
 
 def refresh_on_open(**kw):
     """Runs once at start, in the background: SMART TTL auto-refresh when online (never blocks the page)."""
@@ -147,10 +199,19 @@ class H(BaseHTTPRequestHandler):
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 2_000_000: raise ValueError("too large")
+        if n > BODY_MAX.get(self.path.split("?")[0], 2_000_000): raise ValueError("too large")
         return json.loads(self.rfile.read(n) or b"{}")
 
+    def dot_host(self):
+        """Some browsers show phd.home.arpa. (trailing dot). Send them to the plain name."""
+        h = self.headers.get("Host", "")
+        name, _, port = h.partition(":")
+        if name.endswith(".") and name.rstrip(".") == "phd.home.arpa":
+            self.send_response(301); self.send_header("Location", "https://phd.home.arpa" + (":" + port if port and port != "443" else "") + self.path)
+            self.send_header("Content-Length", "0"); self.end_headers(); return True
+        return False
     def do_GET(self):
+        if self.dot_host(): return
         p = self.path.split("?")[0]
         if p in STATIC:
             f, ct = STATIC[p]
@@ -160,6 +221,10 @@ class H(BaseHTTPRequestHandler):
         s = self.sess()
         if not s: return self.j(401, {"error": "sign in"})
         if p == "/api/belts": return self.j(200, belt_view())
+        if p == "/api/status": return self.j(200, status_view())
+        if p == "/api/support-zip":
+            blob = plog.support_zip(HOME, {"experts_loaded": len(State.belts.C), "embed": State.embed.get("status")})
+            return self.send(200, blob, "application/zip", [("Content-Disposition", 'attachment; filename="PHD-Gatlin-support.zip"')])
         if p == "/api/docs": return self.j(200, {"docs": list_docs()})
         m = re.match(r"^/api/docs/([0-9a-f]{32})$", p)
         if m:
@@ -172,9 +237,15 @@ class H(BaseHTTPRequestHandler):
         try: b = self.body()   # read the body first, so a refusal never resets the connection mid-upload
         except (ValueError, json.JSONDecodeError): return self.j(400, {"error": "bad request"})
         if not self.same_origin(): return self.j(403, {"error": "cross-site request refused"})
+        if p == "/api/client-error":   # browser errors: the message and where, never page content
+            lg = plog.get("browser", HOME)
+            plog.step(lg, "browser.error", message=str(b.get("message", ""))[:300], where=str(b.get("where", ""))[:120], line=b.get("line"))
+            return self.j(200, {"ok": True})
         if p == "/api/login":
             time.sleep(0.4)
-            if not check_pass(str(b.get("p", ""))): return self.j(401, {"error": "wrong passphrase"})
+            if not check_pass(str(b.get("p", ""))):
+                plog.step(LOG(), "signin.refused"); return self.j(401, {"error": "wrong passphrase"})
+            plog.step(LOG(), "signin.ok")
             sid = secrets.token_urlsafe(32)
             with LOCK: SESS[sid] = {"exp": time.time() + SESSION_SECS, "state": {"_belts": State.belts}, "lock": threading.Lock()}
             ck = f"phd={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_SECS}" + ("; Secure" if (os.environ.get("PHD_TLS_CERT") or os.environ.get("PHD_SECURE_COOKIE") == "1") else "")
@@ -191,7 +262,10 @@ class H(BaseHTTPRequestHandler):
                 s["state"]["_belts"] = State.belts
                 lk = s.setdefault("lock", threading.Lock())
                 if not lk.acquire(timeout=120): return self.j(429, {"error": "busy: one message at a time"})
-                try: return self.j(200, host.turn(0, m, s["state"]))
+                t0 = time.time()
+                try:
+                    out = host.turn(0, m, s["state"]); plog.step(LOG(), "chat.answered", seconds=round(time.time() - t0, 2), experts=len(State.belts.C))
+                    return self.j(200, out)
                 finally: lk.release()
             if p == "/api/docs": return self.j(200, save_doc(b))
             if p == "/api/make-doc": return self.j(200, make_doc(str(b.get("text", ""))[:20000], str(b.get("kind", "document"))[:40], b.get("experts") or []))
@@ -202,9 +276,40 @@ class H(BaseHTTPRequestHandler):
                 if os.path.exists(f): os.remove(f)
                 return self.j(200, {"ok": True})
             if p == "/api/reload": State.reload(); return self.j(200, belt_view())
+            if p == "/api/quit":
+                if ON_QUIT is None: return self.j(400, {"error": "Quit is only available in the installed app."})
+                plog.step(LOG(), "quit.requested"); threading.Timer(0.5, ON_QUIT).start(); return self.j(200, {"ok": True})
+            if p == "/api/belts/add":
+                import base64 as b64
+                try: blob = b64.b64decode(str(b.get("zip_b64", "")), validate=True)
+                except Exception: return self.j(400, {"error": "That upload was not readable."})
+                try: res = belts_admin.install_zip(HOME, blob, host.load_belt)
+                except belts_admin.BeltError as e:
+                    plog.step(LOG(), "belts.add_refused", reason=str(e)[:200]); return self.j(400, {"error": str(e)})
+                plog.step(LOG(), "belts.added", **res)
+                if os.environ.get("PHD_REQUIRE_EMBED") == "1" and not os.path.exists(embed_file()) and State.embed.get("status") != "downloading":
+                    threading.Thread(target=_embed_download, daemon=True).start()
+                State.reload(); return self.j(200, dict(res, **status_view(), view=belt_view()))
+            if p == "/api/belts/remove":
+                try: res = belts_admin.remove(HOME, str(b.get("id", "")))
+                except belts_admin.BeltError as e: return self.j(400, {"error": str(e)})
+                plog.step(LOG(), "belts.removed", id=res["removed"]); State.reload(); return self.j(200, dict(res, **status_view(), view=belt_view()))
+            if p == "/api/engine/check":
+                if ENGINE_CHECK is None: return self.j(400, {"error": "The graphics test is only available in the installed app."})
+                if State.engine.get("status") == "running": return self.j(200, {"ok": True})
+                def go():
+                    State.engine = {"status": "running", "step": "starting"}
+                    try: r = ENGINE_CHECK(lambda **k: State.engine.update(k)); State.engine = {"status": "done", **(r or {})}
+                    except Exception as ex: State.engine = {"status": "done", "ok": False, "message": str(ex)[:200]}
+                threading.Thread(target=go, daemon=True).start(); return self.j(200, {"ok": True})
+            if p == "/api/embedder/download":
+                if State.embed.get("status") not in ("downloading", "starting"): threading.Thread(target=_embed_download, daemon=True).start()
+                return self.j(200, {"ok": True})
         except ValueError as e:
             return self.j(400, {"error": str(e)})
         except Exception as e:
+            try: plog.fail(LOG(), "request.failed", e, path=p)
+            except Exception: pass
             return self.j(502, {"error": "the local model did not answer: " + type(e).__name__})
         return self.j(404, {"error": "not found"})
 

@@ -1,3 +1,12 @@
+// light or dark: follows Windows until the user picks one; the choice is remembered on this browser
+(function () {
+  const KEY = "phd-theme", order = ["auto", "light", "dark"];
+  const apply = (v) => { if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", v);
+    const b = document.getElementById("theme"); if (b) b.textContent = "Theme: " + v[0].toUpperCase() + v.slice(1); };
+  let cur = "auto"; try { cur = localStorage.getItem(KEY) || "auto"; } catch {}
+  apply(cur);
+  document.addEventListener("click", (e) => { if (e.target && e.target.id === "theme") { cur = order[(order.indexOf(cur) + 1) % 3]; try { localStorage.setItem(KEY, cur); } catch {} apply(cur); } });
+})();
 const token = new URLSearchParams(location.search).get("t") || "";
 const $ = (id) => document.getElementById(id);
 const NAMES = ["Welcome", "This PC", "Downloads", "Address", "Passphrase", "Start", "Done"];

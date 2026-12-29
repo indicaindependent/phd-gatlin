@@ -1,3 +1,12 @@
+// light or dark: follows Windows until the user picks one; the choice is remembered on this browser
+(function () {
+  const KEY = "phd-theme", order = ["auto", "light", "dark"];
+  const apply = (v) => { if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", v);
+    const b = document.getElementById("theme"); if (b) b.textContent = "Theme: " + v[0].toUpperCase() + v.slice(1); };
+  let cur = "auto"; try { cur = localStorage.getItem(KEY) || "auto"; } catch {}
+  apply(cur);
+  document.addEventListener("click", (e) => { if (e.target && e.target.id === "theme") { cur = order[(order.indexOf(cur) + 1) % 3]; try { localStorage.setItem(KEY, cur); } catch {} apply(cur); } });
+})();
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 async function api(path, body, ms) {
@@ -9,13 +18,15 @@ async function api(path, body, ms) {
   catch { return { s: 0, j: {} }; }
   finally { if (tm) clearTimeout(tm); }
 }
+window.addEventListener("error", (e) => { api("/api/client-error", { message: String(e.message || "error").slice(0, 300), where: String(e.filename || "").split("/").pop(), line: e.lineno || 0 }); });
+window.addEventListener("unhandledrejection", (e) => { api("/api/client-error", { message: String((e.reason && e.reason.message) || e.reason || "rejection").slice(0, 300), where: "promise", line: 0 }); });
 const STATE = { FRESH: ["\u25CF", "Fresh"], EXPIRING: ["\u25B2", "Expiring"], EXPIRED: ["\u25A0", "Expired"] };
 
 // ---------------------------------------------------------------- sign in
 async function boot() {
   const me = await api("/api/me");
   $("signin").hidden = me.s === 200; $("app").hidden = me.s !== 200;
-  if (me.s === 200) { await loadBelts(); await loadDocs(); $("m").focus(); } else $("p").focus();
+  if (me.s === 200) { await loadBelts(); await loadStatus(); await loadDocs(); $("m").focus(); } else $("p").focus();
 }
 $("lf").onsubmit = async (e) => {
   e.preventDefault(); const r = await api("/api/login", { p: $("p").value }); $("p").value = "";
@@ -27,7 +38,9 @@ $("out").onclick = async () => { localStorage.removeItem("phd-notes"); await api
 function renderBelts(v) {
   const cs = v.cartridges || [];
   $("loaded").textContent = cs.length ? `${cs.length} experts loaded` : "Offline local AI tool";
-  document.querySelector(".beltbar").hidden = !cs.length; $("reload").hidden = !cs.length;   // belts are an optional add-on
+  document.querySelector(".beltbar").hidden = !cs.length; $("reload").hidden = !cs.length; $("drum").hidden = !cs.length;   // belts are an optional add-on
+  document.querySelector(".cols").classList.toggle("nodrum", !cs.length);
+  showNotices(v.notices || []);
   const belt = $("belt"); belt.replaceChildren();
   for (const c of cs) {
     const [sym, word] = STATE[c.state] || ["?", c.state];
@@ -52,6 +65,64 @@ function renderBelts(v) {
 }
 async function loadBelts() { const r = await api("/api/belts"); if (r.s === 200) renderBelts(r.j); }
 $("reload").onclick = async () => { const r = await api("/api/reload", {}); if (r.s === 200) renderBelts(r.j); };
+// ---------------------------------------------------------------- status, notices, belts panel, quit
+function showNotices(list) { const n = $("notices"); n.textContent = list.join(" "); n.hidden = !list.length; }
+let STATUS = {};
+async function loadStatus() {
+  const r = await api("/api/status"); if (r.s !== 200) return; STATUS = r.j;
+  $("quit").hidden = !r.j.can_quit;
+  const extra = []; if (r.j.engine_offer && !(r.j.engine_check || {}).status?.startsWith("run")) extra.push(`${r.j.upgraded_from ? "Updated to " + r.j.version + ". " : ""}${r.j.engine_offer.verdict || ""}`);
+  const ec = r.j.engine_check || {};
+  if (ec.status === "running") extra.push(`Testing your graphics: ${ec.step || ""}${ec.size ? " " + Math.round((100 * (ec.done || 0)) / ec.size) + "%" : ""}. Answers wait until this finishes.`);
+  else if (ec.status === "done" && ec.message) extra.push(ec.message);
+  showNotices([...(r.j.notices || []), ...extra]);
+  $("engine-btn").hidden = !(r.j.can_check_engine && r.j.engine_offer && ec.status !== "running");
+  if (ec.status === "running" && !ENGINE_IV) ENGINE_IV = setInterval(async () => { await loadStatus(); if ((STATUS.engine_check || {}).status !== "running") { clearInterval(ENGINE_IV); ENGINE_IV = null; } }, 3000);
+  renderBeltList(r.j.belts || []); renderEmbed(r.j.embed || {});
+}
+function renderBeltList(list) {
+  const ul = $("beltlist"); ul.replaceChildren();
+  if (!list.length) ul.append(el("li", "small", "No belts installed."));
+  for (const b of list) {
+    const li = el("li"); li.append(el("span", "", `${b.title} (${b.experts} experts)${b.ok ? "" : " - not loaded: " + (b.error || "")}`));
+    const rm = el("button", "ghost danger", "Remove"); rm.setAttribute("aria-label", "Remove " + b.title);
+    rm.onclick = async () => { if (!confirm(`Remove the belt "${b.title}"?`)) return; const r = await api("/api/belts/remove", { id: b.id });
+      $("beltmsg").textContent = r.s === 200 ? `Removed ${b.title}.` : (r.j.error || "Could not remove it."); await loadBelts(); await loadStatus(); };
+    li.append(rm); ul.append(li);
+  }
+}
+let EMBED_IV = null; let ENGINE_IV = null;
+$("engine-btn").onclick = async () => { if (!confirm("Test your graphics now? It downloads about 31 MB, restarts the AI model and takes a few minutes. Answers wait until it finishes.")) return; await api("/api/engine/check", {}); loadStatus(); };
+function renderEmbed(e) {
+  const m = $("embedmsg"); const st = e.status || "";
+  if (st === "downloading") { const pct = e.size ? Math.round((100 * (e.done || 0)) / e.size) : 0; m.textContent = `Downloading the routing model belts need: ${pct}%`; }
+  else if (st === "starting") m.textContent = "Starting the routing model...";
+  else if (st === "ready") m.textContent = "Routing model ready.";
+  else if (st === "error") m.textContent = "The routing model download failed: " + (e.error || "") + " Try again, or save a log for support.";
+  else m.textContent = "";
+  $("embed-dl").hidden = !(st === "error" || (STATUS.notices || []).some((x) => x.includes("Download routing model")));
+  if ((st === "downloading" || st === "starting") && !EMBED_IV) EMBED_IV = setInterval(async () => { await loadStatus(); if (!["downloading", "starting"].includes((STATUS.embed || {}).status)) { clearInterval(EMBED_IV); EMBED_IV = null; loadBelts(); } }, 2000);
+}
+$("belts-btn").onclick = () => { loadStatus(); $("beltdlg").showModal(); };
+$("beltdlg-close").onclick = () => $("beltdlg").close();
+$("embed-dl").onclick = async () => { await api("/api/embedder/download", {}); loadStatus(); };
+$("beltzip").onchange = async (ev) => {
+  const files = [...ev.target.files]; if (!files.length) return; const done = [], failed = [];
+  for (const [i, f] of files.entries()) {
+    $("beltmsg").textContent = `Checking ${f.name} (${i + 1} of ${files.length})...`;
+    const b64 = await new Promise((ok) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(",")[1] || ""); rd.readAsDataURL(f); });
+    const r = await api("/api/belts/add", { zip_b64: b64 }, 300000);
+    if (r.s === 200) done.push(...r.j.added, ...r.j.replaced); else failed.push(`${f.name}: ${r.j.error || "could not add it"}`);
+  }
+  ev.target.value = "";
+  $("beltmsg").textContent = [done.length ? `Added: ${done.join(", ")}.` : "", ...failed].filter(Boolean).join(" ");
+  await loadBelts(); await loadStatus();
+};
+$("quit").onclick = async () => {
+  if (!confirm("Quit PHD Gatlin? This stops its AI model and frees the computer's memory.")) return;
+  const r = await api("/api/quit", {});
+  if (r.s === 200) { document.body.replaceChildren(el("p", "card quitmsg", "PHD Gatlin has quit. You can close this tab. Open it again from the Start menu.")); }
+};
 function fire(ids) {
   for (const li of document.querySelectorAll(".round")) li.classList.toggle("fired", ids.includes(li.dataset.id));
 }

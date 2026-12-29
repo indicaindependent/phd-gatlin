@@ -48,7 +48,7 @@ def stage(root):
     for d in APP_DIRS:
         if not os.path.isdir(os.path.join(APP, d)): os.makedirs(os.path.join(app, d)); continue   # belts ship empty
         shutil.copytree(os.path.join(APP, d), os.path.join(app, d), ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
-    for f in ("LICENSE", "README.md"):
+    for f in ("LICENSE", "README.md", "VERSION"):   # VERSION: the app reads it for upgrades, logs and the page
         if os.path.exists(os.path.join(APP, f)): shutil.copy2(os.path.join(APP, f), os.path.join(app, f))
     open(os.path.join(root, "NOTICE.txt"), "w", newline="\r\n").write(
         "PHD Gatlin. Code: Apache-2.0 (app\\LICENSE).\n\n"
@@ -78,8 +78,15 @@ def wxs(root, version):
             out.append(f'{indent}<Directory Id="{did(sub)}" Name="{name}">'); out += render(sub, indent + "  "); out.append(f"{indent}</Directory>")
         return out
     body = "\n".join(render(".", "          "))
+    py_file = "F" + ("C_" + hashlib.sha1(os.path.normpath(os.path.join("python", "python.exe")).encode()).hexdigest()[:16])[1:]
+    # Upgrade over the top: an older PHD Gatlin may still be running (0.2.0 has no Quit). Before Windows Installer checks
+    # files in use, stop ONLY PHD Gatlin's own processes: our launcher script and llama-server under our folders.
+    stop_ps = ("-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;Get-CimInstance Win32_Process | Where-Object { "
+               "($$_.CommandLine -like '*\\PHD Gatlin\\app\\windows\\phd_launch.py*') -or "
+               "($$_.ExecutablePath -like '*\\PHD Gatlin\\*llama-server.exe') } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force }&quot;")
     pyw = "[INSTALLDIR]python\\pythonw.exe"
     ps = "[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe"
+    support_args = "&quot;[INSTALLDIR]app\\windows\\phd_launch.py&quot; --support-zip"
     remove_args = ("-NoProfile -WindowStyle Hidden -Command &quot;Start-Process -Verb RunAs -FilePath '[INSTALLDIR]python\\python.exe' "
                    "-ArgumentList '\\&quot;[INSTALLDIR]app\\windows\\phd_setup.py\\&quot; admin-remove-local'&quot;")
     return f'''<?xml version="1.0" encoding="utf-8"?>
@@ -103,6 +110,8 @@ def wxs(root, version):
                       Target="{pyw}" Arguments="&quot;[INSTALLDIR]app\\windows\\phd_launch.py&quot;" WorkingDirectory="INSTALLDIR"/>
             <Shortcut Id="RemoveShortcut" Name="PHD Gatlin - remove address and certificate" Description="Undo the phd.home.arpa line and the local certificate (one admin prompt)"
                       Target="{ps}" Arguments="{remove_args}" WorkingDirectory="INSTALLDIR"/>
+            <Shortcut Id="SupportShortcut" Name="PHD Gatlin - save log for support" Description="Make a log file you can send for help (no questions, answers or passwords in it)"
+                      Target="{pyw}" Arguments="{support_args}" WorkingDirectory="INSTALLDIR"/>
             <RemoveFolder Id="RemoveMenuDir" On="uninstall"/>
             <RegistryValue Root="HKCU" Key="Software\\Indica Independent Media\\PHD Gatlin" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
             <RegistryValue Root="HKCU" Key="Software\\Indica Independent Media\\PHD Gatlin" Name="operator_accepted" Type="string" Value="[OPERATOR_ACCEPTED]"/>
@@ -110,6 +119,18 @@ def wxs(root, version):
         </Directory>
       </Directory>
     </Directory>
+    <!-- An upgrade removes 0.2.0 before installing 0.3.0 (wixl places RemoveExistingProducts early). Files whose version did
+         not change would otherwise be counted as present, then deleted with the old product: "amus" copies every file again. -->
+    <Property Id="REINSTALLMODE" Value="amus"/>
+    <Property Id="PHDPS" Value="powershell.exe"/>
+    <CustomAction Id="StopRunningPHD" Property="PHDPS" ExeCommand="{stop_ps}" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="RemoveTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' admin-remove-all&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="FirefoxTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' firefox-trust&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <InstallExecuteSequence>
+      <Custom Action="StopRunningPHD" Before="InstallValidate"/>
+      <Custom Action="RemoveTrust" Sequence="3490">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FirefoxTrust" Sequence="4010">NOT REMOVE</Custom>
+    </InstallExecuteSequence>
     <Feature Id="Main" Level="1">
 {chr(10).join(f'      <ComponentRef Id="{r}"/>' for r in refs)}
       <ComponentRef Id="Shortcuts"/>

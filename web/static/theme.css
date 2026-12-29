@@ -1,0 +1,41 @@
+/* PHD Gatlin 0.3.0 look: a well-lit workshop bench. Solid edges, no gradients, no glow.
+   Palette and fonts chosen by the project's designer; every text colour is 7:1 or better on background and card.
+   Fonts ship in /fonts with their OFL.txt (SIL Open Font License 1.1); nothing loads from outside this PC. */
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("/fonts/AtkinsonHyperlegibleNext.ttf") format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("/fonts/Fraunces.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("/fonts/JetBrainsMono.ttf") format("truetype");font-weight:100 800;font-display:swap}
+:root{
+  --font-body:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-head:"Fraunces",Georgia,"Times New Roman",serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --bg:#12161B;--card:#1C232B;--line:#6E7C8A;--fg:#F3F6F8;--mut:#C9D2DA;--accent:#5ED6CB;--accent2:#B9A6FF;
+  --success:#7DDC97;--warning:#FFC978;--danger:#FF9A92;--focus:#8FD3FF;--on-accent:#0B1015;
+  color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#F6F3EC;--card:#FFFFFF;--line:#6B7480;--fg:#15191E;--mut:#38414B;--accent:#0B5A5E;--accent2:#4B3A8C;
+  --success:#1B5E30;--warning:#6B4300;--danger:#8E1B1B;--focus:#1F5FBF;--on-accent:#FFFFFF;color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#F6F3EC;--card:#FFFFFF;--line:#6B7480;--fg:#15191E;--mut:#38414B;--accent:#0B5A5E;--accent2:#4B3A8C;
+  --success:#1B5E30;--warning:#6B4300;--danger:#8E1B1B;--focus:#1F5FBF;--on-accent:#FFFFFF;color-scheme:light}
+:root{--grn:var(--accent);--blu:var(--focus);--amb:var(--warning);--red:var(--danger)}
+html,body{font-family:var(--font-body);font-size:18px;line-height:1.6;font-weight:400}
+h1,h2,h3,.doc-title{font-family:var(--font-head);font-weight:600;font-variation-settings:"SOFT" 0,"WONK" 0;line-height:1.25}
+h1{font-size:36px}h2{font-size:28px}h3{font-size:22px}
+code,pre,kbd,.mono{font-family:var(--font-mono);font-size:17px}
+button,a.button,input,select,textarea{font-family:var(--font-body);font-size:18px;min-height:44px;border-radius:8px}
+button,a.button{font-weight:600;border:1.5px solid transparent}
+button.ghost,a.button.ghost,input,select,textarea{border:1.5px solid var(--line)}
+button.danger{color:var(--danger);border-color:var(--danger)}
+label{font-weight:600}
+.card,.paper,dialog{border:1.5px solid var(--line);border-radius:10px;padding:24px}
+.small,.kicker,.ai-note{font-size:16px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+a{color:var(--accent)}
+.theme-toggle{min-width:8rem}
+/* "Need help now": warning colour, a word and an icon, calm */
+.help{border:1.5px solid var(--warning);border-left:8px solid var(--warning);background:var(--card);color:var(--fg)}
+.help summary{display:flex;gap:.6rem;align-items:flex-start;font-weight:600;cursor:pointer;min-height:44px;padding:.4rem .2rem}
+.help .warnicon{flex:none;width:24px;height:24px;color:var(--warning);margin-top:.15rem}
+.help .warnword{color:var(--warning);font-weight:700;letter-spacing:.04em}
+@media (min-width:1200px){.cols{padding:32px}}
+@media print{html,body{background:#fff;color:#000}}
