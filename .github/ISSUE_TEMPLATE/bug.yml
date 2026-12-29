@@ -1,0 +1,18 @@
+name: Report a bug
+description: Something in PHD Gatlin didn't work.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: Version, description: "The installer name (for example PHD-Gatlin-0.4.0-x64.msi)."}
+    validations: {required: true}
+  - type: dropdown
+    id: graphics
+    attributes: {label: Graphics, options: [NVIDIA, Intel, AMD, "None / don't know"]}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "What you did, what you expected, what you saw. Don't paste anything private."}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Support log, description: "Optional. Menu > Save log for support, check it, then attach it here."}
