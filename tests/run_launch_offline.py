@@ -118,6 +118,13 @@ FS.devs = []; speeds = iter([6.0])
 t("no Vulkan device: stay on the processor", not L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})["ok"])
 t("the processor model server is running again after a failed test", L.healthy(cp))
 L._stop("chat")
+# ---- a stale lock whose PID Windows gave to another program must not block the start
+edge = {"ProcessId": 4242, "ExecutablePath": r"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe", "CommandLine": "msedge.exe --type=renderer"}
+old = {"ProcessId": 4242, "ExecutablePath": r"c:\\program files\\phd gatlin\\python\\pythonw.exe", "CommandLine": r"pythonw c:\\program files\\phd gatlin\\app\\windows\\phd_launch.py"}
+L.APP = r"c:\\program files\\phd gatlin\\app"
+t("a lock whose PID now belongs to another program is treated as stale", not L.lock_owner_is_ours(4242, [edge]))
+t("a lock held by a running PHD Gatlin launcher is respected", L.lock_owner_is_ours(4242, [old]))
+t("a PID that is not running at all is not ours", not L.lock_owner_is_ours(4242, []))
 for p in procs:
     try: p.terminate()
     except Exception: pass
