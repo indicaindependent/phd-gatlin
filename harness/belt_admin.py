@@ -69,6 +69,16 @@ def install_zip(home, blob, load_belt):
             ready.append((bid, folder))
         ids = [b for b, _ in ready]
         if len(set(ids)) != len(ids): raise BeltError("The zip has two belts with the same id.")
+        used = {}   # every expert needs its own id: refuse a clash before anything is saved
+        for n in sorted(os.listdir(bdir)):
+            f = os.path.join(bdir, n)
+            if n in ids or n.startswith(".") or n.endswith(".old") or not os.path.isfile(os.path.join(f, "belt.json")): continue
+            try: used.update({c["cartridge_id"]: n for c in load_belt(f)})
+            except Exception: continue   # a damaged belt is reported in the drum; it must not block adding others
+        for bid, folder in ready:
+            for c in load_belt(folder):
+                if c["cartridge_id"] in used: raise BeltError(f"{bid}: expert id {c['cartridge_id']!r} is already used by the belt {used[c['cartridge_id']]!r}. Give every expert its own id. Nothing was added.")
+                used[c["cartridge_id"]] = bid
         added, replaced = [], []
         for bid, folder in ready:
             target = os.path.join(bdir, bid)

@@ -23,7 +23,7 @@ for phrase in ("opinions as your own", "flatter", "feelings unless they raised t
 t("expert labels speak as a brief, not as a person in authority", all(not v.split(":", 1)[1].strip().startswith("I ") for v in H.CARE_LINE.values()))
 t("the notice says it may not suit some minors", "may not be suitable for some minors" in H.START_NOTICE)
 st = {"history": [{"role": "user", "content": "old health detail", "t": noon - 13 * 3600}, {"role": "user", "content": "recent", "t": noon - 3600}]}
-H.answer_one = lambda c, m, hist: "|".join(h["content"] for h in hist)
+H.answer_one = lambda c, m, hist, *a: "|".join(h["content"] for h in hist)
 B_ = type("B", (), {"C": []})()
 try:
     H.route = lambda B, msg, state: {"kind": "EXPERT", "c": [{"cartridge_id": "tax-prep-helper", "title": "Tax", "care_level": "tool"}], "why": "test"}

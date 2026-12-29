@@ -6,7 +6,7 @@ server already on the port is reused, and a port held by something else stops th
 (never a second copy: a stale one once held 10 GB of graphics memory) -> the PHD Gatlin page over HTTPS -> the browser.
 Model flags mirror Pin 0's (web/server.py) so behaviour matches what has run on real boxes.
 """
-import json, os, re, socket, subprocess, sys, threading, time, urllib.request, webbrowser, importlib.util
+import http.server, json, os, re, secrets, socket, ssl, subprocess, sys, threading, time, urllib.request, webbrowser, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
 DATA = os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
@@ -32,6 +32,42 @@ def settings():
     try: return json.load(open(os.path.join(DATA, "settings.json")))
     except (OSError, ValueError): return {}
 
+def model_key():
+    """A random key for the two model servers, kept on this PC, so other programs and web pages can't use them."""
+    f = os.path.join(DATA, "model.key")
+    try: k = open(f).read().strip()
+    except OSError: k = ""
+    if len(k) < 32:
+        k = secrets.token_hex(24)
+        with open(f, "w") as h: h.write(k)
+    os.environ["LLAMA_API_KEY"] = k; return k
+def _auth(): return {"Authorization": "Bearer " + os.environ["LLAMA_API_KEY"]} if os.environ.get("LLAMA_API_KEY") else {}
+
+LOADING_PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PHD Gatlin is starting</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#12161B;color:#F3F6F8;font:20px/1.6 "Segoe UI",system-ui,sans-serif}main{max-width:34rem;padding:2rem}
+h1{font-size:2rem;margin:.6rem 0}i{display:block;width:3rem;height:3rem;border:6px solid #6E7C8A;border-top-color:#FFC978;border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){i{animation:none}}p{color:#C9D2DA}</style><main><i></i><h1>Starting PHD Gatlin</h1>
+<p role="status">Loading the AI model into memory. This happens once each time you open the app, usually in under a minute. This page opens the app by itself.</p><p id="t"></p></main>
+<script>let n=0;setInterval(async()=>{n+=1;document.getElementById("t").textContent=n+" seconds";if(n%2)return;try{const r=await fetch("/api/me",{cache:"no-store"});if(r.status!==503)location.reload()}catch{}},1000)</script></html>"""
+
+def loading_page(cdir, ports):
+    """A small page on the app's own address while the model loads, so the browser never shows an error. Returns (server, port) or (None, None)."""
+    class P(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            api = self.path.startswith("/api/"); b = b"{}" if api else LOADING_PAGE.encode()
+            self.send_response(503 if api else 200); self.send_header("Content-Type", "application/json" if api else "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.send_header("Connection", "close"); self.end_headers(); self.wfile.write(b)
+    for p in ports:
+        if port_open(p): continue
+        try:
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", p), P)
+            cx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); cx.load_cert_chain(os.path.join(cdir, "leaf.crt"), os.path.join(cdir, "leaf.key"))
+            srv.socket = cx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False); srv.daemon_threads = True
+            threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start(); return srv, srv.server_address[1]
+        except Exception: continue
+    return None, None
+
 def port_open(port):
     with socket.socket() as s:
         s.settimeout(0.5)
@@ -46,7 +82,7 @@ def healthy(port):
 def model_ok(port, expect):
     """True only if the server on port lists a model whose id contains expect (e.g. gpt-oss-20b)."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=3) as r: j = json.load(r)
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/v1/models", headers=_auth()), timeout=3) as r: j = json.load(r)
     except Exception: return False
     ids = [str(d.get("id", "")) for d in (j.get("data") or [])] + [str(d.get("model", d.get("name", ""))) for d in (j.get("models") or [])]
     return any(expect.lower() in i.lower() for i in ids)
@@ -56,10 +92,10 @@ def model_cmds(cfg):
     be = cfg.get("backend"); gpu = be in ("cuda", "vulkan")
     moe = be == "cuda" or (be == "vulkan" and cfg.get("vulkan_moe_offload"))
     chat = [llama, "-m", os.path.join(DATA, "models", "gpt-oss-20b-MXFP4.gguf"), "--host", "127.0.0.1", "--port", str(CHAT_PORT),
-            "-c", "8192", "-ngl", "99" if gpu else "0", "-fa", "on", "--jinja"] + (["--n-cpu-moe", "4"] if moe else []) \
+            "-c", "8192", "--no-slots", "--cache-ram", "1024", "-ngl", "99" if gpu else "0", "-fa", "on", "--jinja"] + (["--n-cpu-moe", "4"] if moe else []) \
            + (["--device", cfg["vulkan_device"]] if be == "vulkan" and cfg.get("vulkan_device") else [])
     emb = [llama, "-m", os.path.join(DATA, "models", "embeddinggemma-300M-Q8_0.gguf"), "--host", "127.0.0.1", "--port", str(EMBED_PORT),
-           "--embedding", "-ngl", "0", "-c", "2048"]
+           "--embedding", "-ngl", "0", "-c", "2048", "--no-slots"]
     return {"chat": (CHAT_PORT, chat), "embed": (EMBED_PORT, emb)}
 
 def ensure_model(name, port, cmd, wait=600, popen=subprocess.Popen):
@@ -197,7 +233,7 @@ def recheck_after_upgrade(cfg, setup):
         cur = cfg.get("backend") or "cpu"
         if hw.get("backend") and hw["backend"] != cur and RANK.get(hw["backend"], 0) > RANK.get(cur, 0):
             cfg["engine_offer"] = {"backend": hw["backend"], "verdict": hw.get("verdict")}
-        elif hw.get("try_vulkan") and cur == "cpu" and not (cfg.get("engine_result") or {}).get("tested"):
+        elif hw.get("try_vulkan") and cur == "cpu" and not (cfg.get("engine_result") or {}).get("cpu_read_tps"):
             cfg["engine_offer"] = {"backend": "vulkan", "verdict": "Your PC has no NVIDIA card. PHD Gatlin can test your Intel or AMD graphics and use them if they are measurably faster."}
         _plog().step(LOG(), "upgrade.hardware_checked", from_version=cfg.get("upgraded_from"), to_version=ver, current=cur, suggested=hw.get("backend"))
     except Exception as e:
@@ -215,12 +251,22 @@ def measure_tps(port, timeout=600):
     """Tokens per second for one short fixed request (no user content)."""
     body = json.dumps({"messages": [{"role": "user", "content": "Count from 1 to 60 with spaces."}], "max_tokens": 64, "temperature": 0}).encode()
     t0 = time.time()
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body, headers={"Content-Type": "application/json", **_auth()})
     with urllib.request.urlopen(req, timeout=timeout) as r: j = json.load(r)
     tps = (j.get("timings") or {}).get("predicted_per_second")
     if not tps:
         n = (j.get("usage") or {}).get("completion_tokens") or 0; tps = n / max(time.time() - t0, 0.001)
     return round(float(tps), 2)
+
+def measure_read(port, timeout=600):
+    """How fast the model reads a brief, in tokens per second. Most of the wait before an answer is reading, not writing."""
+    text = " ".join(f"Item {i}: check the {w} before you start." for i, w in enumerate(["filter", "switch", "battery", "hinge", "valve", "cable"] * 14))
+    body = json.dumps({"messages": [{"role": "user", "content": text + " Reply OK."}], "max_tokens": 1, "temperature": 0, "cache_prompt": False}).encode()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body, headers={"Content-Type": "application/json", **_auth()})
+    with urllib.request.urlopen(req, timeout=timeout) as r: v = (json.load(r).get("timings") or {}).get("prompt_per_second")
+    return round(float(v), 2) if v else None
+
+def typical_seconds(read, write): return round(900 / read + 350 / write, 1)   # one brief read, one ordinary answer written
 
 def _stop(name):
     p = STARTED.pop(name, None)
@@ -235,6 +281,7 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
     processor. Switch only if Vulkan starts and is faster; otherwise go back to the processor and say so plainly."""
     setup = setup or _load("phd_setup", os.path.join(HERE, "phd_setup.py")); measure = measure or measure_tps
     comp = comp or json.load(open(os.path.join(HERE, "components.json")))
+    reads = measure_read if measure is measure_tps else (lambda port: None)
     cfg = settings(); lg = LOG(); res = {"tested": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     def finish(ok, msg, **kw):
         c = settings(); c.pop("engine_offer", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
@@ -244,7 +291,7 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
         _plog().step(lg, "engine.check_done", ok=ok, **{k: v for k, v in res.items() if k != "at"})
         progress(step="done", ok=ok, message=msg); return c["engine_result"]
     try:
-        progress(step="measuring the processor"); res["cpu_tps"] = measure(CHAT_PORT)
+        progress(step="measuring the processor"); res["cpu_tps"] = measure(CHAT_PORT); res["cpu_read_tps"] = reads(CHAT_PORT)
         progress(step="downloading the graphics engine")
         vdir = setup.install_engine(DATA, comp, "vulkan", progress=lambda d, n: progress(step="downloading the graphics engine", done=d, size=n))
         progress(step="asking the graphics engine which devices it sees")
@@ -257,10 +304,18 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
         trial = dict(cfg, backend="vulkan", llama_dir=vdir, vulkan_device=best["id"], vulkan_moe_offload=best["free_mib"] < VULKAN_FULL_MIB)
         progress(step="testing the graphics engine"); _stop("chat")
         try:
-            ensure_model("chat", *model_cmds(trial)["chat"], wait=900, popen=popen); res["vulkan_tps"] = measure(CHAT_PORT)
+            ensure_model("chat", *model_cmds(trial)["chat"], wait=900, popen=popen); res["vulkan_tps"] = measure(CHAT_PORT); res["vulkan_read_tps"] = reads(CHAT_PORT)
         except Exception as e:
             res["vulkan_error"] = str(e)[:200]; _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
             return finish(False, "The graphics engine did not start on this PC, so PHD Gatlin went back to the processor. Save a log for support if you want us to look.")
+        if res["cpu_read_tps"] and res["vulkan_read_tps"]:   # judge by the whole wait, not by writing speed alone
+            a, b = typical_seconds(res["cpu_read_tps"], res["cpu_tps"]), typical_seconds(res["vulkan_read_tps"], res["vulkan_tps"])
+            res["cpu_seconds"], res["vulkan_seconds"] = a, b
+            if b > a * 0.9:
+                _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
+                return finish(False, f"Your graphics were not faster overall (about {b:.0f} seconds for a typical first answer, {a:.0f} on the processor), so PHD Gatlin stays on the processor.")
+            return finish(True, f"Switched to your graphics: about {b:.0f} seconds for a typical first answer, down from {a:.0f} on the processor.",
+                          switch={k: trial[k] for k in ("backend", "llama_dir", "vulkan_device", "vulkan_moe_offload")})
         if res["vulkan_tps"] <= res["cpu_tps"] * 1.1:
             _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
             return finish(False, f"Your graphics were not faster ({res['vulkan_tps']} vs {res['cpu_tps']} tokens a second on the processor), so PHD Gatlin stays on the processor.")
@@ -281,14 +336,21 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
     if not lock.acquire():
         info = running_info()
         if info.get("version") == _version():
-            u = cfg.get("url") or url_for(web_ports[0]); open_browser(u); return {"status": "already running", "url": u}
+            u = info.get("url") or cfg.get("url") or url_for(web_ports[0]); open_browser(u); return {"status": "already running", "url": u}
         try: pid = int(open(lock.path).read().strip() or 0)
         except (OSError, ValueError): pid = 0
         stop_old(pid)
         if not lock.acquire(): raise LaunchError("An older PHD Gatlin is still running and could not be stopped. Restart the PC, then open PHD Gatlin again.")
+    splash = None; opened = False
+    json.dump({"pid": os.getpid(), "version": _version(), "starting": True}, open(os.path.join(DATA, "running.json"), "w"))   # a second click while the model loads must not stop this start
     try:
-        setup = _load("phd_setup", os.path.join(HERE, "phd_setup.py")); cdir = os.path.join(DATA, "certs")
+        setup = _load("phd_setup", os.path.join(HERE, "phd_setup.py")); cdir = os.path.join(DATA, "certs"); model_key()
         if setup.leaf_needs_renewal(cdir): setup.make_ca(cdir)
+        if serve_forever:
+            splash, sp = loading_page(cdir, web_ports)
+            if splash:
+                web_ports = (sp,) + tuple(p for p in web_ports if p != sp); opened = True
+                json.dump({"pid": os.getpid(), "version": _version(), "starting": True, "url": url_for(sp)}, open(os.path.join(DATA, "running.json"), "w")); open_browser(url_for(sp))
         cfg = recheck_after_upgrade(cfg, setup)
         bdir = os.path.join(DATA, "belts"); belts = os.path.isdir(bdir) and any(os.path.isdir(os.path.join(bdir, n)) and not n.startswith(".") for n in os.listdir(bdir))
         cmds = model_cmds(cfg); states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
@@ -313,6 +375,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
             except LaunchError: return False
         web.START_EMBED = start_embed
         web.ENGINE_CHECK = lambda progress: engine_check(progress=progress, popen=popen)
+        if splash: splash.shutdown(); splash.server_close(); splash = None
         srv = None
         for p in web_ports:
             if port_open(p): continue
@@ -325,7 +388,9 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
                   open(os.path.join(DATA, "running.json"), "w"))
         try: _plog().step(LOG(), "launch.ready", seconds=round(time.time() - t_start, 1), engine=cfg.get("backend"), models=states, url_port=srv.server_address[1])
         except Exception: pass
-        threading.Thread(target=srv.serve_forever, daemon=True).start(); open_browser(u)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        if not opened: open_browser(u)
+        threading.Thread(target=web.warm, daemon=True).start()
         res = {"status": "running", "url": u, "models": states, "server": srv, "lock": lock}
         if serve_forever:
             try:
@@ -334,6 +399,9 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
                 pass
         return res
     except Exception:
+        if splash: splash.shutdown(); splash.server_close()
+        try: os.remove(os.path.join(DATA, "running.json"))
+        except OSError: pass
         lock.release(); raise
 
 def report_failure(e):
