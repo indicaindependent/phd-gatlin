@@ -1,0 +1,52 @@
+{
+ "format": "phd-components/1",
+ "note": "Pinned downloads for the PHD Gatlin Windows edition. Every file is SHA-256 checked before use.",
+ "llama_cpp": {
+  "tag": "b13707",
+  "license": "MIT",
+  "files": {
+   "cpu": {
+    "name": "llama-b13707-bin-win-cpu-x64.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13707/llama-b13707-bin-win-cpu-x64.zip",
+    "size": 27791408,
+    "sha256": "43df854f2eff4a4e9ab902e8dd3a1c99876b62c6ac0b9e0337f3323d512816a8"
+   },
+   "cuda": {
+    "name": "llama-b13707-bin-win-cuda-12.4-x64.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13707/llama-b13707-bin-win-cuda-12.4-x64.zip",
+    "size": 392403366,
+    "sha256": "531cf3febd5417fa76c868ba7760ad203bcb4ebaaaa2f61c27131757a29f2272"
+   },
+   "cudart": {
+    "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13707/cudart-llama-bin-win-cuda-12.4-x64.zip",
+    "size": 391443627,
+    "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+   },
+   "vulkan": {
+    "name": "llama-b13707-bin-win-vulkan-x64.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13707/llama-b13707-bin-win-vulkan-x64.zip",
+    "size": 31191983,
+    "sha256": "4c453c5b1682e6489525402031d12bee85c22684d112356cc82e3f2170ed7cdb"
+   }
+  }
+ },
+ "models": {
+  "chat": {
+   "name": "gpt-oss-20b-MXFP4.gguf",
+   "url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf",
+   "size": 12109566624,
+   "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",
+   "license": "Apache-2.0",
+   "revision": "41e8a94d15d62070b36cf4553a0250717ecf46b8"
+  },
+  "embed": {
+   "name": "embeddinggemma-300M-Q8_0.gguf",
+   "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF/resolve/0f741b5a6585bd53aeb15cd1372c56f2a0f65e12/embeddinggemma-300M-Q8_0.gguf",
+   "size": 333590944,
+   "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63",
+   "license": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); downloaded on your PC, not redistributed by PHD Gatlin",
+   "revision": "0f741b5a6585bd53aeb15cd1372c56f2a0f65e12"
+  }
+ }
+}

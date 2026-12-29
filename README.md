@@ -1,24 +1,39 @@
 # PHD Gatlin
 
-**A general local AI app for your own computer.** PHD Gatlin runs a local AI model on your PC and is being built to work without pre-built skill sets. Free and open source.
+**An offline local AI tool for your own computer.** Use it for writing, code, design, planning, research and fixing things around the house. The model runs on your PC and your work stays on your PC. Setup needs the internet once, to download the model (about 13 GB). After that it works offline.
 
-> **Status: in development. Not released.** There is no app code in this repository yet. The new general version is being built and will be added here after review.
+> PHD Gatlin is an AI program, not a person, and **not for emergencies**: in the US call 911, or call or text 988. A **Need help now** button is always on screen. It has no crisis detector. See [docs/SAFETY-AND-COMPLIANCE.md](docs/SAFETY-AND-COMPLIANCE.md).
 
-> **PHD Gatlin is not for emergencies.** In an emergency call 911, or call or text 988 in the US.
+> **Status: 0.2.0 is in final testing. There is no release to download yet.**
 
-## Crisis safety
+## Install (Windows)
 
-**The automatic crisis screen failed its final sealed test on Dec 29 2026 and is being removed.** The app will not detect people in crisis. Instead it will have:
+1. Run `PHD-Gatlin-<version>-x64.msi`.
+2. Open **PHD Gatlin** from the Start menu. The first time, setup opens. Its first screen asks you to confirm: "I am installing PHD Gatlin on my own computer and I am the operator of this installation." Setup can't continue until you tick it. Your answer is saved on this computer with the date and app version.
+3. Setup checks your PC, downloads the model, sets the local address `https://phd.home.arpa` and a passphrase, then opens the app.
 
-- a **Need help** button that is always visible, and
-- a notice that it is not for emergencies.
+Silent installs must confirm the same statement on the command line, or the installer refuses:
 
-The full research record is kept, failures included: [Crisis-safety research and testing](docs/crisis-safety-research.md). The retired crisis protocol and the laws we checked are on the [safety page](docs/SAFETY-AND-COMPLIANCE.md).
+```
+msiexec /i PHD-Gatlin-<version>-x64.msi /qn OPERATOR_ACCEPTED=1
+```
 
-## What changed on Dec 29 2026
+## What it keeps from you
 
-PHD Gatlin used to come with pre-built expert skill sets. **Those are no longer part of the open-source release.** This repository was started fresh, and the earlier repository and its history are archived privately.
+- Conversations are remembered for at most 12 hours.
+- Notes, documents, export and passphrase sign-in stay on your PC.
+
+## Optional add-on
+
+Skill sets ("belts") can be added to the data folder by hand. None are shipped, and with none added the app makes no belt requests and starts no extra model.
+
+## Build and test
+
+```
+python3 windows/build-msi.py --out dist
+python3 tests/run_universal_offline.py   # and the other tests/run_*_offline.py
+```
 
 ## License
 
-[Apache-2.0](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
