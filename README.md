@@ -55,7 +55,9 @@ Upgrading: install the new version over the old one. Your model, passphrase, not
 
 PHD Gatlin works on its own. A **belt** adds 14 focused experts on one subject, such as home repair or car repair. No belts are included.
 
-1. Download a belt from **[expert-belts](https://github.com/indicaindependent/expert-belts)**. Don't unzip it.
+1. Download a belt. Don't unzip it.
+   - **[Expert Belts](https://github.com/indicaindependent/expert-belts)**: five belts, 70 experts (home repair, car repair, design and more).
+   - **[Coding Belt](https://github.com/indicaindependent/coding-belt)**: one belt with an expert for each of 14 programming languages.
 2. In the drum on the left, click **Add belts** and pick the zip, or drop it on the panel. The first time, the app also downloads a small model (about 334 MB) that matches questions to experts.
 3. Click a belt, in the drum or in the list, to see its experts, what each covers and its sources. Use the switch to turn a belt on or off, or **Ask this expert** to choose one yourself.
 
