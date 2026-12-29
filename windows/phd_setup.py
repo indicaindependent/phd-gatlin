@@ -14,7 +14,7 @@ import datetime, hashlib, http.client, json, time, os, platform, re, shutil, sub
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "phd.home.arpa"
 BEGIN, END = "# PHD Gatlin BEGIN (managed; remove with the uninstaller)", "# PHD Gatlin END"
-MIN_VRAM_MIB = 12 * 1024       # gpt-oss-20b fit a 12 GB card with about 2 GB spare (Pin 0 boxes, Dec 22)
+MIN_VRAM_MIB = 11776           # a "12 GB" card reports a little under 12,288 MiB (an RTX 5070 reports 12,227); the model used 9,940-9,990 MiB on it
 MIN_RAM_MIB = 15 * 1024       # a "16 GB" PC reports about 15.6-15.9 GB after hardware reservations (measured 15,982 MiB on a 16 GB CI runner)
 MODEL_DISK_MIB = 14 * 1024
 
@@ -52,9 +52,9 @@ def hardware(install_dir=None, run=subprocess.run, ram_mib=None, free_mib=None):
     free = (shutil.disk_usage(install_dir or HERE).free // 1048576) if free_mib is None else free_mib
     best = max(gpus, key=lambda g: g["vram_mib"]) if gpus else None
     if best and best["vram_mib"] >= MIN_VRAM_MIB:
-        backend, verdict = "cuda", f"Fast: your {best['name']} ({best['vram_mib'] // 1024} GB) runs the expert model on the graphics card."
+        backend, verdict = "cuda", f"Fast: your {best['name']} ({round(best['vram_mib'] / 1024)} GB) runs the model on the graphics card."
     elif best:
-        backend, verdict = "cpu", (f"Your {best['name']} has {best['vram_mib'] // 1024} GB; the model needs about 12 GB on the card, so it will run on the processor instead. "
+        backend, verdict = "cpu", (f"Your {best['name']} has {round(best['vram_mib'] / 1024)} GB; the model needs about 12 GB on the card, so it will run on the processor instead. "
                                    "That works, but answers will be much slower (we have not measured how much slower yet).")
     else:
         backend, verdict = "cpu", "No NVIDIA graphics card found, so the model runs on the processor. That works, but answers will be much slower (not yet measured)."
