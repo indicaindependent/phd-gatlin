@@ -1,0 +1,11 @@
+name: Suggest an improvement
+description: An idea that would make PHD Gatlin better.
+labels: [idea]
+body:
+  - type: textarea
+    id: goal
+    attributes: {label: "What were you trying to do?"}
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes: {label: "What would help?"}

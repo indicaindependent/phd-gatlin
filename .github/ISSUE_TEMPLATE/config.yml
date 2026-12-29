@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/indicaindependent/phd-gatlin/security/advisories/new
+    about: Report it privately, please.
+  - name: An expert gave a wrong answer
+    url: https://github.com/indicaindependent/expert-belts/issues/new/choose
+    about: Belts live in the expert-belts repo.
