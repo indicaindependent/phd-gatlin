@@ -25,6 +25,7 @@ jobs:
       - run: python3 tests/run_launch_offline.py
       - run: python3 tests/run_wizard_offline.py
       - run: python3 tests/run_operator_offline.py
+      - run: python3 tests/run_admin_offline.py
   msi:
     runs-on: ubuntu-latest
     steps:
