@@ -6,7 +6,7 @@ server already on the port is reused, and a port held by something else stops th
 (never a second copy: a stale one once held 10 GB of graphics memory) -> the PHD Gatlin page over HTTPS -> the browser.
 Model flags mirror Pin 0's (web/server.py) so behaviour matches what has run on real boxes.
 """
-import json, os, socket, subprocess, sys, threading, time, urllib.request, webbrowser, importlib.util
+import json, os, re, socket, subprocess, sys, threading, time, urllib.request, webbrowser, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
 DATA = os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
@@ -16,6 +16,14 @@ CHAT_PORT, EMBED_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")), int(os.env
 
 class LaunchError(Exception):
     pass
+
+STARTED = {}    # name -> Popen of the model servers THIS launcher started (Quit stops only these)
+
+def _plog():
+    return _load("phd_log", os.path.join(APP, "harness", "phd_log.py"))
+
+def LOG():
+    return _plog().get("launcher", DATA)
 
 def _load(name, path):
     sp = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
@@ -60,12 +68,23 @@ def ensure_model(name, port, cmd, wait=600, popen=subprocess.Popen):
         return "reused"
     if port_open(port):
         raise LaunchError(f"Port {port} is in use by another program, so PHD Gatlin did not start a second model server. Close that program or restart the PC, then open PHD Gatlin again.")
-    log = open(os.path.join(DATA, f"{name}-server.log"), "ab")
+    path = os.path.join(DATA, f"{name}-server.log")
+    try:
+        if os.path.getsize(path) > 4_000_000: os.replace(path, path + ".1")   # keep model server logs size-capped
+    except OSError:
+        pass
+    log = open(path, "ab")
     flags = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW
-    popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags) if os.name == "nt" else popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
+    proc = popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags) if os.name == "nt" else popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
+    STARTED[name] = proc
     t0 = time.time()
     while time.time() - t0 < wait:
-        if healthy(port): return "started"
+        if healthy(port):
+            try: _plog().step(LOG(), "model.started", name=name, port=port, seconds=round(time.time() - t0, 1))
+            except Exception: pass
+            return "started"
+        if getattr(proc, "poll", lambda: None)() is not None:
+            raise LaunchError(f"The {name} model server stopped while starting (code {proc.poll()}). See {name}-server.log in {DATA}.")
         time.sleep(1)
     raise LaunchError(f"The {name} model did not come up within {wait // 60} minutes. See {name}-server.log in {DATA}.")
 
@@ -89,8 +108,94 @@ def _alive(pid):
     if os.name == "nt":
         out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
         return str(pid) in out
-    try: os.kill(pid, 0); return True
+    try: os.kill(pid, 0)
     except OSError: return False
+    try: return open(f"/proc/{pid}/stat").read().split(")")[-1].split()[0] != "Z"   # an exited child not yet reaped is not running
+    except (OSError, IndexError): return True
+
+# ------------------------------------------------------------------ an older copy still running (upgrade over the top)
+def running_info():
+    try: return json.load(open(os.path.join(DATA, "running.json")))
+    except (OSError, ValueError): return {}
+
+def _win_procs(run=subprocess.run):
+    """PID, parent, path and command line of python and llama-server processes (Windows), as plain dicts."""
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe' OR Name='python.exe' OR Name='llama-server.exe'\" | "
+          "Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress")
+    try:
+        out = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True, timeout=30).stdout.strip()
+        j = json.loads(out) if out else []
+        return j if isinstance(j, list) else [j]
+    except Exception:
+        return []
+
+def ours(p, app=None, data=None):
+    """Only PHD Gatlin's own processes: our launcher script, or a llama-server under our install or data folder."""
+    app = (app or APP).lower().rstrip("\\/"); data = (data or DATA).lower().rstrip("\\/")
+    install = re.split(r"[\\/](?=[^\\/]*$)", app)[0] if re.search(r"[\\/]", app) else app   # Program Files\PHD Gatlin (app's parent)
+    exe = str(p.get("ExecutablePath") or "").lower(); cmd = str(p.get("CommandLine") or "").lower()
+    if not install or not data: return False
+    if "phd_launch.py" in cmd and (app in cmd or exe.startswith(install)): return True
+    if exe.endswith("llama-server.exe") and (exe.startswith(data) or exe.startswith(install)): return True
+    return False
+
+def stop_old(pid, run=subprocess.run, procs=None, kill=None):
+    """Stop an older PHD Gatlin that is still running, and only its own processes. Returns the PIDs stopped."""
+    info = running_info(); stopped = []
+    if os.name == "nt":
+        plist = procs if procs is not None else _win_procs(run)
+        targets = {int(p["ProcessId"]) for p in plist if ours(p) and (int(p["ProcessId"]) == pid or "llama-server" in str(p.get("ExecutablePath") or "").lower())}
+        targets |= {int(x) for x in (info.get("children") or [])}
+        for t in sorted(targets):
+            (kill or (lambda q: run(["taskkill", "/PID", str(q), "/T", "/F"], capture_output=True, text=True)))(t); stopped.append(t)
+    else:
+        import signal
+        for t in [pid] + [int(x) for x in (info.get("children") or [])]:
+            try: (kill or (lambda q: os.kill(q, signal.SIGTERM)))(t); stopped.append(t)
+            except OSError: pass
+    t0 = time.time()
+    while time.time() - t0 < 15 and _alive(pid): time.sleep(0.5)
+    try: os.remove(os.path.join(DATA, "running.json"))
+    except OSError: pass
+    try: _plog().step(LOG(), "upgrade.stopped_old", old_version=info.get("version") or "0.2.0 or earlier", stopped=len(stopped))
+    except Exception: pass
+    return stopped
+
+def quit_app(lock=None, exit=os._exit):
+    """Quit button: stop the model servers this launcher started, clear the run file and the lock, then exit."""
+    for name, proc in list(STARTED.items()):
+        try:
+            proc.terminate(); proc.wait(timeout=8)
+        except Exception:
+            try: proc.kill()
+            except Exception: pass
+        STARTED.pop(name, None)
+    try: os.remove(os.path.join(DATA, "running.json"))
+    except OSError: pass
+    if lock: lock.release()
+    try: _plog().step(LOG(), "quit.done")
+    except Exception: pass
+    exit(0)
+
+def recheck_after_upgrade(cfg, setup):
+    """First start of a new version on a PC that finished setup before: check the hardware again and offer a better engine."""
+    ver = _version()
+    if cfg.get("app_version") == ver: return cfg
+    if cfg.get("setup_complete"): cfg["upgraded_from"] = cfg.get("app_version") or "0.2.0 or earlier"
+    try:
+        hw = setup.hardware(DATA)
+        cfg["hardware_check"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "suggested": hw.get("backend"), "verdict": hw.get("verdict")}
+        cur = cfg.get("backend") or "cpu"
+        if hw.get("backend") and hw["backend"] != cur and RANK.get(hw["backend"], 0) > RANK.get(cur, 0):
+            cfg["engine_offer"] = {"backend": hw["backend"], "verdict": hw.get("verdict")}
+        _plog().step(LOG(), "upgrade.hardware_checked", from_version=cfg.get("upgraded_from"), to_version=ver, current=cur, suggested=hw.get("backend"))
+    except Exception as e:
+        try: _plog().fail(LOG(), "upgrade.hardware_check_failed", e)
+        except Exception: pass
+    cfg["app_version"] = ver
+    return cfg
+
+RANK = {"cpu": 0, "vulkan": 1, "cuda": 2}
 
 def url_for(port):
     return "https://phd.home.arpa/" if port == 443 else f"https://phd.home.arpa:{port}/"
@@ -98,17 +203,41 @@ def url_for(port):
 def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443, 8443), wait=600, serve_forever=True):
     os.makedirs(DATA, exist_ok=True)
     lock = Lock(os.path.join(DATA, "launcher.lock"))
-    cfg = settings()
+    cfg = settings(); t_start = time.time()
     if not lock.acquire():
-        u = cfg.get("url") or url_for(web_ports[0]); open_browser(u); return {"status": "already running", "url": u}
+        info = running_info()
+        if info.get("version") == _version():
+            u = cfg.get("url") or url_for(web_ports[0]); open_browser(u); return {"status": "already running", "url": u}
+        try: pid = int(open(lock.path).read().strip() or 0)
+        except (OSError, ValueError): pid = 0
+        stop_old(pid)
+        if not lock.acquire(): raise LaunchError("An older PHD Gatlin is still running and could not be stopped. Restart the PC, then open PHD Gatlin again.")
     try:
         setup = _load("phd_setup", os.path.join(HERE, "phd_setup.py")); cdir = os.path.join(DATA, "certs")
         if setup.leaf_needs_renewal(cdir): setup.make_ca(cdir)
-        bdir = os.path.join(DATA, "belts"); belts = os.path.isdir(bdir) and any(os.path.isdir(os.path.join(bdir, n)) for n in os.listdir(bdir))
-        states = {name: ensure_model(name, port, cmd, wait=wait, popen=popen) for name, (port, cmd) in model_cmds(cfg).items() if name != "embed" or belts}   # no belts: no embedder
+        cfg = recheck_after_upgrade(cfg, setup)
+        bdir = os.path.join(DATA, "belts"); belts = os.path.isdir(bdir) and any(os.path.isdir(os.path.join(bdir, n)) and not n.startswith(".") for n in os.listdir(bdir))
+        cmds = model_cmds(cfg); states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
+        notices = []
+        emb_file = cmds["embed"][1][cmds["embed"][1].index("-m") + 1]
+        if belts and os.path.exists(emb_file):
+            try: states["embed"] = ensure_model("embed", *cmds["embed"], wait=min(wait, 180), popen=popen)
+            except LaunchError as e:   # a broken embedder never stops the app: start without belts and explain
+                states["embed"] = "failed"; notices.append(str(e))
+                try: _plog().fail(LOG(), "model.embed_failed", e)
+                except Exception: pass
+        elif belts:
+            states["embed"] = "missing"
+        cfg["notices"] = notices
         os.environ["PHD_HOME"] = DATA; os.environ["PHD_TLS_CERT"] = os.path.join(cdir, "leaf.crt"); os.environ["PHD_TLS_KEY"] = os.path.join(cdir, "leaf.key")
-        os.environ["PHD_CHAT_PORT"], os.environ["PHD_EMBED_PORT"] = str(CHAT_PORT), str(EMBED_PORT)
+        os.environ["PHD_CHAT_PORT"], os.environ["PHD_EMBED_PORT"] = str(CHAT_PORT), str(EMBED_PORT); os.environ["PHD_REQUIRE_EMBED"] = "1"
+        json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
         web = _load("phd_server", os.path.join(APP, "web", "phd_server.py"))
+        web.ON_QUIT = lambda: quit_app(lock)
+        def start_embed():
+            try: return ensure_model("embed", *model_cmds(settings())["embed"], wait=180, popen=popen) in ("started", "reused")
+            except LaunchError: return False
+        web.START_EMBED = start_embed
         srv = None
         for p in web_ports:
             if port_open(p): continue
@@ -117,6 +246,10 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
         if srv is None: raise LaunchError("No free port for the PHD Gatlin page (tried " + ", ".join(map(str, web_ports)) + ").")
         u = url_for(srv.server_address[1]); cfg["url"] = u
         json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        json.dump({"pid": os.getpid(), "version": _version(), "url": u, "children": [getattr(p, "pid", None) for p in STARTED.values() if getattr(p, "pid", None)]},
+                  open(os.path.join(DATA, "running.json"), "w"))
+        try: _plog().step(LOG(), "launch.ready", seconds=round(time.time() - t_start, 1), engine=cfg.get("backend"), models=states, url_port=srv.server_address[1])
+        except Exception: pass
         threading.Thread(target=srv.serve_forever, daemon=True).start(); open_browser(u)
         res = {"status": "running", "url": u, "models": states, "server": srv, "lock": lock}
         if serve_forever:
@@ -130,11 +263,10 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
 
 def report_failure(e):
     """The Start menu uses pythonw (no console), so a start-up problem must be shown in a window and logged."""
-    msg = f"PHD Gatlin could not start: {e}"
+    msg = f"PHD Gatlin could not start: {e}\n\nTo get help: Start menu > PHD Gatlin - save log for support, then send that file."
     try:
-        os.makedirs(DATA, exist_ok=True)
-        with open(os.path.join(DATA, "launcher.log"), "a", encoding="utf-8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
-    except OSError:
+        os.makedirs(DATA, exist_ok=True); _plog().fail(LOG(), "launch.failed", e)
+    except Exception:
         pass
     if sys.stderr: print(msg, file=sys.stderr)
     if os.name == "nt" and sys.executable.lower().endswith("pythonw.exe"):
@@ -168,6 +300,11 @@ def _version():
 OPERATOR_TEXT = "I am installing PHD Gatlin on my own computer and I am the operator of this installation."
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--support-zip":   # Start menu: works even when PHD Gatlin will not start
+        path = _plog().save_support_zip(DATA)
+        if os.name == "nt": subprocess.run(["explorer", "/select,", path])
+        else: print(path)
+        sys.exit(0)
     cfg = silent_acceptance(settings())
     if not cfg.get("setup_complete") or not (cfg.get("operator") or {}).get("accepted"):
         first_run(); sys.exit(0)

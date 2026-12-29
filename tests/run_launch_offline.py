@@ -29,7 +29,7 @@ exe = os.path.join(llama, "llama-server"); open(exe, "w").write(STUB); os.chmod(
 cp, ep, wp1, wp2 = free(), free(), free(), free()
 os.environ.update(PHD_HOME=data, PHD_LLAMA_DIR=llama, PHD_CHAT_PORT=str(cp), PHD_EMBED_PORT=str(ep))
 sp = importlib.util.spec_from_file_location("phd_launch", os.path.join(ROOT, "windows", "phd_launch.py")); L = importlib.util.module_from_spec(sp); sp.loader.exec_module(L)
-os.makedirs(os.path.join(data, "models")); F.make_belt(os.path.join(data, "belts", "home-front"))
+os.makedirs(os.path.join(data, "models")); open(os.path.join(data, "models", "embeddinggemma-300M-Q8_0.gguf"), "wb").close(); F.make_belt(os.path.join(data, "belts", "home-front"))
 json.dump({"backend": "cuda"}, open(os.path.join(data, "settings.json"), "w"))
 opened = []; procs = []
 def popen(cmd, **k): p = subprocess.Popen(cmd, **k); procs.append(p); return p
@@ -52,7 +52,7 @@ r3 = L.launch(open_browser=opened.append, popen=popen, web_ports=(wp1, wp2), wai
 t("after a restart of the page, healthy model servers are reused, never doubled", r3["models"] == {"chat": "reused", "embed": "reused"} and len(procs) == 2, r3.get("models"))
 starts = [open(os.path.join(tmp, f"started-{p}")).read().count("\n") for p in (cp, ep)]
 t("each model server was started exactly once overall", starts == [1, 1], starts)
-r3["server"].shutdown(); r3["lock"].release()
+r3["server"].shutdown(); r3["server"].server_close(); r3["lock"].release()
 for p in procs: p.terminate()
 for p in procs: p.wait(timeout=10)
 
@@ -63,5 +63,37 @@ t("a failed launch releases its lock", not os.path.exists(os.path.join(data, "la
 blocker.close()
 open(os.path.join(data, "launcher.lock"), "w").write("999999")
 lk = L.Lock(os.path.join(data, "launcher.lock")); t("a stale lock from a crashed launcher is cleared", lk.acquire()); lk.release()
+
+# ---- 0.3.0: belts without the routing model never stop the app
+os.remove(os.path.join(data, "models", "embeddinggemma-300M-Q8_0.gguf")); procs.clear(); L.STARTED.clear()
+r4 = L.launch(open_browser=opened.append, popen=popen, web_ports=(wp1, wp2), wait=30, serve_forever=False)
+t("belts installed but no routing model: the app still starts (chat only) and says why", r4["status"] == "running" and r4["models"] == {"chat": "started", "embed": "missing"}, r4.get("models"))
+t("a run file records this version and the model servers it started", json.load(open(os.path.join(data, "running.json"))).get("version") == L._version() and len(json.load(open(os.path.join(data, "running.json")))["children"]) == 1)
+exits = []
+L.quit_app(r4["lock"], exit=exits.append); r4["server"].shutdown(); r4["server"].server_close()
+t("Quit stops the model servers this app started, clears the run file and lock, then exits", exits == [0] and all(p.poll() is not None for p in procs) and not L.STARTED
+  and not os.path.exists(os.path.join(data, "running.json")) and not os.path.exists(os.path.join(data, "launcher.lock")), (exits, [p.poll() for p in procs]))
+# ---- an older copy still running is stopped, then the new one starts
+old = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+open(os.path.join(data, "launcher.lock"), "w").write(str(old.pid)); json.dump({"pid": old.pid, "version": "0.2.0", "children": []}, open(os.path.join(data, "running.json"), "w"))
+procs.clear(); L.STARTED.clear()
+r5 = L.launch(open_browser=opened.append, popen=popen, web_ports=(wp1, wp2), wait=30, serve_forever=False)
+t("an older running version is stopped and the new version starts instead of opening the old page", old.wait(timeout=20) is not None and r5["status"] == "running", r5.get("status"))
+r5["server"].shutdown(); r5["server"].server_close(); L.quit_app(r5["lock"], exit=lambda c: None)
+# ---- first start after an upgrade checks the hardware again and offers a better engine
+class FakeSetup:
+    @staticmethod
+    def hardware(d): return {"backend": "cuda", "verdict": "Fast: your test card runs the model on the graphics card."}
+c = L.recheck_after_upgrade({"backend": "cpu", "setup_complete": True}, FakeSetup)
+t("after an upgrade the hardware is checked again and a better engine is offered", c.get("upgraded_from") == "0.2.0 or earlier" and c.get("engine_offer", {}).get("backend") == "cuda" and c.get("app_version") == L._version(), c)
+c2 = L.recheck_after_upgrade(dict(c), FakeSetup)
+t("the check runs once per version", c2 == c)
+t("ours() only matches PHD Gatlin's own processes", L.ours({"ExecutablePath": r"c:\\program files\\phd gatlin\\python\\pythonw.exe", "CommandLine": r"pythonw c:\\program files\\phd gatlin\\app\\windows\\phd_launch.py"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\users\\x\\appdata\\local\\phd gatlin")
+  and L.ours({"ExecutablePath": r"c:\\users\\x\\appdata\\local\\phd gatlin\\llama\\llama-server.exe"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\users\\x\\appdata\\local\\phd gatlin")
+  and not L.ours({"ExecutablePath": r"c:\\tools\\llama\\llama-server.exe"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\users\\x\\appdata\\local\\phd gatlin")
+  and not L.ours({"ExecutablePath": r"c:\\python\\python.exe", "CommandLine": "python other.py"}, app=r"c:\\program files\\phd gatlin\\app", data=r"c:\\x"))
+for p in procs:
+    try: p.terminate()
+    except Exception: pass
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)

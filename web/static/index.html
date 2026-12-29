@@ -9,7 +9,7 @@
 </head>
 <body>
 <details id="help" class="help noprint">
-  <summary>Need help now? <span>PHD Gatlin can miss quiet signs that someone is in danger. Don't wait for it to notice.</span></summary>
+  <summary>Need help now? <span>PHD Gatlin does not watch for danger. If someone may be at risk, get help now.</span></summary>
   <ul>
     <li><b>Danger or a medical emergency</b> <a href="tel:911">Call 911</a></li>
     <li><b>Thinking about suicide or self-harm, or in crisis</b> <a href="tel:988">Call 988</a> or <a href="sms:988">text 988</a></li>
@@ -20,7 +20,7 @@
 </details>
 <div id="signin" class="signin" hidden>
   <form id="lf" class="card">
-    <p class="kicker">PHD GATLIN . EXPERTS AT HOME</p>
+    <p class="kicker">PHD GATLIN . OFFLINE LOCAL AI TOOL</p>
     <h1>Sign in</h1>
     <p class="small">Once per browser, then you stay signed in for 30 days on this PC.</p>
     <label>Passphrase <input id="p" type="password" autocomplete="current-password" required></label>
@@ -35,8 +35,22 @@
     <span id="loaded" class="small"></span>
     <span class="grow"></span>
     <button id="reload" class="ghost" title="Load belts again from disk">Reload belts</button>
+    <button id="belts-btn" class="ghost" aria-haspopup="dialog">Belts</button>
+    <a id="support" class="ghost button" href="/api/support-zip" download="PHD-Gatlin-support.zip">Save log for support</a>
     <button id="out" class="ghost">Sign out</button>
+    <button id="quit" class="ghost" hidden>Quit</button>
   </header>
+  <div id="notices" class="notice" role="status" hidden></div>
+  <dialog id="beltdlg" aria-labelledby="beltdlg-h">
+    <h2 id="beltdlg-h">Belts</h2>
+    <p class="small">Belts are optional add-ons. PHD Gatlin works without them.</p>
+    <ul id="beltlist" class="beltlist"></ul>
+    <label class="filebtn">Add belts (choose one or more .zip files) <input id="beltzip" type="file" accept=".zip,application/zip" multiple></label>
+    <p id="beltmsg" class="small" role="status"></p>
+    <p id="embedmsg" class="small" role="status"></p>
+    <button id="embed-dl" class="ghost" hidden>Download routing model</button>
+    <div class="row"><span class="grow"></span><button id="beltdlg-close">Close</button></div>
+  </dialog>
 
   <section class="beltbar" aria-label="Loaded belt">
     <ol id="belt" class="rounds"></ol>
@@ -44,7 +58,7 @@
   </section>
 
   <div class="cols">
-    <aside class="drum card" aria-label="Library">
+    <aside id="drum" class="drum card" aria-label="Library">
       <h2>Drum</h2>
       <p class="small">Every expert on your loaded belts, by stack.</p>
       <div id="stacks"></div>

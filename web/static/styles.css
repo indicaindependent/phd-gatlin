@@ -1,9 +1,9 @@
-:root{--bg:#0B1015;--card:#152029;--line:#2B3A48;--fg:#E9EFF5;--mut:#9AA9B7;--amb:#F5A524;--grn:#4ADE80;--blu:#60A5FA;--red:#F87171}
+:root{--on-accent:#0B1015;--bg:#0B1015;--card:#152029;--line:#2B3A48;--fg:#E9EFF5;--mut:#9AA9B7;--amb:#F5A524;--grn:#4ADE80;--blu:#60A5FA;--red:#F87171}
 @media (prefers-color-scheme: light){:root{--bg:#F7F9FB;--card:#FFFFFF;--line:#C9D3DC;--fg:#0B1015;--mut:#4A5866;--amb:#B45309;--grn:#15803D;--blu:#1D4ED8;--red:#B91C1C}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-button{background:var(--grn);color:#0B1015;border:0;border-radius:6px;padding:.55rem 1rem;font:700 .95rem system-ui,sans-serif;cursor:pointer}
-button.ghost{background:transparent;color:var(--fg);border:2px solid var(--line)}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,a.button{background:var(--grn);color:var(--on-accent);text-decoration:none;display:inline-block;border:0;border-radius:6px;padding:.55rem 1rem;font:700 .95rem system-ui,sans-serif;cursor:pointer}
+button.ghost,a.button.ghost{background:transparent;color:var(--fg);border:2px solid var(--line)}
 button.danger{border-color:var(--red)}
 button.link{background:none;border:0;color:var(--blu);padding:0;font:600 1rem system-ui,sans-serif;text-align:left}
 button:disabled{opacity:.6;cursor:wait}
@@ -76,3 +76,14 @@ html{scroll-padding-top:4rem}
 .help a{color:var(--fg);font-weight:800;font-size:1.2rem;text-decoration:underline;display:inline-block;padding:.3rem 0}
 .help p{margin:0;padding:.5rem 1rem .8rem;font-size:1rem}
 .help summary span{font:600 1rem/1.4 system-ui,sans-serif;margin-left:.5rem}
+
+.cols.nodrum{grid-template-columns:minmax(0,1fr) 20rem}
+@media (max-width:1000px){.cols.nodrum{grid-template-columns:1fr}}
+.bar{flex-wrap:wrap}
+.notice{margin:.6rem 1rem 0;padding:.7rem 1rem;border:2px solid var(--amb);border-left-width:10px;border-radius:8px;background:var(--card)}
+dialog{background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:10px;max-width:40rem;width:calc(100% - 2rem);padding:1.2rem}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.beltlist{list-style:none;padding:0;margin:.6rem 0}.beltlist li{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.filebtn{display:block;margin:.8rem 0;font-weight:700}.filebtn input{margin-top:.4rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.quitmsg{max-width:36rem;margin:20vh auto;font-size:1.1rem}
