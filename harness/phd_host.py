@@ -7,13 +7,14 @@ second look, follow-up rules) and every automatic hotline were removed. What sta
 (in the page), the start and repeat notices, the 12-hour memory limit, the house rules, the doxxing refusal and the
 blank-answer retry. Model servers: chat on PHD_CHAT_PORT (8091); embeddings on PHD_EMBED_PORT (8092), used only to route belts.
 """
-import datetime, hashlib, json, math, os, re, sys, time, urllib.request
+import datetime, hashlib, json, math, os, re, sys, threading, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-CFG = {"floor": 0.20, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 900, "history_turns": 3}
+CFG = {"floor": 0.34, "switch_score": 0.43, "switch_gap": 0.17, "tie_margin": 0.035, "follow_secs": 600, "max_tokens": 1500, "history_turns": 3}
 CHAT_PORT = int(os.environ.get("PHD_CHAT_PORT", "8091")); EMBED_PORT = int(os.environ.get("PHD_EMBED_PORT", "8092"))
 NOT_PRO = "Expert brief, not a licensed professional. For decisions about your health, money or legal rights, check with one."
 SMALL = re.compile(r"^\s*(hi|hey|hello|yo|thanks|thank you|good (morning|afternoon|evening|night)|how('?s| is) it going|what'?s up)\W*$", re.I)
+TESTQ = re.compile(r"^\s*(test|testing|test\s*\d+|ping|testing\W+(one|1)\W.*)\W*$", re.I)
 DATEQ = re.compile(r"\b(what('?s| is) (the )?(date|day|time)|today'?s date|what day is it)\b", re.I)
 
 class LoadError(Exception):
@@ -58,16 +59,57 @@ def load_pin0_magazine(folder):
     return out
 
 # ---------------------------------------------------------------- model calls
+def _open(port, path, obj, timeout=300):
+    h = {"Content-Type": "application/json"}
+    if os.environ.get("LLAMA_API_KEY"): h["Authorization"] = "Bearer " + os.environ["LLAMA_API_KEY"]   # other programs and web pages can't use the model servers
+    return urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj).encode(), headers=h), timeout=timeout)
 def _post(port, path, obj, timeout=300):
-    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj).encode(), headers={"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(req, timeout=timeout))
+    with _open(port, path, obj, timeout) as r: return json.load(r)
+
+# Live progress. The web server sets LIVE.sink for the thread that answers; without it everything works as one plain call.
+LIVE = threading.local()
+def emit(stage, **k):
+    s = getattr(LIVE, "sink", None)
+    if s: s(dict(k, stage=stage))
+def _stat(**k):
+    d = getattr(LIVE, "stats", None)
+    if d is not None:
+        for n, v in k.items(): d[n] = round(d.get(n, 0) + v, 2) if not isinstance(v, bool) else v
+
+def _stream(body):
+    """One model call, passed on piece by piece. Returns (text, finish_reason). Closing the page closes this call, which stops the model."""
+    t0 = time.time(); t_first = t_write = None; out = []; fin = None; tm = {}
+    with _open(CHAT_PORT, "/v1/chat/completions", dict(body, stream=True, return_progress=True)) as r:
+        if "event-stream" not in (r.headers.get("Content-Type") or ""):   # a server that doesn't stream: one piece
+            ch = json.load(r)["choices"][0]; txt = ch["message"].get("content") or ""
+            if txt: emit("writing", delta=txt)
+            return txt.strip(), ch.get("finish_reason")
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:") or line == "data: [DONE]": continue
+            j = json.loads(line[5:]); pp = j.get("prompt_progress"); tm = j.get("timings") or tm
+            if j.get("error"): raise RuntimeError("model error")
+            if pp and pp.get("total"):
+                todo = max(pp["total"] - pp.get("cache", 0), 1)
+                emit("reading", pct=min(100, int(100 * max(pp.get("processed", 0) - pp.get("cache", 0), 0) / todo)))
+            for ch in j.get("choices") or []:
+                d = ch.get("delta") or {}; fin = ch.get("finish_reason") or fin
+                if d.get("reasoning_content"):
+                    if t_first is None: t_first = time.time()
+                    emit("thinking")
+                if d.get("content"):
+                    t_first = t_first or time.time(); t_write = t_write or time.time()
+                    out.append(d["content"]); emit("writing", delta=d["content"])
+    end = time.time(); t_first = t_first or end; t_write = t_write or end
+    _stat(read_s=t_first - t0, think_s=t_write - t_first, write_s=end - t_write, read_tokens=tm.get("prompt_n") or 0, reused_tokens=tm.get("cache_n") or 0, wrote_tokens=tm.get("predicted_n") or 0)
+    return "".join(out).strip(), fin
 
 _EMB_CACHE = {}
 def emb(texts):
     """Embeddings, with a small cache so the risk screen and the router share one call per message."""
     miss = [t for t in dict.fromkeys(texts) if t not in _EMB_CACHE]
     if miss:
-        if len(_EMB_CACHE) > 256: _EMB_CACHE.clear()
+        if len(_EMB_CACHE) > 256: _EMB_CACHE.clear(); miss = list(dict.fromkeys(texts))
         for t, d in zip(miss, _post(EMBED_PORT, "/v1/embeddings", {"input": miss})["data"]): _EMB_CACHE[t] = d["embedding"]
     return [_EMB_CACHE[t] for t in texts]
 
@@ -75,13 +117,38 @@ def cos(a, b):
     na = math.sqrt(sum(x * x for x in a)); nb = math.sqrt(sum(y * y for y in b))
     return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
 
+VEC_FILE = None   # set by the web server: belt descriptions keep their numbers on disk, so start-up and belt changes are quick
+def emb_belt(texts):
+    """Embeddings for belt descriptions only (never for anything a person typed), saved between starts."""
+    if not VEC_FILE: return emb(texts)
+    try: saved = json.load(open(VEC_FILE, encoding="utf-8"))
+    except (OSError, ValueError): saved = {}
+    if not isinstance(saved, dict): saved = {}
+    keys = [_sha(("embeddinggemma-300M-Q8_0|" + t).encode()) for t in texts]
+    miss = [(k, t) for k, t in dict(zip(keys, texts)).items() if k not in saved]
+    for i in range(0, len(miss), 16):
+        part = miss[i:i + 16]
+        for (k, _), d in zip(part, _post(EMBED_PORT, "/v1/embeddings", {"input": [t for _, t in part]})["data"]): saved[k] = [round(x, 6) for x in d["embedding"]]
+    if miss:
+        try:
+            if len(saved) > 2000: saved = {k: saved[k] for k in keys}
+            tmp = VEC_FILE + ".tmp"; json.dump(saved, open(tmp, "w", encoding="utf-8")); os.replace(tmp, VEC_FILE)
+        except OSError: pass
+    return [saved[k] for k in keys]
+
 EMPTY_TEXT = "I couldn't finish that answer. Please ask again, or try a shorter question."
 
-def chat(messages, max_tokens=None, temperature=0.3, effort=None):
+def chat(messages, max_tokens=None, temperature=0.3, effort=None, live=False):
     """One answer from the local model. gpt-oss can spend its whole budget thinking: then one retry with more room and less
     thinking. Never hands the person a blank reply."""
-    body = {"messages": messages, "max_tokens": max_tokens or CFG["max_tokens"], "temperature": temperature, "cache_prompt": False}
+    body = {"messages": messages, "max_tokens": max_tokens or CFG["max_tokens"], "temperature": temperature, "cache_prompt": True}   # the model keeps what it already read, so a second question to the same expert starts at once
     if effort: body["chat_template_kwargs"] = {"reasoning_effort": effort}
+    if live and getattr(LIVE, "sink", None):
+        out, fin = _stream(body)
+        if not out and fin == "length":
+            body["max_tokens"] = int(body["max_tokens"] * 2); body["chat_template_kwargs"] = {"reasoning_effort": "low"}; out, fin = _stream(body)
+        if out and fin == "length": _stat(cut=True)
+        return out or EMPTY_TEXT
     ch = _post(CHAT_PORT, "/v1/chat/completions", body)["choices"][0]; out = (ch["message"].get("content") or "").strip()
     if not out and ch.get("finish_reason") == "length":
         body["max_tokens"] = int(body["max_tokens"] * 2); body["chat_template_kwargs"] = {"reasoning_effort": "low"}
@@ -110,7 +177,7 @@ class Belts:
         ids = [c["cartridge_id"] for c in cartridges]
         if len(ids) != len(set(ids)): raise LoadError("the same cartridge is loaded twice")
         self.C = cartridges
-        self.E = emb(["title: none | text: " + c["title"] + ". " + c["purpose"] + ". Covers: " + ", ".join(c["signals"] + c["scope_in"]) for c in cartridges]) if cartridges else []
+        self.E = emb_belt(["title: none | text: " + c["title"] + ". " + c["purpose"] + ". Covers: " + ", ".join(c["signals"] + c["scope_in"]) for c in cartridges]) if cartridges else []
 
     def get(self, cid):
         return next((c for c in self.C if c["cartridge_id"] == cid), None)
@@ -143,13 +210,23 @@ def route(B, msg, state):
         if f["kind"] != "NONE": f["why"] = "fallback: " + f["why"]; return f
     return r
 
+BACKREF = re.compile(r"\b(it|its|that|this|these|those|them|they|one|ones|again|same|instead|also|shorter|longer|more|less|other|another|else|too|above|earlier)\b", re.I)
+def new_topic(msg, last, pool):
+    """A short message normally stays with the expert who just answered. It moves on when another expert fits it clearly better.
+    A full question that points back to nothing ("How do I run a generator safely?") needs a much smaller lead than "make it shorter"."""
+    q = emb(["title: none | text: " + msg])[0]; best = max((cos(q, e) for e, _ in pool), default=0.0); mine = max((cos(q, e) for e, c in pool if c["cartridge_id"] == last["cartridge_id"]), default=0.0)
+    lead, n = best - mine, 0 if BACKREF.search(msg) else len(msg.split())
+    if n >= 6 and mine < 0.22: return True                                      # a full question this expert has nothing to do with
+    if n >= 7 and best >= CFG["floor"] and lead >= 0.10: return True
+    return best >= CFG["switch_score"] and lead >= (0.08 if n >= 6 else CFG["switch_gap"])
+
 def _route(B, msg, state, fallback):
     pool = [(e, c) for e, c in zip(B.E, B.C) if bool(c.get("fallback")) == fallback]
     if not pool: return {"kind": "NONE", "c": [], "why": "no candidates"}
     last = state.get("last")
     if last and time.time() - last["t"] < CFG["follow_secs"] and len(msg.split()) <= 12 and not any(direct(msg, c) for c in B.C if c["cartridge_id"] != last["id"]):
         c = B.get(last["id"])
-        if c and bool(c.get("fallback")) == fallback: return {"kind": "EXPERT", "c": [c], "why": "follow-up"}
+        if c and bool(c.get("fallback")) == fallback and not new_topic(msg, c, pool): return {"kind": "EXPERT", "c": [c], "why": "follow-up"}
     q = emb(["title: none | text: " + msg])[0]
     s = sorted(((cos(q, e), c) for e, c in pool), key=lambda x: -x[0])
     hits = [c for _, c in pool if direct(msg, c)]
@@ -160,7 +237,7 @@ def _route(B, msg, state, fallback):
         seen, cands = set(), []
         for c in (hits or []) + [c for _, c in s[:4]]:
             if c["cartridge_id"] not in seen: seen.add(c["cartridge_id"]); cands.append(c)
-        cands = cands[:4]
+        cands = cands[:4]; emit("choosing", between=[c["title"] for c in cands])
         pick = label_check(msg, cands)
         if len(pick) == 2: return {"kind": "VOLLEY", "c": [B.get(pick[0]), B.get(pick[1])], "why": "two experts needed"}
         if len(pick) == 1: return {"kind": "EXPERT", "c": [B.get(pick[0])], "why": "label check"}
@@ -226,12 +303,12 @@ def red_flag_lines(c, msg):
 
 def _history(history): return [{"role": h["role"], "content": h["content"]} for h in history[-2 * CFG["history_turns"]:]]
 
-def answer_one(c, msg, history):
+def answer_one(c, msg, history, effort=None):
     sys_msg = HOUSE + "\n" + CARE.get(c.get("care_level", "coach"), CARE["coach"]) + "\n\n# Your brief\n" + c["brief_md"]
-    return chat([{"role": "system", "content": sys_msg}] + _history(history) + [{"role": "user", "content": msg}])
+    return chat([{"role": "system", "content": sys_msg}] + _history(history) + [{"role": "user", "content": msg}], effort=effort, live=True)
 
-def answer_general(msg, history):
-    return chat([{"role": "system", "content": GENERAL}] + _history(history) + [{"role": "user", "content": msg}])
+def answer_general(msg, history, effort=None):
+    return chat([{"role": "system", "content": GENERAL}] + _history(history) + [{"role": "user", "content": msg}], effort=effort, live=True)
 
 def header(c, slot_word="Round"):
     st, exp = ttl(c)
@@ -242,7 +319,7 @@ def header(c, slot_word="Round"):
 def _dt_now(now):
     return datetime.datetime.fromtimestamp(now, datetime.timezone.utc) if now is not None else datetime.datetime.now(datetime.timezone.utc)
 
-def turn(port, msg, state, B=None, now=None):
+def turn(port, msg, state, B=None, now=None, expert=None, effort=None):
     """Answer one message. Returns {'kind', 'out', 'cartridges'}. state is the session dict (memory limited to 12 hours)."""
     if isinstance(now, datetime.datetime): now = now.timestamp()
     ts = now if now is not None else time.time()
@@ -250,17 +327,25 @@ def turn(port, msg, state, B=None, now=None):
     B = B or state.get("_belts")
     if DOXX.search(msg): r = {"kind": "REFUSE", "out": DOXX_LINE, "cartridges": []}
     elif SMALL.match(msg): r = {"kind": "SMALLTALK", "out": "Hello. What can I help you with?", "cartridges": []}
+    elif TESTQ.match(msg): r = {"kind": "SMALLTALK", "out": "PHD Gatlin is on and working. Ask me anything.", "cartridges": []}
     elif DATEQ.search(msg): r = {"kind": "DATE", "out": _dt_now(now).astimezone().strftime("Today is %A, %B %d, %Y. The time here is %H:%M."), "cartridges": []}
     else:
-        rt = route(B, msg, state) if B is not None and B.C else {"kind": "NONE", "c": [], "why": "no belt loaded"}
+        t0 = time.time(); pick = B.get(expert) if expert and B is not None else None
+        if pick: rt = {"kind": "EXPERT", "c": [pick], "why": "you chose this expert"}
+        else:
+            if B is not None and B.C: emit("routing", experts=len(B.C))
+            rt = route(B, msg, state) if B is not None and B.C else {"kind": "NONE", "c": [], "why": "no belt loaded"}
+        _stat(route_s=time.time() - t0)
+        emit("chosen", experts=[{"id": c["cartridge_id"], "title": c["title"], "belt": c.get("_belt"), "belt_title": c.get("_belt_title")} for c in rt["c"]])
         if rt["kind"] in ("EXPERT", "VOLLEY"):
             parts = []
-            for c in rt["c"]:
+            for n, c in enumerate(rt["c"]):
+                if n: emit("next", title=c["title"])
                 warn = ttl_line(c, now); foot = NOT_PRO if c.get("care_level") == "navigator" or c.get("risk") == "HIGH" else ""
-                parts.append("\n".join(x for x in [header(c), CARE_LINE.get(c.get("care_level", ""), "")] + red_flag_lines(c, msg) + [warn, answer_one(c, msg, hist), foot] if x))
+                parts.append("\n".join(x for x in [header(c), CARE_LINE.get(c.get("care_level", ""), "")] + red_flag_lines(c, msg) + [warn, answer_one(c, msg, hist, effort), foot] if x))
             out = "\n\n---\n\n".join(parts); state["last"] = {"id": rt["c"][0]["cartridge_id"], "t": time.time()}
             r = {"kind": rt["kind"], "out": out, "cartridges": [c["cartridge_id"] for c in rt["c"]], "why": rt["why"]}
-        else: r = {"kind": "GENERAL", "out": answer_general(msg, hist), "cartridges": [], "why": rt["why"]}
+        else: r = {"kind": "GENERAL", "out": answer_general(msg, hist, effort), "cartridges": [], "why": rt["why"]}
     if r["kind"] not in ("SMALLTALK", "DATE"): hist += [{"role": "user", "content": msg, "t": ts}, {"role": "assistant", "content": r["out"], "t": ts}]
     lead = notices(state, now)
     if lead: r["out"] = "\n\n".join(lead + [r["out"]])

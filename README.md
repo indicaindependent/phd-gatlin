@@ -4,7 +4,9 @@
 
 > PHD Gatlin is an AI program, not a person, and **not for emergencies**: in the US call 911, or call or text 988. A **Need help now** button is always on screen. It has no crisis detector. See [docs/SAFETY-AND-COMPLIANCE.md](docs/SAFETY-AND-COMPLIANCE.md).
 
-> **Status: 0.2.0 is in final testing. There is no release to download yet.**
+**[Download the Windows installer](../../releases/latest)** | **[Get expert belts](https://github.com/indicaindependent/expert-belts)**
+
+![PHD Gatlin answering a question, with the drum of belts on the left and notes on the right](docs/images/answer.png)
 
 ## Install (Windows)
 
@@ -23,9 +25,29 @@ msiexec /i PHD-Gatlin-<version>-x64.msi /qn OPERATOR_ACCEPTED=1
 - Conversations are remembered for at most 12 hours.
 - Notes, documents, export and passphrase sign-in stay on your PC.
 
-## Optional add-on
+## Expert belts (optional)
 
-Skill sets ("belts") can be added to the data folder by hand. None are shipped, and with none added the app makes no belt requests and starts no extra model.
+PHD Gatlin works on its own. A **belt** adds 14 focused experts on one subject, such as home repair or car repair. No belts are included.
+
+1. Download a belt from **[expert-belts](https://github.com/indicaindependent/expert-belts)**. Don't unzip it.
+2. In the drum on the left, click **Add belts** and pick the zip, or drop it on the panel. The first time, the app also downloads a small model (about 334 MB) that matches questions to experts.
+3. Click a belt, in the drum or in the list, to see its experts, what each covers and its sources. Use the switch to turn a belt on or off, or **Ask this expert** to choose one yourself.
+
+![The belt window with its 14 experts](docs/images/belt.png)
+
+You can [build your own belt](https://github.com/indicaindependent/expert-belts/blob/main/docs/BUILD-YOUR-OWN.md).
+
+## Why an answer takes time
+
+The AI model loads into memory once, when you open the app. For each question the app picks an expert, the model reads that expert's brief, thinks, then writes. The page shows each step as it happens. On a PC without a fast graphics card, reading the brief is the slow part. Follow-up questions to the same expert are quicker, because the model keeps what it already read. **Think longer** gives a hard question more thinking time.
+
+If your PC has Intel or AMD graphics, **Menu > Test my graphics** measures both ways and keeps the faster one.
+
+## If something goes wrong
+
+**Menu > Save log for support** makes a file you can send. It's built to leave out your questions, answers and passphrase, but have a look before sending it. If the app won't open, use the Start menu item **PHD Gatlin - save log for support**.
+
+The installer isn't code-signed yet, so Windows may show an "unknown publisher" warning. Check the file against the SHA-256 on the release page.
 
 ## Build and test
 

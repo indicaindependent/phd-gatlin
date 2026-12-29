@@ -122,12 +122,14 @@ def wxs(root, version):
     <!-- An upgrade removes 0.2.0 before installing 0.3.0 (wixl places RemoveExistingProducts early). Files whose version did
          not change would otherwise be counted as present, then deleted with the old product: "amus" copies every file again. -->
     <Property Id="REINSTALLMODE" Value="amus"/>
-    <Property Id="PHDPS" Value="powershell.exe"/>
-    <CustomAction Id="StopRunningPHD" Property="PHDPS" ExeCommand="{stop_ps}" Execute="immediate" Return="ignore"/>
-    <CustomAction Id="RemoveTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' admin-remove-all&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
-    <CustomAction Id="FirefoxTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' firefox-trust&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <!-- full path and a private (mixed-case) property: nothing on the msiexec line can change which program runs -->
+    <CustomAction Id="SetPhdPs" Property="PhdPs" Value="{ps}" Execute="immediate"/>
+    <CustomAction Id="StopRunningPHD" Property="PhdPs" ExeCommand="{stop_ps}" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="RemoveTrust" Property="PhdPs" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' admin-remove-all&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="FirefoxTrust" Property="PhdPs" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' firefox-trust&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
     <InstallExecuteSequence>
-      <Custom Action="StopRunningPHD" Before="InstallValidate"/>
+      <Custom Action="SetPhdPs" Sequence="2"/>
+      <Custom Action="StopRunningPHD" Sequence="3"/>
       <Custom Action="RemoveTrust" Sequence="3490">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="FirefoxTrust" Sequence="4010">NOT REMOVE</Custom>
     </InstallExecuteSequence>

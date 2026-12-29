@@ -42,17 +42,18 @@ NAMES = [("scam-shield", "Scam Shield", ["scam", "gift cards", "wire money", "fr
          ("tenant-rights", "Tenant and Housing Rights", ["landlord", "lease", "eviction", "rent"], ["renter rights", "repairs"], "law", "HIGH", ["eviction notice"], ["a local legal aid office"]),
          ("budget-coach", "Budget and Personal Finance", ["budget", "savings", "spending"], ["monthly budgets", "saving plans"], "money", "LOW", [], [])]
 
-def make_belt(folder, now=None, belt_id="test-belt", expired=("tenant-rights",)):
+def make_belt(folder, now=None, belt_id="test-belt", expired=("tenant-rights",), prefix=""):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     names = list(NAMES) + [(f"filler-expert-{i:02d}", f"Filler Expert {i:02d}", [f"topic{i}word"], [f"topic{i}word help"], "learning", "LOW", [], []) for i in range(len(NAMES), 14)]
     os.makedirs(folder, exist_ok=True); ents = []
     for i, (cid, title, sig, scope, stack, risk, flags, refer) in enumerate(names):
+        stale = cid in expired; cid = prefix + cid   # prefix: two test belts side by side need different expert ids
         brief = f"---\nslot: \"{i+1:02d}\"\ntitle: {title}\n---\n# {title}\n" + "Dummy test brief."
         p = {"format": "pin0-pack/2", "slot": f"{i+1:02d}", "title": title, "purpose": f"Helps with {', '.join(scope)}", "status": "CONNECTED", "risk": risk,
              "answer_kind": "advise", "stale_policy": "label", "fresh_until": "2027-12-31", "signals": sig, "scope_in": scope, "scope_out": ["anything else"],
              "sources": ["https://example.org/s1"], "brief_md": brief, "brief_sha256": hashlib.sha256(brief.encode()).hexdigest(),
              "tests": [{"prompt": f"q{j}"} for j in range(6)], "cartridge_id": cid, "stack": stack, "care_level": "navigator" if risk == "HIGH" else "coach",
-             "ttl_days": 30, "refreshed_at": (now - datetime.timedelta(days=45 if cid in expired else 2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "ttl_days": 30, "refreshed_at": (now - datetime.timedelta(days=45 if stale else 2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "refresh_notes": "test", "locale": "en-US", "license": "CC-BY-4.0", "red_flags": flags, "refer_to": refer}
         txt = json.dumps(p, indent=1) + "\n"; open(os.path.join(folder, cid + ".pack.json"), "w", newline="\n", encoding="utf-8").write(txt)   # exact bytes on Windows too: the hash is of these bytes
         ents.append({"slot": p["slot"], "cartridge_id": cid, "sha256": hashlib.sha256(txt.encode()).hexdigest()})

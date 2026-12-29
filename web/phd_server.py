@@ -45,14 +45,42 @@ def check_pass(p):
     return hmac.compare_digest(base64.b64encode(h).decode(), rec["hash"])
 
 # ---------------------------------------------------------------- belts
+def off_file(): return os.path.join(HOME, "belts-off.json")
+def belts_off():
+    """Belts that stay in the drum but are switched off."""
+    try: v = json.load(open(off_file(), encoding="utf-8")); return {str(x) for x in v} if isinstance(v, list) else set()
+    except (OSError, ValueError): return set()
+def set_belts(ids, on):
+    known = {b["id"] for b in belts_admin.listing(HOME, host.load_belt)}
+    if not ids or not set(ids) <= known: raise ValueError("No such belt.")
+    off = belts_off() & known; off = off - set(ids) if on else off | set(ids)
+    tmp = off_file() + ".tmp"; json.dump(sorted(off), open(tmp, "w", encoding="utf-8")); os.replace(tmp, off_file())
+def belt_detail(bid):
+    """Everything the belt window shows: the belt and its 14 experts, straight from the checked files on this PC."""
+    if not belts_admin.BELT_ID.match(bid): return None
+    f = os.path.join(HOME, "belts", bid)
+    if not os.path.isfile(os.path.join(f, "belt.json")): return None
+    meta = json.load(open(os.path.join(f, "belt.json"), encoding="utf-8")); out = []
+    for c in host.load_belt(f):
+        st, exp = host.ttl(c)
+        out.append({"id": c["cartridge_id"], "slot": c["slot"], "title": c["title"], "purpose": c["purpose"], "covers": c["scope_in"], "not_covered": c["scope_out"], "signals": c["signals"],
+                    "state": st, "expires": exp, "sources": c.get("sources") or [], "brief": c["brief_md"]})
+    return {"id": bid, "title": meta.get("title"), "version": meta.get("version"), "license": meta.get("license"), "on": bid not in belts_off(), "experts": out}
 def load_all():
     cs, errors = [], []
     bdir = os.path.join(HOME, "belts")
+    off = belts_off()
     for name in sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []:
         f = os.path.join(bdir, name)
+        if name in off or name.startswith(".") or name.endswith(".old"): continue
         try:
-            if os.path.isfile(os.path.join(f, "belt.json")): cs += host.load_belt(f)
-            elif any(x.endswith(".pack.json") for x in os.listdir(f)): cs += host.load_pin0_magazine(f)
+            if os.path.isfile(os.path.join(f, "belt.json")): new = host.load_belt(f)
+            elif any(x.endswith(".pack.json") for x in os.listdir(f)): new = host.load_pin0_magazine(f)
+            else: continue
+            ids = [c["cartridge_id"] for c in new]; have = {c["cartridge_id"]: c.get("_belt_title") for c in cs}; same = [i for i in ids if i in have]
+            if same or len(ids) != len(set(ids)):   # never let one belt stop the app from starting
+                errors.append(f"{name}: expert id {same[0]!r} is already used by {have[same[0]]}. Every expert needs its own id." if same else f"{name}: the belt uses one expert id twice."); continue
+            cs += new
         except (host.LoadError, OSError, ValueError, KeyError) as e:
             errors.append(f"{name}: {e}")
     return cs, errors
@@ -72,6 +100,7 @@ class State:
     _reload_lock = threading.Lock()
     @classmethod
     def reload(cls):
+        host.VEC_FILE = os.path.join(HOME, "belt-vectors.json")
         with cls._reload_lock:   # one reload at a time: a slow one must not overwrite a newer one (e.g. after a belt is removed)
             cls._reload()
     @classmethod
@@ -80,7 +109,7 @@ class State:
         cls.notices = []
         if cs and os.environ.get("PHD_REQUIRE_EMBED") == "1" and not embed_ready():
             # Belts need the small routing model. Without it the app still starts, with no belts, and says why.
-            cls.notices.append("Belts are installed, but the small routing model they need is not running, so PHD Gatlin started without belts. "
+            if cls.embed.get("status") not in ("downloading", "starting"): cls.notices.append("Belts are installed, but the small routing model they need is not running, so PHD Gatlin started without belts. "
                                "Open Belts and choose Download routing model." if not os.path.exists(embed_file()) else
                                "Belts are installed, but the small routing model did not start, so PHD Gatlin started without belts. Save a log for support and send it.")
             cs = []
@@ -96,12 +125,13 @@ def belt_view():
                     "care": c.get("care_level"), "risk": c.get("risk"), "stack": c.get("stack"), "state": st, "expires": exp})
     return {"cartridges": out, "errors": State.errors, "update": State.update, "notices": State.notices, "embed": State.embed}
 def status_view():
+    off = belts_off()
     try: cfg = json.load(open(os.path.join(HOME, "settings.json")))
     except (OSError, ValueError): cfg = {}
     return {"version": plog.version(), "engine": cfg.get("backend"), "engine_offer": cfg.get("engine_offer"), "upgraded_from": cfg.get("upgraded_from"),
             "notices": State.notices + list(cfg.get("notices") or []), "embed": State.embed, "can_quit": ON_QUIT is not None,
             "engine_check": State.engine, "engine_result": cfg.get("engine_result"), "can_check_engine": ENGINE_CHECK is not None,
-            "belts": belts_admin.listing(HOME, host.load_belt)}
+            "belts": [dict(b, on=b["id"] not in off) for b in belts_admin.listing(HOME, host.load_belt)]}
 def _embed_download():
     """Download the routing model once (SHA-256 pinned), then start it and load the belts. Runs in a thread."""
     try:
@@ -173,6 +203,8 @@ def make_doc(text, kind, experts):
     return save_doc({"title": title, "type": kind, "sections": secs, "experts": experts})
 
 # ---------------------------------------------------------------- HTTP
+class PageGone(Exception):
+    """The person pressed Stop or closed the page."""
 class H(BaseHTTPRequestHandler):
     server_version = "PHD"; sys_version = ""
     def log_message(self, *a): pass
@@ -215,6 +247,30 @@ class H(BaseHTTPRequestHandler):
             self.send_response(301); self.send_header("Location", "https://phd.home.arpa" + (":" + port if port and port != "443" else "") + self.path)
             self.send_header("Content-Length", "0"); self.end_headers(); return True
         return False
+    def answer(self, m, s, b, t0):
+        """One answer. With stream: true the page gets one JSON line per step, then the finished answer; otherwise one JSON reply."""
+        stats = host.LIVE.stats = {}; live = bool(b.get("stream")); opened = [False]
+        def line(o):
+            if not opened[0]:
+                self.send_response(200)
+                for k, v in (("Content-Type", "application/x-ndjson"), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", CSP), ("Connection", "close")): self.send_header(k, v)
+                self.end_headers(); self.close_connection = True; opened[0] = True
+            try: self.wfile.write(json.dumps(o).encode() + b"\n"); self.wfile.flush()
+            except OSError: raise PageGone()
+        host.LIVE.sink = line if live else None
+        def log(event, **k): plog.step(LOG(), event, seconds=round(time.time() - t0, 2), experts=len(State.belts.C), **k)
+        try:
+            out = host.turn(0, m, s["state"], expert=str(b.get("expert") or "")[:64] or None, effort="medium" if b.get("think") else "low")
+            out = dict(out, cut=bool(stats.get("cut")), seconds=round(time.time() - t0, 1)); log("chat.answered", kind=out.get("kind"), think=bool(b.get("think")), **stats)
+            return line(dict(out, stage="done")) if live else self.j(200, out)
+        except PageGone: log("chat.stopped"); return None
+        except Exception as e:
+            if not opened[0]: raise
+            plog.fail(LOG(), "chat.failed", e)
+            try: line({"stage": "error", "error": "The local model did not answer. Ask again; if it keeps happening, save a log for support."})
+            except PageGone: pass
+        finally: host.LIVE.sink = host.LIVE.stats = None
+
     def do_GET(self):
         if self.dot_host(): return
         p = self.path.split("?")[0]
@@ -230,6 +286,11 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/support-zip":
             blob = plog.support_zip(HOME, {"experts_loaded": len(State.belts.C), "embed": State.embed.get("status")})
             return self.send(200, blob, "application/zip", [("Content-Disposition", 'attachment; filename="PHD-Gatlin-support.zip"')])
+        m = re.match(r"^/api/belts/([a-z0-9-]{1,64})$", p)
+        if m:
+            try: d = belt_detail(m.group(1))
+            except Exception as e: return self.j(400, {"error": str(e)[:300]})
+            return self.j(200, d) if d else self.j(404, {"error": "no such belt"})
         if p == "/api/docs": return self.j(200, {"docs": list_docs()})
         m = re.match(r"^/api/docs/([0-9a-f]{32})$", p)
         if m:
@@ -269,8 +330,7 @@ class H(BaseHTTPRequestHandler):
                 if not lk.acquire(timeout=120): return self.j(429, {"error": "busy: one message at a time"})
                 t0 = time.time()
                 try:
-                    out = host.turn(0, m, s["state"]); plog.step(LOG(), "chat.answered", seconds=round(time.time() - t0, 2), experts=len(State.belts.C))
-                    return self.j(200, out)
+                    return self.answer(m, s, b, t0)
                 finally: lk.release()
             if p == "/api/docs": return self.j(200, save_doc(b))
             if p == "/api/make-doc": return self.j(200, make_doc(str(b.get("text", ""))[:20000], str(b.get("kind", "document"))[:40], b.get("experts") or []))
@@ -293,8 +353,11 @@ class H(BaseHTTPRequestHandler):
                     plog.step(LOG(), "belts.add_refused", reason=str(e)[:200]); return self.j(400, {"error": str(e)})
                 plog.step(LOG(), "belts.added", **res)
                 if os.environ.get("PHD_REQUIRE_EMBED") == "1" and not os.path.exists(embed_file()) and State.embed.get("status") != "downloading":
-                    threading.Thread(target=_embed_download, daemon=True).start()
+                    State.embed = {"status": "downloading", "done": 0}; threading.Thread(target=_embed_download, daemon=True).start()
                 State.reload(); return self.j(200, dict(res, **status_view(), view=belt_view()))
+            if p == "/api/belts/set":
+                ids = [str(x) for x in (b.get("ids") or [])][:200]; set_belts(ids, bool(b.get("on")))
+                plog.step(LOG(), "belts.switched", ids=ids, on=bool(b.get("on"))); State.reload(); return self.j(200, dict(status_view(), view=belt_view()))
             if p == "/api/belts/remove":
                 try: res = belts_admin.remove(HOME, str(b.get("id", "")))
                 except belts_admin.BeltError as e: return self.j(400, {"error": str(e)})
@@ -317,6 +380,13 @@ class H(BaseHTTPRequestHandler):
             except Exception: pass
             return self.j(502, {"error": "the local model did not answer: " + type(e).__name__})
         return self.j(404, {"error": "not found"})
+
+def warm():
+    """Read the fixed opening instructions once in the background, so the first question starts sooner. No user text."""
+    try:
+        sysm = host.HOUSE + "\n" + host.CARE["tool"] if State.belts and State.belts.C else host.GENERAL
+        host._post(host.CHAT_PORT, "/v1/chat/completions", {"messages": [{"role": "system", "content": sysm}, {"role": "user", "content": "Hi"}], "max_tokens": 1, "cache_prompt": True})
+    except Exception: pass
 
 def serve(bind=None, port=None, refresh=True):
     State.reload()

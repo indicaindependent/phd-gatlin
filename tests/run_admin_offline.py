@@ -21,7 +21,7 @@ def belt_zip(ids, root_prefix=True, mutate=None, extra=None):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         for bid in ids:
-            d = os.path.join(tmp, "src", bid); shutil.rmtree(d, ignore_errors=True); F.make_belt(d, belt_id=bid)
+            d = os.path.join(tmp, "src", bid); shutil.rmtree(d, ignore_errors=True); F.make_belt(d, belt_id=bid, prefix=bid[-1] + "-" if bid[-1].isdigit() else "")
             for f in sorted(os.listdir(d)):
                 data = open(os.path.join(d, f), "rb").read()
                 if mutate and f.endswith(".pack.json") and mutate == f: data = data.replace(b"Dummy", b"Changed")
@@ -48,7 +48,7 @@ for label, blob in [("a '..' path", belt_zip(["evil-a"], extra=[("../evil.txt", 
 buf = io.BytesIO(); z = zipfile.ZipFile(buf, "w"); zi = zipfile.ZipInfo("link-belt/belt.json"); zi.external_attr = (stat.S_IFLNK | 0o777) << 16; z.writestr(zi, "/etc/hosts"); z.close()
 try: BA.install_zip(home, buf.getvalue(), host.load_belt); t("a link inside the zip is refused", False)
 except BA.BeltError as e: t("a link inside the zip is refused", "link" in str(e), e)
-first = sorted(f for f in os.listdir(os.path.join(tmp, "src", "test-belt-1")) if f.endswith(".pack.json"))[0]
+first = sorted(f for f in os.listdir(os.path.join(tmp, "src", "test-belt-1")) if f.endswith(".pack.json"))[0].split("1-", 1)[1]
 try: BA.install_zip(home, belt_zip(["bad-hash"], mutate=first), host.load_belt); t("a belt whose file does not match its SHA-256 is refused", False)
 except BA.BeltError as e: t("a belt whose file does not match its SHA-256 is refused, nothing kept", "SHA-256" in str(e) and not os.path.exists(os.path.join(home, "belts", "bad-hash")), e)
 try: BA.install_zip(home, b"not a zip", host.load_belt); t("a file that is not a zip is refused", False)

@@ -300,6 +300,11 @@ def firefox_dirs(run=subprocess.run):
     for d in found:
         if d and os.path.isdir(d) and os.path.normcase(d) not in [os.path.normcase(x) for x in out]: out.append(d)
     return out
+def root_trusted(run=subprocess.run):
+    """True when setup has put our certificate in the Windows store. Without it there is nothing for Firefox to trust, so its setting is left alone."""
+    try: return ROOT_CN in (run(["certutil", "-store", "Root", ROOT_CN], capture_output=True, text=True).stdout or "")
+    except OSError: return False
+
 def firefox_trust(run=subprocess.run, ff_dirs=None):
     if os.name == "nt" or run is not subprocess.run:
         if _reg_query(run, FF_POLICY_KEY, "ImportEnterpriseRoots") is None:
@@ -362,7 +367,9 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply": admin_apply(sys.argv[2]); print("ok")
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-all": admin_remove_all(); print("ok")
-    elif len(sys.argv) > 1 and sys.argv[1] == "firefox-trust": firefox_trust(); print("ok")   # installer, every install and upgrade
+    elif len(sys.argv) > 1 and sys.argv[1] == "firefox-trust":   # installer, every install and upgrade: only where setup already added our certificate
+        if root_trusted(): firefox_trust()
+        print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":
         cdir = os.path.join(data_dir(), "certs")
         if os.path.exists(os.path.join(cdir, "root.crt")): admin_remove(root_thumbprint(cdir))

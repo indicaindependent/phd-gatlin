@@ -35,47 +35,50 @@
     <span class="brand">PHD GATLIN</span>
     <span id="loaded" class="small"></span>
     <span class="grow"></span>
-    <button id="reload" class="ghost" title="Load belts again from disk">Reload belts</button>
-    <button id="belts-btn" class="ghost" aria-haspopup="dialog">Belts</button>
-    <a id="support" class="ghost button" href="/api/support-zip" download="PHD-Gatlin-support.zip">Save log for support</a>
     <button id="theme" class="ghost theme-toggle" title="Light or dark">Theme: Auto</button>
-    <button id="out" class="ghost">Sign out</button>
-    <button id="quit" class="ghost" hidden>Quit</button>
+    <details class="menu"><summary class="ghost">Menu</summary><div class="menu-in">
+      <a id="support" class="ghost button" href="/api/support-zip" download="PHD-Gatlin-support.zip">Save log for support</a>
+      <button id="engine-btn" class="ghost" hidden>Test my graphics</button>
+      <button id="reload" class="ghost" title="Load belts again from disk">Reload belts</button>
+      <button id="out" class="ghost">Sign out</button>
+      <button id="quit" class="ghost danger" hidden>Quit</button>
+      <p class="small"><span id="engine-now"></span><br><span id="ver"></span></p>
+    </div></details>
   </header>
   <div id="notices" class="notice" role="status" hidden></div>
-  <div class="row engine-row"><button id="engine-btn" class="ghost" hidden>Test my graphics</button></div>
+  <p id="beltwarn" class="notice" hidden></p>
   <dialog id="beltdlg" aria-labelledby="beltdlg-h">
-    <h2 id="beltdlg-h">Belts</h2>
-    <p class="small">Belts are optional add-ons. PHD Gatlin works without them.</p>
-    <ul id="beltlist" class="beltlist"></ul>
-    <label class="filebtn">Add belts (choose one or more .zip files) <input id="beltzip" type="file" accept=".zip,application/zip" multiple></label>
-    <p id="beltmsg" class="small" role="status"></p>
-    <p id="embedmsg" class="small" role="status"></p>
-    <button id="embed-dl" class="ghost" hidden>Download routing model</button>
-    <div class="row"><span class="grow"></span><button id="beltdlg-close">Close</button></div>
+    <div class="dlgtop"><h2 id="beltdlg-h">Belt</h2><button id="beltdlg-close" class="ghost">Close</button></div>
+    <div id="beltbody"></div>
   </dialog>
 
-  <section class="beltbar" aria-label="Loaded belt">
-    <ol id="belt" class="rounds"></ol>
-    <p id="beltwarn" class="warn" hidden></p>
-  </section>
-
   <div class="cols">
-    <aside id="drum" class="drum card" aria-label="Library">
+    <aside id="drum" class="drum card" aria-label="Drum: your belts">
       <h2>Drum</h2>
-      <p class="small">Every expert on your loaded belts, by stack.</p>
-      <div id="stacks"></div>
+      <svg id="drumart" class="drumart" viewBox="0 0 220 220" aria-hidden="true"></svg>
+      <p id="drum-empty" class="small">Belts are optional sets of 14 experts. PHD Gatlin works without them. Add a belt's .zip here, or drop it on this panel.</p>
+      <button id="add-btn">Add belts</button>
+      <input id="beltzip" class="sr" type="file" accept=".zip,application/zip" multiple tabindex="-1" aria-label="Belt zip files">
+      <p id="beltmsg" class="small" role="status"></p>
+      <p id="embedmsg" class="small" role="status"></p>
+      <progress id="embedbar" max="100" value="0" hidden aria-label="Download progress"></progress>
+      <button id="embed-dl" class="ghost" hidden>Download matching model</button>
+      <div id="find-wrap" hidden><label class="sr" for="find">Find an expert</label><input id="find" type="search" placeholder="Find an expert" autocomplete="off"></div>
+      <ul id="found" class="found"></ul>
+      <ul id="beltlist" class="belts"></ul>
+      <div id="drum-tools" class="row" hidden><button id="all-on" class="ghost small-btn">All on</button><button id="all-off" class="ghost small-btn">All off</button></div>
     </aside>
 
     <main class="chat card" aria-label="Chat">
-      <div id="log" class="log" aria-live="polite"></div>
-      <p class="ai-note">PHD Gatlin is an AI program, not a person. It does not remember you between sessions. Not for emergencies: call 911, or call or text 988 (US). May not be suitable for some minors.</p>
+      <div id="log" class="log" aria-live="polite"><div id="empty" class="empty"><h1>What do you need?</h1><p>Ask anything. If a belt covers it, the right expert answers. Everything stays on this PC.</p></div></div>
       <form id="cf" class="ask">
+        <div id="pin" class="pin" hidden><span>Asking <b id="pin-name"></b></span><button id="pin-x" type="button" class="link">Let PHD Gatlin choose</button></div>
         <label class="sr" for="m">Your question</label>
         <textarea id="m" rows="3" placeholder="Ask anything." required></textarea>
-        <button id="send">Ask</button>
+        <div class="askrow"><label class="think"><input id="think" type="checkbox"> Think longer <span class="small">(slower, for hard questions)</span></label><span class="grow"></span><button id="stop" type="button" class="ghost danger" hidden>Stop</button><button id="send">Ask</button></div>
       </form>
-      <p class="small foot">AI answers can be wrong and are not professional advice. In danger or thinking of harming yourself? In the US call or text 988, or call 911.</p>
+      <p class="ai-note">PHD Gatlin is an AI program, not a person. It does not remember you between sessions. Not for emergencies: call 911, or call or text 988 (US). May not be suitable for some minors.</p>
+      <p class="small foot">AI answers can be wrong and are not professional advice.</p>
     </main>
 
     <aside class="side card" aria-label="Notes and documents">

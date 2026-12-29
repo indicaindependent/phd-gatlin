@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Upgrade over the top, on a real Windows runner. The runner has no Intel or AMD graphics: the Vulkan path is NOT tested here.
 
-  old        (0.2.0's installed Python) set PHD Gatlin up with the real llama.cpp CPU build, certificate, hosts line and
+  old        (the base version's installed Python) set PHD Gatlin up with the real llama.cpp CPU build, certificate, hosts line and
              passphrase, add a document, and leave it RUNNING.
-  new        (0.3.0's installed Python, after msiexec put 0.3.0 over it) the old copy is gone, the data is kept, nothing
-             large downloads again, 0.3.0 starts and answers; a made-up belt is added (the routing model downloads once,
+  new        (the new version's installed Python, after msiexec put it over the base) the old copy is gone, the data is kept, nothing
+             large downloads again, the new version starts and answers; a made-up belt is added (the routing model downloads once,
              with progress, and starts) and removed; the support zip holds no passphrase, question or user name.
   quit       Quit stops PHD Gatlin and the model servers it started.
   uninstall  after msiexec /x: no certificate, no hosts line, no Firefox setting we added; the data is kept.
@@ -17,6 +17,7 @@ INST = os.path.join(os.environ["ProgramFiles"], "PHD Gatlin"); APP = os.path.joi
 DATA = os.path.join(os.environ["LOCALAPPDATA"], "PHD Gatlin"); HOSTS = os.path.join(os.environ["SystemRoot"], "System32", "drivers", "etc", "hosts")
 PASS = "a long enough passphrase for the upgrade test"; QUESTION = "PLANTED-QUESTION what torque for lug nuts"
 ROOT_CN = "PHD Gatlin Local Root (phd.home.arpa only)"; SNAP = os.path.join(os.environ.get("RUNNER_TEMP", DATA), "phd-snap.json")
+NEWV = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip(); BASEV = "0.3.0"
 ok = bad = 0
 def t(name, cond, info=""):
     global ok, bad
@@ -56,7 +57,7 @@ phase = sys.argv[1]
 if phase == "old":
     import importlib.util
     sp = importlib.util.spec_from_file_location("setup_server", os.path.join(APP, "windows", "setup_server.py")); WS = importlib.util.module_from_spec(sp); sp.loader.exec_module(WS)
-    t("this is the 0.2.0 install", open(os.path.join(INST, "app", "VERSION")).read().strip() == "0.2.0" if os.path.exists(os.path.join(INST, "app", "VERSION")) else True)
+    t("this is the base install", open(os.path.join(INST, "app", "VERSION")).read().strip() == BASEV if os.path.exists(os.path.join(INST, "app", "VERSION")) else True)
     subprocess.Popen(["python", os.path.join(HERE, "stub_chat_server.py"), "8091"], creationflags=0x00000008 | 0x00000200)   # DETACHED, own group
     comp = json.load(open(os.path.join(APP, "windows", "components.json")))
     blob = b"stand-in for the 12 GB chat model"; os.makedirs(os.path.join(DATA, "models"), exist_ok=True)
@@ -65,10 +66,10 @@ if phase == "old":
     wz = WS.Wizard(DATA, components=comp); wz.operator(True, WS.OPERATOR_TEXT); wz.hardware(); wz.start_downloads()
     t0 = time.time()
     while wz.progress["state"] == "running" and time.time() - t0 < 900: time.sleep(5)
-    t("0.2.0 setup downloads the real llama.cpp CPU build", wz.progress["state"] == "done", wz.progress)
-    wz.certs(); t("0.2.0's admin step succeeds", (wz.elevate() or {}).get("ok"))
+    t(BASEV + " setup downloads the real llama.cpp CPU build", wz.progress["state"] == "done", wz.progress)
+    wz.certs(); t(BASEV + "'s admin step succeeds", (wz.elevate() or {}).get("ok"))
     wz.passphrase(PASS); wz.finish()
-    t("0.2.0 is running and its page answers", wait_page(), tail("launcher.log"))
+    t(BASEV + " is running and its page answers", wait_page(), tail("launcher.log"))
     os.makedirs(os.path.join(DATA, "docs"), exist_ok=True)
     did = "0123456789abcdef0123456789abcdef"
     open(os.path.join(DATA, "docs", did + ".json"), "w").write(json.dumps({"format": "phd-doc/1", "id": did, "title": "Kept across the upgrade", "type": "note",
@@ -76,11 +77,11 @@ if phase == "old":
     snap = {"llama": sorted(os.listdir(os.path.join(DATA, "llama"))), "model_mtime": os.path.getmtime(os.path.join(DATA, "models", "gpt-oss-20b-MXFP4.gguf")),
             "pass": hashlib.sha256(open(os.path.join(DATA, "pass.json"), "rb").read()).hexdigest()}
     json.dump(snap, open(SNAP, "w"))
-    t("0.2.0 is left running for the upgrade", any("phd_launch" in str(p.get("CommandLine")) for p in ours()), ours())
+    t(BASEV + " is left running for the upgrade", any("phd_launch" in str(p.get("CommandLine")) for p in ours()), ours())
 
 elif phase == "new":
     snap = json.load(open(SNAP))
-    t("0.3.0 is installed over the top", open(os.path.join(APP, "VERSION")).read().strip() == "0.3.0")
+    t(NEWV + " is installed over the top", open(os.path.join(APP, "VERSION")).read().strip() == NEWV)
     t("the installer stopped the old copy that was still running", not any("phd_launch" in str(p.get("CommandLine")) for p in ours()), ours())
     t("data kept: passphrase, settings, document and engine folder", hashlib.sha256(open(os.path.join(DATA, "pass.json"), "rb").read()).hexdigest() == snap["pass"]
       and json.load(open(os.path.join(DATA, "settings.json"))).get("setup_complete") and os.path.exists(os.path.join(DATA, "docs", "0123456789abcdef0123456789abcdef.json"))
@@ -91,14 +92,17 @@ elif phase == "new":
     r = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates", "/v", "ImportEnterpriseRoots"], capture_output=True, text=True)
     t("the installer turned on Firefox's trust of the Windows certificate store", r.returncode == 0 and "0x1" in r.stdout, r.stdout + r.stderr)
     subprocess.Popen([os.path.join(INST, "python", "pythonw.exe"), os.path.join(APP, "windows", "phd_launch.py")], creationflags=0x08000000)
-    t("0.3.0 starts and its page answers over trusted HTTPS", wait_page(), tail("launcher.log"))
+    t(NEWV + " starts and its page answers over trusted HTTPS", wait_page(), tail("launcher.log"))
     s, ck = login(); t("the old passphrase still signs in", s == 200)
     s, raw, _ = call("/api/status", ck=ck); st = json.loads(raw or b"{}")
-    t("the running version is 0.3.0 and it knows it was upgraded", st.get("version") == "0.3.0" and st.get("upgraded_from"), st)
+    t("the running version is the new one and it knows it was upgraded", st.get("version") == NEWV and st.get("upgraded_from"), st)
     t("after the upgrade the hardware was checked again", "hardware_check" in json.load(open(os.path.join(DATA, "settings.json"))))
     s, raw, _ = call("/api/chat", {"m": QUESTION}, ck, timeout=120)
+    s3, raw3, _ = call("/api/chat", {"m": "Write one line about paint", "stream": True}, ck, timeout=120)
+    t("live answers finish on Windows", s3 == 200 and json.loads(raw3.splitlines()[-1]).get("stage") == "done", raw3[:300])
+    t("the model servers have a private key", len(open(os.path.join(DATA, "model.key")).read()) >= 32)
     t("the new version answers", s == 200, (s, raw[:300]))
-    s, raw, _ = call("/api/docs", ck=ck); t("the document from 0.2.0 is listed", b"Kept across the upgrade" in raw, raw[:200])
+    s, raw, _ = call("/api/docs", ck=ck); t("the document from the older version is listed", b"Kept across the upgrade" in raw, raw[:200])
     src = os.path.join(os.environ.get("RUNNER_TEMP", DATA), "beltsrc", "made-up-belt"); F.make_belt(src, belt_id="made-up-belt")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -115,6 +119,8 @@ elif phase == "new":
     t("the routing model downloads once (SHA-256 checked) and starts", emb.get("status") == "ready" and os.path.exists(ef) and os.path.getsize(ef) > 100_000_000, (emb, seen, tail("server.log")))
     _, raw, _ = call("/api/belts", ck=ck); n = len(json.loads(raw).get("cartridges", []))
     t("the belt's 14 experts load without a restart", n == 14, raw[:300])
+    s, raw, _ = call("/api/belts/made-up-belt", ck=ck); t("the belt window opens", s == 200 and len(json.loads(raw)["experts"]) == 14, raw[:200])
+    call("/api/belts/set", {"ids": ["made-up-belt"], "on": False}, ck); _, raw, _ = call("/api/belts", ck=ck); t("the belt switches off and stays installed", json.loads(raw).get("cartridges") == [] and any(b["id"] == "made-up-belt" for b in json.loads(call("/api/status", ck=ck)[1])["belts"]), raw[:200])
     s, _, _ = call("/api/belts/remove", {"id": "made-up-belt"}, ck); _, raw2, _ = call("/api/belts", ck=ck)
     t("the belt is removed and the app keeps working", s == 200 and json.loads(raw2).get("cartridges") == [], raw2[:200])
     s, blob, _ = call("/api/support-zip", ck=ck)
