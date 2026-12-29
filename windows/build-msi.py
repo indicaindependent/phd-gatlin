@@ -48,7 +48,7 @@ def stage(root):
     for d in APP_DIRS:
         if not os.path.isdir(os.path.join(APP, d)): os.makedirs(os.path.join(app, d)); continue   # belts ship empty
         shutil.copytree(os.path.join(APP, d), os.path.join(app, d), ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
-    for f in ("LICENSE", "README.md"):
+    for f in ("LICENSE", "README.md", "VERSION"):   # VERSION: the app reads it for upgrades, logs and the page
         if os.path.exists(os.path.join(APP, f)): shutil.copy2(os.path.join(APP, f), os.path.join(app, f))
     open(os.path.join(root, "NOTICE.txt"), "w", newline="\r\n").write(
         "PHD Gatlin. Code: Apache-2.0 (app\\LICENSE).\n\n"

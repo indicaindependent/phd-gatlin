@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir x && cd x && msiextract ../dist/PHD-Gatlin-$(cat ../VERSION)-x64.msi >/dev/null
           B=$(find . -type d -name "PHD Gatlin" | head -1)
-          for f in python/pythonw.exe python/python312.dll python/Lib/site-packages/cryptography/hazmat/bindings/_rust.pyd app/windows/phd_launch.py app/windows/setup_page/setup.html app/web/static/index.html app/web/static/theme.css app/web/static/fonts/Fraunces.ttf app/web/static/fonts/AtkinsonHyperlegibleNext.ttf app/web/static/fonts/JetBrainsMono.ttf app/web/static/fonts/Fraunces-OFL.txt app/harness/belt_admin.py app/harness/phd_log.py NOTICE.txt; do test -f "$B/$f" || { echo "missing $f"; exit 1; }; done
+          for f in python/pythonw.exe python/python312.dll python/Lib/site-packages/cryptography/hazmat/bindings/_rust.pyd app/windows/phd_launch.py app/windows/setup_page/setup.html app/web/static/index.html app/web/static/theme.css app/web/static/fonts/Fraunces.ttf app/web/static/fonts/AtkinsonHyperlegibleNext.ttf app/web/static/fonts/JetBrainsMono.ttf app/web/static/fonts/Fraunces-OFL.txt app/harness/belt_admin.py app/harness/phd_log.py app/VERSION NOTICE.txt; do test -f "$B/$f" || { echo "missing $f"; exit 1; }; done
           grep -q "import site" "$B/python/python312._pth"
           test "$(find . -name '*.pack.json' -o -name belt.json | wc -l)" = 0
       - run: sha256sum dist/*.msi
