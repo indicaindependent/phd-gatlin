@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Offline tests for the Windows one-PC setup core (runs on Linux CI): hardware verdicts, resumable SHA-256-checked
+downloads, the home.arpa-only local root (same nameConstraints bytes as Pin 0), the hosts block, the elevated step
+(with a recorded certutil), and the web server over HTTPS on phd.home.arpa."""
+import datetime, hashlib, http.server, importlib.util, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, HERE)
+import phd_fixtures as F
+ok = bad = 0
+def t(name, cond, info=""):
+    global ok, bad
+    if cond: ok += 1; print("PASS", name)
+    else: bad += 1; print("FAIL", name, "|", str(info)[:300])
+sp = importlib.util.spec_from_file_location("phd_setup", os.path.join(ROOT, "windows", "phd_setup.py")); S = importlib.util.module_from_spec(sp); sp.loader.exec_module(S)
+tmp = tempfile.mkdtemp(prefix="phd-win-")
+
+# ---- hardware
+class R:
+    def __init__(self, out): self.stdout = out; self.returncode = 0
+fake = lambda out: (lambda *a, **k: R(out))
+def nosmi(*a, **k): raise FileNotFoundError
+h = S.hardware(run=fake("NVIDIA GeForce RTX 3060, 12288\n"), ram_mib=32768, free_mib=200000)
+t("12 GB NVIDIA card: runs on the graphics card", h["backend"] == "cuda" and h["ok"] and "RTX 3060" in h["verdict"], h)
+h = S.hardware(run=fake("NVIDIA GeForce RTX 3070, 8192\n"), ram_mib=32768, free_mib=200000)
+t("8 GB card: processor fallback, said plainly, speed marked unmeasured", h["backend"] == "cpu" and "much slower" in h["verdict"] and "not measured" in h["verdict"], h)
+h = S.hardware(run=nosmi, ram_mib=8192, free_mib=5000)
+h16 = S.hardware(run=fake("NVIDIA GeForce RTX 3060, 12288\n"), ram_mib=15982, free_mib=200000)
+t("a 16 GB PC (15,982 MiB reported) passes the memory check", h16["ok"], h16)
+t("no NVIDIA, low memory and disk: both problems named", h["backend"] == "cpu" and not h["ok"] and len(h["problems"]) == 2, h)
+
+# ---- downloads over local HTTPS with Range support
+crt, ck = os.path.join(tmp, "c.pem"), os.path.join(tmp, "ck.pem")
+subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", ck, "-out", crt, "-days", "2", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+BLOB = os.urandom(3 * 1024 * 1024 + 123); SHA = hashlib.sha256(BLOB).hexdigest(); SEEN = []
+class Srv(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        rg = self.headers.get("Range"); SEEN.append(rg)
+        if self.path == "/busy" and len([1 for x in SEEN if x == "busy"]) < 2:
+            SEEN.append("busy"); self.send_response(503); self.end_headers(); return
+        if rg:
+            start = int(rg.split("=")[1].split("-")[0]); body = BLOB[start:]; self.send_response(206)
+        else: body = BLOB; self.send_response(200)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Srv); sc = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); sc.load_cert_chain(crt, ck); srv.socket = sc.wrap_socket(srv.socket, server_side=True)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+op = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=crt)))
+URL = f"https://127.0.0.1:{srv.server_address[1]}/model.gguf"; dest = os.path.join(tmp, "model.gguf")
+S.download(URL, dest, SHA, len(BLOB), opener=op)
+t("a download is kept only when its SHA-256 matches", os.path.exists(dest) and S._sha_file(dest) == SHA)
+os.remove(dest); open(dest + ".part", "wb").write(BLOB[:1000000]); SEEN.clear()
+S.download(URL, dest, SHA, len(BLOB), opener=op)
+t("an interrupted download resumes with a Range request", SEEN == ["bytes=1000000-"] and S._sha_file(dest) == SHA, SEEN)
+os.remove(dest)
+try: S.download(URL, dest, "0" * 64, len(BLOB), opener=op); t("a wrong SHA-256 is refused and the partial file deleted", False)
+except S.SetupError: t("a wrong SHA-256 is refused and the partial file deleted", not os.path.exists(dest) and not os.path.exists(dest + ".part"))
+try: S.download("http://example.org/x", dest, SHA); t("a non-HTTPS download is refused", False)
+except S.SetupError: t("a non-HTTPS download is refused", True)
+os.remove(dest) if os.path.exists(dest) else None; SEEN.clear()
+S.download(URL.rsplit("/", 1)[0] + "/busy", dest, SHA, len(BLOB), opener=op, pause=0)
+t("a busy server (503) is retried until it answers", S._sha_file(dest) == SHA and SEEN.count("busy") == 2, SEEN)
+srv.shutdown()
+
+# ---- local root and leaf
+cdir = os.path.join(tmp, "certs"); c = S.make_ca(cdir)
+der = subprocess.run(["openssl", "x509", "-in", c["root"], "-outform", "DER"], capture_output=True, check=True).stdout
+i = der.index(bytes.fromhex("0603551d1e")) + 5; crit = der[i:i + 3] == b"\x01\x01\xff"; i += 3; L = der[i + 1]; nc = der[i + 2:i + 2 + L].hex().upper()
+PHD_NC = "3045A011300F820D7068642E686F6D652E61727061A130300A87080000000000000000302287200000000000000000000000000000000000000000000000000000000000000000"
+t("the local root's name constraint is critical: phd.home.arpa only, no IPs (narrower than Pin 0 on purpose)", crit and nc == PHD_NC, nc)
+t("the root passes its own pre-trust check", S.check_root(c["root"]) is not None)
+from cryptography import x509 as _x; from cryptography.x509.oid import NameOID as _N; from cryptography.hazmat.primitives import hashes as _h, serialization as _s; from cryptography.hazmat.primitives.asymmetric import ec as _ec
+def _evil(dirn, permitted, cn=S.ROOT_CN, pathlen=0):
+    os.makedirs(dirn, exist_ok=True); k = _ec.generate_private_key(_ec.SECP256R1()); n = _x.Name([_x.NameAttribute(_N.COMMON_NAME, cn)]); now = datetime.datetime.now(datetime.timezone.utc)
+    b = _x.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(_x.random_serial_number()).not_valid_before(now).not_valid_after(now + datetime.timedelta(days=30)).add_extension(_x.BasicConstraints(ca=True, path_length=pathlen), critical=True)
+    if permitted: b = b.add_extension(_x.NameConstraints(permitted_subtrees=[_x.DNSName(p) for p in permitted], excluded_subtrees=None), critical=True)
+    open(os.path.join(dirn, "root.crt"), "wb").write(b.sign(k, _h.SHA256()).public_bytes(_s.Encoding.PEM))
+evcalls = []
+for label, args in (("an unrestricted root", (None,)), ("a home.arpa-wide root", (["home.arpa"],)), ("a root with the right name but no pathlen limit", (["phd.home.arpa"], S.ROOT_CN, None))):
+    ed_ = os.path.join(tmp, "evil-" + str(len(evcalls))); _evil(ed_, *args); evcalls.append(label)
+    rec_calls = []
+    try: S.admin_apply(ed_, run=lambda a, **k: rec_calls.append(a) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})(), hosts=os.path.join(tmp, "h-evil"), ff_dirs=[], trust_dir=os.path.join(tmp, "trust-evil")); ok_ = False
+    except S.SetupError: ok_ = True
+    t(f"the elevated step refuses a swapped certificate ({label}) before certutil runs", ok_ and rec_calls == [], rec_calls)
+old = os.path.join(tmp, "old-certs"); _evil(old, ["home.arpa"]); S.make_ca(old)
+t("an older, broader root left on disk is replaced, not reused", S.check_root(os.path.join(old, "root.crt")) is not None)
+v = subprocess.run(["openssl", "verify", "-CAfile", c["root"], "-verify_hostname", "phd.home.arpa", c["leaf"]], capture_output=True, text=True)
+t("the phd.home.arpa leaf verifies against the root", v.returncode == 0, v.stdout + v.stderr)
+fp1 = c["root_sha256"]; c2 = S.make_ca(cdir)
+t("re-running setup keeps the same root (no new trust prompt)", c2["root_sha256"] == fp1)
+t("the leaf is renewed only near expiry", not S.leaf_needs_renewal(cdir) and S.leaf_needs_renewal(cdir, now=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=380)))
+
+# ---- hosts
+hp = os.path.join(tmp, "hosts"); open(hp, "w", newline="").write("# Copyright (c) Microsoft\r\n127.0.0.1 localhost\r\n")
+S.hosts_add(hp); S.hosts_add(hp); txt = open(hp, newline="").read()
+t("hosts: one managed block, even after two runs, other lines kept, CRLF kept", txt.count(S.BEGIN) == 1 and "127.0.0.1 phd.home.arpa\r\n" in txt and "127.0.0.1 localhost" in txt, txt)
+t("hosts: a one-time backup is taken", open(hp + ".phd-backup").read().count("phd.home.arpa") == 0)
+S.hosts_remove(hp); t("hosts: uninstall removes only our block", "phd.home.arpa" not in open(hp).read() and "localhost" in open(hp).read())
+
+# ---- the elevated step, with a recorded certutil
+calls = []
+def rec(args, **k): calls.append(args); return R("CertUtil: -addstore command completed successfully.")
+ff = os.path.join(tmp, "Mozilla Firefox"); os.makedirs(os.path.join(ff, "distribution"))
+json.dump({"policies": {"DisableTelemetry": True}}, open(os.path.join(ff, "distribution", "policies.json"), "w"))
+tdir = os.path.join(tmp, "programdata-phd"); S.admin_apply(cdir, run=rec, hosts=hp, ff_dirs=[ff], trust_dir=tdir)
+ic = [c for c in calls if c[0] == "icacls"]; cu = [c for c in calls if c[0] == "certutil"]
+t("the trust copy goes to an admin-only folder first (icacls: no inheritance, Administrators and SYSTEM only)", len(ic) == 1 and ic[0][1] == tdir and "/inheritance:r" in ic[0] and calls.index(ic[0]) < calls.index(cu[0]), calls)
+t("certutil trusts the checked copy, byte-identical to root.crt, never the user-writable file", cu[0][-1] == os.path.join(tdir, "root-trusted.crt") and open(cu[0][-1], "rb").read() == open(os.path.join(cdir, "root.crt"), "rb").read(), cu)
+calls[:] = cu + [c for c in calls if c[0] not in ("icacls", "certutil")]
+pol = json.load(open(os.path.join(ff, "distribution", "policies.json")))
+t("elevated step: certutil adds the root to the machine Root store", calls and calls[0][:4] == ["certutil", "-addstore", "-f", "Root"], calls)
+t("elevated step: Firefox trusts Windows roots, its other policies kept", pol["policies"]["Certificates"]["ImportEnterpriseRoots"] is True and pol["policies"]["DisableTelemetry"] is True, pol)
+t("elevated step: hosts line added", "phd.home.arpa" in open(hp).read())
+tp = S.root_thumbprint(cdir); calls.clear(); S.admin_remove(tp, run=rec, hosts=hp)
+t("uninstall step: certutil removes the root by its SHA-1 thumbprint, hosts line removed", len(tp) == 40 and calls[0] == ["certutil", "-delstore", "Root", tp] and "phd.home.arpa" not in open(hp).read(), calls)
+try: S.admin_remove("not-a-thumbprint", run=rec, hosts=hp); t("a malformed thumbprint is refused", False)
+except S.SetupError: t("a malformed thumbprint is refused", True)
+
+# ---- the web server over HTTPS on phd.home.arpa
+stubs = F.start_stubs(); home = os.path.join(tmp, "home"); os.environ["PHD_HOME"] = home; F.make_belt(os.path.join(home, "belts", "b"))
+os.environ["PHD_TLS_CERT"], os.environ["PHD_TLS_KEY"] = c["leaf"], c["key"]
+sp2 = importlib.util.spec_from_file_location("phd_server", os.path.join(ROOT, "web", "phd_server.py")); W = importlib.util.module_from_spec(sp2); sp2.loader.exec_module(W)
+ws = W.serve("127.0.0.1", 0, refresh=False); threading.Thread(target=ws.serve_forever, daemon=True).start(); port = ws.server_address[1]
+cu = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", c["root"], "--resolve", f"phd.home.arpa:{port}:127.0.0.1", f"https://phd.home.arpa:{port}/"], capture_output=True, text=True)
+t("PHD Gatlin answers over HTTPS on phd.home.arpa with the local root", cu.stdout == "200", cu.stdout + cu.stderr)
+cu2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", c["root"], f"https://127.0.0.1:{port}/"], capture_output=True, text=True)
+t("the certificate is not valid for a bare IP address", cu2.stdout == "000", cu2.stdout)
+ws.shutdown(); [x.shutdown() for x in stubs]; shutil.rmtree(tmp, ignore_errors=True)
+print(f"{ok}/{ok + bad} passed"); sys.exit(1 if bad else 0)
