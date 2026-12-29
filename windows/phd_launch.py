@@ -96,7 +96,66 @@ def model_cmds(cfg):
            + (["--device", cfg["vulkan_device"]] if be == "vulkan" and cfg.get("vulkan_device") else [])
     emb = [llama, "-m", os.path.join(DATA, "models", "embeddinggemma-300M-Q8_0.gguf"), "--host", "127.0.0.1", "--port", str(EMBED_PORT),
            "--embedding", "-ngl", "0", "-c", "2048", "--no-slots"]
+    if not gpu and os.path.basename(os.path.dirname(llama)) == "vulkan": chat += ["--device", "none"]; emb += ["--device", "none"]   # no processor build on this PC: the graphics build, kept off the graphics
     return {"chat": (CHAT_PORT, chat), "embed": (EMBED_PORT, emb)}
+
+# ------------------------------------------------------------------ graphics safety: a crash must never repeat itself
+def _trial_file(): return os.path.join(DATA, "graphics-starting.json")
+def mark_graphics(device):
+    """Written to disk BEFORE the model touches the graphics, removed once it works. Still there at the next start = the PC or the app went down."""
+    with open(_trial_file(), "w") as f: json.dump({"device": device, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, f); f.flush(); os.fsync(f.fileno())
+def clear_graphics():
+    try: os.remove(_trial_file())
+    except OSError: pass
+
+class GraphicsGuard:
+    """Marks the disk while an answer uses Intel or AMD graphics, so a freeze or restart in the middle of one is noticed at the next start."""
+    def __init__(self): self.n = 0; self.lock = threading.Lock()
+    def __enter__(self):
+        with self.lock:
+            self.n += 1
+            if self.n == 1:
+                try:
+                    c = settings()
+                    if c.get("backend") == "vulkan": mark_graphics(c.get("vulkan_device"))
+                except OSError: pass
+        return self
+    def __exit__(self, *a):
+        with self.lock:
+            self.n -= 1
+            if self.n == 0 and settings().get("backend") == "vulkan": clear_graphics()
+        return False
+
+LOW_RAM_MIB = 23 * 1024   # below a "24 GB" PC the 12 GB model takes most of the memory
+def _startup_link(): return os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")
+def calm_startup(cfg, ram, link=None):
+    """On a PC with little memory, loading the model at every sign-in can make Windows crawl. Turn that off once, and say so."""
+    link = link or _startup_link()
+    if ram and ram < LOW_RAM_MIB and os.path.isfile(link):
+        try: os.remove(link)
+        except OSError: return cfg
+        cfg["startup_note"] = "PHD Gatlin no longer starts with Windows on this PC, because the model needs most of its memory. Open it from the Start menu when you want it, and quit it when you're done."
+    return cfg
+
+def to_processor(cfg, why):
+    """Go back to the processor engine and forget the graphics choice."""
+    c = dict(cfg); old = c.get("llama_dir")
+    for k in ("vulkan_device", "vulkan_moe_offload"): c.pop(k, None)
+    for d in (c.pop("cpu_llama_dir", None), os.path.join(DATA, "engines", "cpu"), os.path.join(DATA, "llama"), old):
+        if d and os.path.exists(os.path.join(d, "llama-server" + EXE)): c["llama_dir"] = d; break
+    c["backend"] = "cpu"; c["graphics_note"] = why
+    return c
+
+def recover_graphics(cfg):
+    """Start-up check: if the last graphics start never finished, stay on the processor until the person asks for a new test."""
+    if not os.path.exists(_trial_file()): return cfg
+    c = to_processor(cfg, "The last time PHD Gatlin used your graphics, it or the PC stopped before it finished. It now runs on the processor and will not use the graphics again unless you choose Test my graphics.")
+    c.pop("engine_offer", None); c["graphics_crashed"] = True
+    c["engine_result"] = {"tested": True, "ok": False, "message": c["graphics_note"]}   # keeps the "Test my graphics again" button
+    try: _plog().step(LOG(), "graphics.recovered_after_crash", was=cfg.get("backend"))
+    except Exception: pass
+    json.dump(c, open(os.path.join(DATA, "settings.json"), "w"), indent=1); clear_graphics()
+    return c
 
 def ensure_model(name, port, cmd, wait=600, popen=subprocess.Popen):
     """Reuse a healthy server; refuse a port held by something else; otherwise start exactly one and wait for it."""
@@ -112,7 +171,7 @@ def ensure_model(name, port, cmd, wait=600, popen=subprocess.Popen):
     except OSError:
         pass
     log = open(path, "ab")
-    flags = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW
+    flags = 0x08000000 | 0x00004000 if os.name == "nt" else 0   # CREATE_NO_WINDOW + BELOW_NORMAL_PRIORITY_CLASS: Windows and other programs go first
     proc = popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags) if os.name == "nt" else popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
     STARTED[name] = proc
     t0 = time.time()
@@ -230,15 +289,19 @@ def recheck_after_upgrade(cfg, setup):
     try:
         hw = setup.hardware(DATA)
         cfg["hardware_check"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "suggested": hw.get("backend"), "verdict": hw.get("verdict")}
+        if cfg.get("backend") == "vulkan":   # chosen by an older version, which could pick the wrong graphics on a PC with two
+            cfg = to_processor(cfg, "This version checks your graphics more carefully, so it went back to the processor. Choose Test my graphics to try them again.")
         cur = cfg.get("backend") or "cpu"
         if hw.get("backend") and hw["backend"] != cur and RANK.get(hw["backend"], 0) > RANK.get(cur, 0):
             cfg["engine_offer"] = {"backend": hw["backend"], "verdict": hw.get("verdict")}
-        elif hw.get("try_vulkan") and cur == "cpu" and not (cfg.get("engine_result") or {}).get("cpu_read_tps"):
+        elif hw.get("try_vulkan") and cur == "cpu" and not cfg.get("graphics_crashed") and (cfg.get("graphics_note") or not (cfg.get("engine_result") or {}).get("cpu_read_tps")):
             cfg["engine_offer"] = {"backend": "vulkan", "verdict": "Your PC has no NVIDIA card. PHD Gatlin can test your Intel or AMD graphics and use them if they are measurably faster."}
         _plog().step(LOG(), "upgrade.hardware_checked", from_version=cfg.get("upgraded_from"), to_version=ver, current=cur, suggested=hw.get("backend"))
     except Exception as e:
         try: _plog().fail(LOG(), "upgrade.hardware_check_failed", e)
         except Exception: pass
+    try: calm_startup(cfg, hw.get("ram_mib"))
+    except NameError: pass   # the hardware check itself failed
     cfg["app_version"] = ver
     return cfg
 
@@ -284,8 +347,9 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
     reads = measure_read if measure is measure_tps else (lambda port: None)
     cfg = settings(); lg = LOG(); res = {"tested": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     def finish(ok, msg, **kw):
-        c = settings(); c.pop("engine_offer", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
-        if ok: c.update(kw.get("switch", {}))
+        clear_graphics()
+        c = settings(); c.pop("engine_offer", None); c.pop("graphics_note", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
+        if ok: c.update(kw.get("switch", {})); c.pop("graphics_crashed", None)
         c["engine_result"].pop("switch", None)
         json.dump(c, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
         _plog().step(lg, "engine.check_done", ok=ok, **{k: v for k, v in res.items() if k != "at"})
@@ -295,19 +359,22 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
         progress(step="downloading the graphics engine")
         vdir = setup.install_engine(DATA, comp, "vulkan", progress=lambda d, n: progress(step="downloading the graphics engine", done=d, size=n))
         progress(step="asking the graphics engine which devices it sees")
+        mark_graphics("asking for the device list")
         devs = [d for d in setup.list_devices(vdir, run=run) if d["id"].startswith("Vulkan")]
         res["devices"] = [{k: d[k] for k in ("id", "name", "total_mib", "free_mib")} for d in devs]
         if not devs: return finish(False, "The graphics engine found no usable graphics device, so PHD Gatlin stays on the processor.")
-        best = max(devs, key=lambda d: d["free_mib"])
-        if best["free_mib"] < setup.MIN_VRAM_MIB:
-            return finish(False, f"Your graphics can use about {best['free_mib'] // 1024} GB of memory; the model needs about 12 GB there, so PHD Gatlin stays on the processor.")
-        trial = dict(cfg, backend="vulkan", llama_dir=vdir, vulkan_device=best["id"], vulkan_moe_offload=best["free_mib"] < VULKAN_FULL_MIB)
-        progress(step="testing the graphics engine"); _stop("chat")
+        best, why = setup.pick_graphics(devs, setup._ram_mib())
+        if best is None: return finish(False, why)
+        res["picked"] = best["name"]
+        cpu_dir = cfg.get("cpu_llama_dir") if cfg.get("backend") == "vulkan" else cfg.get("llama_dir")
+        trial = dict(cfg, backend="vulkan", cpu_llama_dir=cpu_dir, llama_dir=vdir, vulkan_device=best["id"], vulkan_moe_offload=best["free_mib"] < VULKAN_FULL_MIB)
+        progress(step="testing the graphics engine"); _stop("chat"); mark_graphics(best["name"])
         try:
             ensure_model("chat", *model_cmds(trial)["chat"], wait=900, popen=popen); res["vulkan_tps"] = measure(CHAT_PORT); res["vulkan_read_tps"] = reads(CHAT_PORT)
         except Exception as e:
-            res["vulkan_error"] = str(e)[:200]; _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
+            res["vulkan_error"] = str(e)[:200]; _stop("chat"); clear_graphics(); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
             return finish(False, "The graphics engine did not start on this PC, so PHD Gatlin went back to the processor. Save a log for support if you want us to look.")
+        clear_graphics()
         if res["cpu_read_tps"] and res["vulkan_read_tps"]:   # judge by the whole wait, not by writing speed alone
             a, b = typical_seconds(res["cpu_read_tps"], res["cpu_tps"]), typical_seconds(res["vulkan_read_tps"], res["vulkan_tps"])
             res["cpu_seconds"], res["vulkan_seconds"] = a, b
@@ -315,12 +382,12 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
                 _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
                 return finish(False, f"Your graphics were not faster overall (about {b:.0f} seconds for a typical first answer, {a:.0f} on the processor), so PHD Gatlin stays on the processor.")
             return finish(True, f"Switched to your graphics: about {b:.0f} seconds for a typical first answer, down from {a:.0f} on the processor.",
-                          switch={k: trial[k] for k in ("backend", "llama_dir", "vulkan_device", "vulkan_moe_offload")})
+                          switch={k: trial[k] for k in ("backend", "llama_dir", "cpu_llama_dir", "vulkan_device", "vulkan_moe_offload")})
         if res["vulkan_tps"] <= res["cpu_tps"] * 1.1:
             _stop("chat"); ensure_model("chat", *model_cmds(cfg)["chat"], wait=900, popen=popen)
             return finish(False, f"Your graphics were not faster ({res['vulkan_tps']} vs {res['cpu_tps']} tokens a second on the processor), so PHD Gatlin stays on the processor.")
         return finish(True, f"Switched to your graphics: {res['vulkan_tps']} tokens a second, up from {res['cpu_tps']} on the processor.",
-                      switch={k: trial[k] for k in ("backend", "llama_dir", "vulkan_device", "vulkan_moe_offload")})
+                      switch={k: trial[k] for k in ("backend", "llama_dir", "cpu_llama_dir", "vulkan_device", "vulkan_moe_offload")})
     except Exception as e:
         try: _plog().fail(lg, "engine.check_failed", e)
         except Exception: pass
@@ -351,10 +418,21 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
             if splash:
                 web_ports = (sp,) + tuple(p for p in web_ports if p != sp); opened = True
                 json.dump({"pid": os.getpid(), "version": _version(), "starting": True, "url": url_for(sp)}, open(os.path.join(DATA, "running.json"), "w")); open_browser(url_for(sp))
-        cfg = recheck_after_upgrade(cfg, setup)
+        cfg = recheck_after_upgrade(recover_graphics(cfg), setup)
         bdir = os.path.join(DATA, "belts"); belts = os.path.isdir(bdir) and any(os.path.isdir(os.path.join(bdir, n)) and not n.startswith(".") for n in os.listdir(bdir))
-        cmds = model_cmds(cfg); states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
-        notices = []
+        notices = []; cmds = model_cmds(cfg)
+        if cfg.get("backend") == "vulkan":
+            mark_graphics(cfg.get("vulkan_device"))
+            try: states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}; clear_graphics()
+            except LaunchError as e:   # a driver update or a changed card must not keep the app from opening
+                _stop("chat"); clear_graphics()
+                try: _plog().fail(LOG(), "graphics.start_failed", e)
+                except Exception: pass
+                cfg = to_processor(cfg, "Your graphics did not start this time, so PHD Gatlin went back to the processor.")
+                cmds = model_cmds(cfg); states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
+        else: states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
+        if cfg.get("graphics_note"): notices.append(cfg.pop("graphics_note"))   # shown once
+        if cfg.get("startup_note"): notices.append(cfg.pop("startup_note"))
         emb_file = cmds["embed"][1][cmds["embed"][1].index("-m") + 1]
         if belts and os.path.exists(emb_file):
             try: states["embed"] = ensure_model("embed", *cmds["embed"], wait=min(wait, 180), popen=popen)
@@ -369,7 +447,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
         os.environ["PHD_CHAT_PORT"], os.environ["PHD_EMBED_PORT"] = str(CHAT_PORT), str(EMBED_PORT); os.environ["PHD_REQUIRE_EMBED"] = "1"
         json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
         web = _load("phd_server", os.path.join(APP, "web", "phd_server.py"))
-        web.ON_QUIT = lambda: quit_app(lock)
+        web.ON_QUIT = lambda: quit_app(lock); web.host.GRAPHICS_GUARD = GraphicsGuard()
         def start_embed():
             try: return ensure_model("embed", *model_cmds(settings())["embed"], wait=180, popen=popen) in ("started", "reused")
             except LaunchError: return False

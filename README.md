@@ -24,7 +24,7 @@ Read from the setup code (`windows/phd_setup.py` and `windows/components.json`):
 | Memory | 16 GB or more. Setup stops on less. |
 | Free disk | About 14 GB. Setup stops on less. |
 | Download during setup | About 12 GB for the AI model (gpt-oss-20b), plus the engine that runs it: about 30 MB, or about 780 MB more with an NVIDIA card |
-| Graphics | Optional. An NVIDIA card with about 12 GB of memory runs the model on the card. Otherwise it runs on the processor, which works but is slower. With Intel or AMD graphics, **Menu > Test my graphics** measures both and keeps the faster one. |
+| Graphics | Optional. An NVIDIA card with about 12 GB of memory runs the model on the card. Otherwise it runs on the processor, which works but is slower. With Intel or AMD graphics, **Menu > Test my graphics** measures both and keeps the faster one. An AMD or Intel card needs about 12 GB of its own memory; graphics built into the processor are only tried on PCs with 32 GB or more. |
 | Expert belts | Optional. The first belt you add downloads a small routing model, about 334 MB. |
 
 No speed is promised: it depends on your PC. The app shows each step while it works, so you can see what it's doing.
@@ -97,7 +97,7 @@ python3 windows/build-msi.py --out dist
 python3 tests/run_universal_offline.py   # and the other tests/run_*_offline.py
 ```
 
-The installer bundles the official Python 3.12.10 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.3.0 to the new version.
+The installer bundles the official Python 3.12.10 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.4.0 to the new version.
 
 The research and testing behind each version, including what failed and what wasn't tested, is in [docs/research-and-testing.md](docs/research-and-testing.md).
 

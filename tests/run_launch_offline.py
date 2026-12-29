@@ -96,7 +96,10 @@ t("ours() only matches PHD Gatlin's own processes", L.ours({"ExecutablePath": r"
 real = L._load("phd_setup_real", os.path.join(ROOT, "windows", "phd_setup.py"))
 t("the engine's own device list is parsed (not the card name)", real.DEVICE_LINE.match("  Vulkan0: Intel(R) Arc(TM) 140V GPU (16GB) (16384 MiB, 15800 MiB free)").groups()[2:] == ("16384", "15800"))
 class FS:
-    MIN_VRAM_MIB = real.MIN_VRAM_MIB; devs = []
+    MIN_VRAM_MIB = real.MIN_VRAM_MIB; devs = []; ram = 32 * 1024
+    pick_graphics = staticmethod(real.pick_graphics)
+    @classmethod
+    def _ram_mib(cls): return cls.ram
     @staticmethod
     def install_engine(d, comp, engine, progress=None): return llama
     @classmethod
@@ -118,6 +121,54 @@ FS.devs = []; speeds = iter([6.0])
 t("no Vulkan device: stay on the processor", not L.engine_check(setup=FS, popen=popen, measure=lambda port: next(speeds), comp={})["ok"])
 t("the processor model server is running again after a failed test", L.healthy(cp))
 L._stop("chat")
+# ---- AMD: the right graphics, and a crash never repeats
+for n, k in (("AMD Radeon RX 7800 XT", "card"), ("AMD Radeon(TM) RX 6700 XT", "card"), ("Radeon RX Vega 64", "card"), ("AMD Radeon VII", "card"), ("AMD Radeon PRO W7900", "card"), ("Intel(R) Arc(TM) A770 Graphics", "card"), ("NVIDIA GeForce RTX 3060", "card"),
+             ("AMD Radeon(TM) Graphics", "shared"), ("AMD Radeon(TM) 780M Graphics", "shared"), ("AMD Radeon RX Vega 11 Graphics", "shared"), ("AMD Radeon(TM) RX Vega 11 Graphics", "shared"), ("Intel(R) Arc(TM) 140V GPU (16GB)", "shared"), ("Something new", "shared")):
+    t(f"graphics kind: {n} = {k}", real.graphics_kind(n) == k, real.graphics_kind(n))
+RX = {"id": "Vulkan0", "name": "AMD Radeon RX 7800 XT", "total_mib": 16368, "free_mib": 15300}; IG = {"id": "Vulkan1", "name": "AMD Radeon(TM) Graphics", "total_mib": 32000, "free_mib": 31000}
+t("two AMD graphics: the real card wins over the built-in one with more shared memory", real.pick_graphics([IG, RX], 65536)[0] is RX)
+t("a small AMD card: stay on the processor, never fall over to the built-in graphics", real.pick_graphics([dict(RX, free_mib=7000), IG], 65536)[0] is None)
+t("built-in graphics on a 16 GB PC are left alone", real.pick_graphics([IG], 16000)[0] is None and "freeze" in real.pick_graphics([IG], 16000)[1])
+t("built-in graphics on a 32 GB PC may still be tested", real.pick_graphics([IG], 32328)[0] is IG)
+base = {"backend": "cpu", "setup_complete": True, "app_version": L._version(), "llama_dir": llama}
+SF = os.path.join(data, "settings.json")
+json.dump(base, open(SF, "w")); procs.clear(); L.STARTED.clear(); L.ensure_model("chat", *L.model_cmds(L.settings())["chat"], wait=30, popen=popen)
+FS.devs = [IG, RX]; seen = []
+def m2(port): seen.append(os.path.exists(L._trial_file())); return 4.0 if len(seen) == 1 else 11.0
+r9 = L.engine_check(setup=FS, popen=popen, measure=m2, comp={}); c9 = L.settings()
+t("the trial is marked on disk while the graphics are in use and cleared after", seen == [False, True] and not os.path.exists(L._trial_file()), seen)
+t("the switch uses the real card and remembers the processor engine", r9["ok"] and c9["vulkan_device"] == "Vulkan0" and c9["cpu_llama_dir"] == llama, c9)
+L.mark_graphics("AMD Radeon RX 7800 XT"); c10 = L.recover_graphics(dict(c9))
+t("a start that never finished: next start is on the processor, saved, and the marker is gone", c10["backend"] == "cpu" and L.settings()["backend"] == "cpu" and "vulkan_device" not in c10 and not os.path.exists(L._trial_file()))
+t("no new graphics offer after a crash, but the test button stays", "engine_offer" not in c10 and c10["engine_result"]["tested"])
+class VS:
+    @staticmethod
+    def hardware(d): return {"backend": "cpu", "verdict": "x", "try_vulkan": True}
+c11 = L.recheck_after_upgrade(dict(c10, app_version="0.4.0"), VS); t("after a crash an upgrade does not offer graphics by itself", "engine_offer" not in c11)
+c12 = L.recheck_after_upgrade(dict(c9, app_version="0.4.0"), VS); t("an older version's graphics choice is reset on upgrade and a new test is offered", c12["backend"] == "cpu" and c12["llama_dir"] == llama and c12["engine_offer"]["backend"] == "vulkan", c12)
+L._stop("chat")
+json.dump(c9, open(SF, "w")); G = L.GraphicsGuard()
+with G:
+    with G: pass
+    inside = os.path.exists(L._trial_file())
+t("an answer on the graphics is marked until the last one ends", inside and not os.path.exists(L._trial_file()))
+G.__enter__(); t("a freeze in the middle of an answer: the next start is on the processor", L.recover_graphics(L.settings())["backend"] == "cpu" and L.settings()["backend"] == "cpu")
+with L.GraphicsGuard(): t("answers on the processor are not marked", not os.path.exists(L._trial_file()))
+lk = os.path.join(data, "PHD Gatlin.lnk"); open(lk, "w").close()
+t("32 GB PC: starting with Windows is left alone", "startup_note" not in L.calm_startup({}, 32328, lk) and os.path.exists(lk))
+t("16 GB PC: starting with Windows is turned off and explained", "startup_note" in L.calm_startup({}, 16000, lk) and not os.path.exists(lk))
+real_em, calls = L.ensure_model, []
+def em(name, port, cmd, **k):
+    calls.append("--device" in cmd)
+    if "--device" in cmd: raise L.LaunchError("driver gone")
+    raise KeyboardInterrupt   # far enough: the processor engine was tried next
+L.ensure_model = em; json.dump(dict(c9, app_version=L._version()), open(SF, "w"))
+try: L.launch(open_browser=lambda u: None, serve_forever=False)
+except KeyboardInterrupt: pass
+finally: L.ensure_model = real_em
+try: os.remove(os.path.join(data, "launcher.lock"))
+except OSError: pass
+t("graphics that fail to start: the app goes on with the processor", calls == [True, False] and not os.path.exists(L._trial_file()), calls)
 # ---- a stale lock whose PID Windows gave to another program must not block the start
 edge = {"ProcessId": 4242, "ExecutablePath": r"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe", "CommandLine": "msedge.exe --type=renderer"}
 old = {"ProcessId": 4242, "ExecutablePath": r"c:\\program files\\phd gatlin\\python\\pythonw.exe", "CommandLine": r"pythonw c:\\program files\\phd gatlin\\app\\windows\\phd_launch.py"}

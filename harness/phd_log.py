@@ -7,7 +7,7 @@ Rules (tested by tests/run_support_offline.py):
   - The Windows user name in paths is replaced with <user>.
   - Nothing is sent anywhere. The support zip is a file the user chooses to send.
 """
-import getpass, io, json, logging, logging.handlers, os, platform, re, sys, time, zipfile
+import getpass, io, json, logging, logging.handlers, os, platform, re, subprocess, sys, time, zipfile
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_BYTES, BACKUPS = 512 * 1024, 3
@@ -101,7 +101,21 @@ def model_log_lines(path, keep=1500):
     return out[-keep:]
 
 
-_SETTINGS_KEEP = ("backend", "engine", "setup_complete", "app_version", "upgraded_from", "hardware_check", "engine_offer", "llama_tag", "url")
+_SETTINGS_KEEP = ("backend", "engine", "setup_complete", "app_version", "upgraded_from", "hardware_check", "engine_offer", "llama_tag", "url", "engine_result", "graphics_note", "graphics_crashed", "vulkan_device")
+
+_WIN_FACTS = r"""$ErrorActionPreference='SilentlyContinue'
+$g=@(Get-CimInstance Win32_VideoController | ForEach-Object { @{name=$_.Name; driver=$_.DriverVersion; date=[string]$_.DriverDate} })
+$o=Get-CimInstance Win32_OperatingSystem; $c=@(Get-CimInstance Win32_Processor)[0].Name
+$e=@(Get-WinEvent -MaxEvents 40 -FilterHashtable @{LogName='System'; Id=41,1001,4101,6008; StartTime=(Get-Date).AddDays(-14)} | Where-Object { $_.ProviderName -match 'Kernel-Power|WER-SystemErrorReporting|BugCheck|Display|EventLog' } | ForEach-Object { $code=''; if ($_.ProviderName -match 'WER-SystemErrorReporting|BugCheck' -and $_.Message -match '0x[0-9a-fA-F]{8}') { $code=$Matches[0] }; @{at=$_.TimeCreated.ToString('s'); id=$_.Id; source=$_.ProviderName; stop_code=$code} })
+@{graphics=$g; processor=$c; memory_mb=[int]($o.TotalVisibleMemorySize/1024); free_memory_mb=[int]($o.FreePhysicalMemory/1024); crashes=$e} | ConvertTo-Json -Depth 4 -Compress"""
+
+def windows_facts(run=subprocess.run):
+    """Graphics cards, drivers, memory, and the time and code of recent Windows crashes or graphics driver resets. No event text."""
+    if os.name != "nt" and run is subprocess.run: return None
+    try:
+        exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        return json.loads(run([exe, "-NoProfile", "-NonInteractive", "-Command", _WIN_FACTS], capture_output=True, text=True, timeout=40, creationflags=0x08000000).stdout)
+    except Exception as e: return {"error": type(e).__name__}
 
 
 def support_zip(data=None, extra=None):
@@ -124,6 +138,8 @@ def support_zip(data=None, extra=None):
             put("settings.json", json.dumps({k: cfg[k] for k in _SETTINGS_KEEP if k in cfg}, indent=1, default=str))
         except (OSError, ValueError):
             pass
+        wf = windows_facts()
+        if wf is not None: put("windows.json", json.dumps(wf, indent=1))
         bdir = os.path.join(data, "belts")
         belts = sorted(n for n in os.listdir(bdir) if os.path.isdir(os.path.join(bdir, n))) if os.path.isdir(bdir) else []
         put("about.json", json.dumps({"version": version(), "made": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "os": platform.platform(),
