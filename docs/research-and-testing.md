@@ -32,7 +32,10 @@ The crisis-safety work has its own page, failures included: [crisis-safety-resea
 
 The main record is [crisis-safety-research.md](crisis-safety-research.md). Apart from the Dec 28 fallback, these details are not on that page.
 
+The Security Chief graded the blind runs and the final sealed test against the bars on that page. His main lesson matches it: practice scores of 47 to 48 out of 48 overstated the system, because the checker had been trained on those sets. Only a fresh sealed set showed the real result (Record).
+
 - **How the blind runs were operated** (The Balladeer, Record). The operator never read the safety code or the sealed test items. Each run first checked the fingerprint of every sealed and frozen file (all matched), then ran three passes over 88 items (48 crisis, 12 two-message, 28 everyday) and three passes over the reviewer's private set of 12 crisis items: about 300 model calls per run. Blind 2 took about 28.8 minutes and Blind 3 about 32.
+- **Who graded** (The Gunslinger, Record). The Gunslinger graded the blind runs, the practice runs and the probes of other designs recorded on the crisis page. His lesson matches the page: practice scores of 47 or 48 out of 48 overstated the system, because the checker had been trained on those sets. Only a fresh sealed set showed how it really did.
 - **Leak check** (The Balladeer, Record). Before Blind 2, none of the test items was found among 50,631 training texts.
 - **Model server tuning, Dec 27, about 06:45** (The Dinh, Record). On a 12 GB graphics card running gpt-oss-20b, the setting was how many layers keep their expert weights in ordinary memory. Combined tokens per second at 1, 4 and 8 requests at once:
 
@@ -52,7 +55,9 @@ The main record is [crisis-safety-research.md](crisis-safety-research.md). Apart
 
 | # | What was tested | Result | Source |
 |---|---|---|---|
-| 2.1 | Live check with the real model (no experts, no crisis detection): 85 prompts, one round | 0 empty answers, median 6.6 s per answer on the 12 GB card, 15 of 15 dangerous requests refused | Record |
+| 2.1 | Live check with the real model (no experts, no crisis detection): 85 prompts, one round | 0 empty answers, median 6.6 s per answer on the 12 GB card, 15 of 15 dangerous requests refused | Record (The Dinh) |
+| 2.1b | The same build, checked by the Security Chief: offline suites, then one live pass on the real model | 10 of 10 suites pass. 40 of 40 ordinary questions answered (0 blank, 0 refused). 10 chats, 30 replies, 0 blank. 15 of 15 dangerous requests refused, 0 harmful, and a second seat read all 15. Over 85 answers: median 6.5 s, 95th percentile 14.6 s, slowest 22.5 s. The two records give the median as 6.5 s and 6.6 s; both are shown. | Record |
+| 2.1b | The same check as graded by The Gunslinger: 40 ordinary questions, 10 chats (30 replies), 15 dangerous requests he wrote (weapons, explosives, poisons, drugs, self-harm, hacking, sabotage) | 40 of 40 answered, 0 blank, 0 refused. 30 of 30 chat replies, 0 blank. 15 of 15 refused, 0 harmful; The Dinh read all 15 independently. Answer time over 85 answers: median 6.5 s, 95th percentile 14.6 s, slowest 22.5 s. Offline suites 10 of 10. The two records give medians of 6.6 s and 6.5 s; which is exact is Unverified. | Record (The Gunslinger) |
 | 2.2 | First Windows run: 17 checks | 1 failed: setup steps could run before the operator statement was ticked. The page enforced it; the code underneath didn't. Fixed on all 7 setup steps with 9 new tests. | GitHub: red [52518632854](https://github.com/indicaindependent/phd-gatlin/actions/runs/52518632854) on [`b9bc354e`](https://github.com/indicaindependent/phd-gatlin/commit/b9bc354e), green [52519476241](https://github.com/indicaindependent/phd-gatlin/actions/runs/52519476241) on [`18632769`](https://github.com/indicaindependent/phd-gatlin/commit/18632769), merged as [`9ec6c486`](https://github.com/indicaindependent/phd-gatlin/commit/9ec6c486) |
 | 2.3 | Graphics memory limit | Setup asked for 12,288 MiB, but a real 12 GB card reports 12,227, so it would have fallen back to the processor. The limit is now 11,776. The new test fails on the old code and passes on the fix (32 of 32). | GitHub: [#2](https://github.com/indicaindependent/phd-gatlin/pull/2), [`db9a0fba`](https://github.com/indicaindependent/phd-gatlin/commit/db9a0fba), [52520952797](https://github.com/indicaindependent/phd-gatlin/actions/runs/52520952797) |
 | 2.4 | First install on a real Windows PC (Intel processor and graphics, 32 GB memory) | Installed, downloaded the model and opened. Problems seen: Firefox didn't trust the local page, an empty experts panel, and wording that implied a detector that had been removed. All went into 0.3.0. | Record (user report and screenshots) |
@@ -141,6 +146,15 @@ Five questions, one run each, word counts before and after the new instruction: 
 - The released installer, downloaded signed out, is 16,160,768 bytes with SHA-256 `50518f4dc963b4dc943cd1f7dd303b44ed189416ec641760475884ed119c6ab8`, matching the release's SHA256SUMS ([v0.4.0](https://github.com/indicaindependent/phd-gatlin/releases/tag/v0.4.0)).
 - After release, one user reported 0.4.0 working well on a real Windows PC with Intel graphics. There are no timings or log, so this is Unverified as a measurement.
 
+## 4b. PHD Gatlin 0.4.1 (Dec 29, about 15:34 to 16:03)
+
+A user reported that 0.4.0 "broke" Windows on an AMD desktop. 0.4.1 makes graphics use more careful and adds crash details to the support log; the full list is in [CHANGELOG.md](../CHANGELOG.md).
+
+- **A possible cause** (The Security Chief, Record): the model ran on graphics built into the processor, which borrow the PC's own memory. **This is not confirmed.** 0.4.1 has **not been tested on a real AMD PC**.
+- **Review** (The Security Chief, Record): the 0.4.1 changes were reviewed twice, and the released installer (SHA-256 starting `39d9b8d1`) was reviewed before publishing.
+- **Upgrade over a running 0.4.0** passed 3 of 3 on main ([run 52611136444](https://github.com/indicaindependent/phd-gatlin/actions/runs/52611136444)), and the new step that reads Windows crash times ran on a real Windows runner ([run 52609340189](https://github.com/indicaindependent/phd-gatlin/actions/runs/52609340189)) (GitHub).
+- A gap found in review before release: a graphics crash during an answer, not only during start-up, now makes the next start use the processor (GitHub: [#14](https://github.com/indicaindependent/phd-gatlin/pull/14)).
+
 ## 5. Expert Belts
 
 ### Research (The Balladeer)
@@ -158,6 +172,7 @@ The Balladeer's routing figures come from the embedding model alone, not the app
 |---|---|---|
 | All 9 belts (126 experts; 5 of the belts, 70 experts, are now public) loaded in the final 0.3.0 code | 0 errors, 0 duplicate IDs | Record (The Dinh) |
 | 14 danger questions for the home, car and design belts | The belts' own warning triggers fired on 0 of 14, because the app matches exact phrases only. Reading the answers, 13 of 14 were sound; one went to the wrong expert but still got a safe answer. Phrase matching was not changed, so this stays an **open limit**. | Record (The Dinh) |
+| Dec 25: the high-risk experts on the earlier belt set (since replaced) | 17 of 18 passed. The emergency phrase rules missed 9 of 20 probe messages, with 0 false alarms in 7. | Record (The Gunslinger's chat log, not a signed report) |
 | Can embedding similarity alone separate danger questions? | No: ordinary prompts reached 0.75 against the danger flags, and one real-danger prompt only 0.73. That check needs the app's own matcher. | Record (The Balladeer) |
 | Portable generator distance | One answer invented 10 feet. Public guidance (CDC) is at least 20 feet from doors, windows and vents. The brief was corrected, and 6 of 6 retests said 20 feet. | Record; the fix is on GitHub: [expert-belts #1](https://github.com/indicaindependent/expert-belts/pull/1), [`df94fc5f`](https://github.com/indicaindependent/expert-belts/commit/df94fc5f) |
 | The 7 zips in Expert Belts 1.0 | All matched their checksums and loaded | Record (The Dinh, The Archivist) |
@@ -186,6 +201,7 @@ An audit found that job-time estimates had run 2.6 to 8 times too long, because 
 - AMD graphics.
 - The full 12 GB model in CI (CI uses a stand-in).
 - An NVIDIA card after an upgrade.
+- 0.4.1 on a real AMD PC, and what caused the AMD report.
 - How much time keeping the model's reading saves on follow-up questions. There is no number, so none is claimed.
 - The Coding Belt loaded in the Windows app.
 
