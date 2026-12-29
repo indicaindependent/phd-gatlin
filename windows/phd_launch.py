@@ -108,6 +108,35 @@ def clear_graphics():
     try: os.remove(_trial_file())
     except OSError: pass
 
+class GraphicsGuard:
+    """Marks the disk while an answer uses Intel or AMD graphics, so a freeze or restart in the middle of one is noticed at the next start."""
+    def __init__(self): self.n = 0; self.lock = threading.Lock()
+    def __enter__(self):
+        with self.lock:
+            self.n += 1
+            if self.n == 1:
+                try:
+                    c = settings()
+                    if c.get("backend") == "vulkan": mark_graphics(c.get("vulkan_device"))
+                except OSError: pass
+        return self
+    def __exit__(self, *a):
+        with self.lock:
+            self.n -= 1
+            if self.n == 0 and settings().get("backend") == "vulkan": clear_graphics()
+        return False
+
+LOW_RAM_MIB = 23 * 1024   # below a "24 GB" PC the 12 GB model takes most of the memory
+def _startup_link(): return os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")
+def calm_startup(cfg, ram, link=None):
+    """On a PC with little memory, loading the model at every sign-in can make Windows crawl. Turn that off once, and say so."""
+    link = link or _startup_link()
+    if ram and ram < LOW_RAM_MIB and os.path.isfile(link):
+        try: os.remove(link)
+        except OSError: return cfg
+        cfg["startup_note"] = "PHD Gatlin no longer starts with Windows on this PC, because the model needs most of its memory. Open it from the Start menu when you want it, and quit it when you're done."
+    return cfg
+
 def to_processor(cfg, why):
     """Go back to the processor engine and forget the graphics choice."""
     c = dict(cfg); old = c.get("llama_dir")
@@ -271,6 +300,8 @@ def recheck_after_upgrade(cfg, setup):
     except Exception as e:
         try: _plog().fail(LOG(), "upgrade.hardware_check_failed", e)
         except Exception: pass
+    try: calm_startup(cfg, hw.get("ram_mib"))
+    except NameError: pass   # the hardware check itself failed
     cfg["app_version"] = ver
     return cfg
 
@@ -316,6 +347,7 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
     reads = measure_read if measure is measure_tps else (lambda port: None)
     cfg = settings(); lg = LOG(); res = {"tested": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     def finish(ok, msg, **kw):
+        clear_graphics()
         c = settings(); c.pop("engine_offer", None); c.pop("graphics_note", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
         if ok: c.update(kw.get("switch", {})); c.pop("graphics_crashed", None)
         c["engine_result"].pop("switch", None)
@@ -327,6 +359,7 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
         progress(step="downloading the graphics engine")
         vdir = setup.install_engine(DATA, comp, "vulkan", progress=lambda d, n: progress(step="downloading the graphics engine", done=d, size=n))
         progress(step="asking the graphics engine which devices it sees")
+        mark_graphics("asking for the device list")
         devs = [d for d in setup.list_devices(vdir, run=run) if d["id"].startswith("Vulkan")]
         res["devices"] = [{k: d[k] for k in ("id", "name", "total_mib", "free_mib")} for d in devs]
         if not devs: return finish(False, "The graphics engine found no usable graphics device, so PHD Gatlin stays on the processor.")
@@ -399,6 +432,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
                 cmds = model_cmds(cfg); states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
         else: states = {"chat": ensure_model("chat", *cmds["chat"], wait=wait, popen=popen)}
         if cfg.get("graphics_note"): notices.append(cfg.pop("graphics_note"))   # shown once
+        if cfg.get("startup_note"): notices.append(cfg.pop("startup_note"))
         emb_file = cmds["embed"][1][cmds["embed"][1].index("-m") + 1]
         if belts and os.path.exists(emb_file):
             try: states["embed"] = ensure_model("embed", *cmds["embed"], wait=min(wait, 180), popen=popen)
@@ -413,7 +447,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
         os.environ["PHD_CHAT_PORT"], os.environ["PHD_EMBED_PORT"] = str(CHAT_PORT), str(EMBED_PORT); os.environ["PHD_REQUIRE_EMBED"] = "1"
         json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
         web = _load("phd_server", os.path.join(APP, "web", "phd_server.py"))
-        web.ON_QUIT = lambda: quit_app(lock)
+        web.ON_QUIT = lambda: quit_app(lock); web.host.GRAPHICS_GUARD = GraphicsGuard()
         def start_embed():
             try: return ensure_model("embed", *model_cmds(settings())["embed"], wait=180, popen=popen) in ("started", "reused")
             except LaunchError: return False

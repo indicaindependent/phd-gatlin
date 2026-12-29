@@ -60,6 +60,7 @@ def hardware(install_dir=None, run=subprocess.run, ram_mib=None, free_mib=None):
     else:
         backend, verdict = "cpu", ("No NVIDIA graphics card found, so the model runs on the processor for now. That works, but answers are slower. "
                                    "PHD Gatlin can test your graphics (Intel or AMD) and switch to it if it is measurably faster.")
+    if ram and ram < 23 * 1024: verdict += f" This PC has about {round(ram / 1024)} GB of memory and the model needs about 12 GB of it, so Windows may feel slow while PHD Gatlin is open. Close other programs first, and quit PHD Gatlin when you're done."
     problems = []
     if ram and ram < MIN_RAM_MIB: problems.append(f"This PC has {ram // 1024} GB of memory; 16 GB or more is needed.")
     if free < MODEL_DISK_MIB: problems.append(f"About 14 GB of free disk space is needed; {free // 1024} GB is free.")
