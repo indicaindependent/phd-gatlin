@@ -63,8 +63,12 @@ def _open(port, path, obj, timeout=300):
     h = {"Content-Type": "application/json"}
     if os.environ.get("LLAMA_API_KEY"): h["Authorization"] = "Bearer " + os.environ["LLAMA_API_KEY"]   # other programs and web pages can't use the model servers
     return urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj).encode(), headers=h), timeout=timeout)
+class _NoGuard:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+GRAPHICS_GUARD = _NoGuard()   # the launcher puts its crash marker here: on disk while the model works, removed after
 def _post(port, path, obj, timeout=300):
-    with _open(port, path, obj, timeout) as r: return json.load(r)
+    with (GRAPHICS_GUARD if port == CHAT_PORT else _NoGuard()), _open(port, path, obj, timeout) as r: return json.load(r)
 
 # Live progress. The web server sets LIVE.sink for the thread that answers; without it everything works as one plain call.
 LIVE = threading.local()
@@ -79,7 +83,7 @@ def _stat(**k):
 def _stream(body):
     """One model call, passed on piece by piece. Returns (text, finish_reason). Closing the page closes this call, which stops the model."""
     t0 = time.time(); t_first = t_write = None; out = []; fin = None; tm = {}
-    with _open(CHAT_PORT, "/v1/chat/completions", dict(body, stream=True, return_progress=True)) as r:
+    with GRAPHICS_GUARD, _open(CHAT_PORT, "/v1/chat/completions", dict(body, stream=True, return_progress=True)) as r:
         if "event-stream" not in (r.headers.get("Content-Type") or ""):   # a server that doesn't stream: one piece
             ch = json.load(r)["choices"][0]; txt = ch["message"].get("content") or ""
             if txt: emit("writing", delta=txt)

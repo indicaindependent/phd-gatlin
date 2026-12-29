@@ -147,6 +147,16 @@ class VS:
 c11 = L.recheck_after_upgrade(dict(c10, app_version="0.4.0"), VS); t("after a crash an upgrade does not offer graphics by itself", "engine_offer" not in c11)
 c12 = L.recheck_after_upgrade(dict(c9, app_version="0.4.0"), VS); t("an older version's graphics choice is reset on upgrade and a new test is offered", c12["backend"] == "cpu" and c12["llama_dir"] == llama and c12["engine_offer"]["backend"] == "vulkan", c12)
 L._stop("chat")
+json.dump(c9, open(SF, "w")); G = L.GraphicsGuard()
+with G:
+    with G: pass
+    inside = os.path.exists(L._trial_file())
+t("an answer on the graphics is marked until the last one ends", inside and not os.path.exists(L._trial_file()))
+G.__enter__(); t("a freeze in the middle of an answer: the next start is on the processor", L.recover_graphics(L.settings())["backend"] == "cpu" and L.settings()["backend"] == "cpu")
+with L.GraphicsGuard(): t("answers on the processor are not marked", not os.path.exists(L._trial_file()))
+lk = os.path.join(data, "PHD Gatlin.lnk"); open(lk, "w").close()
+t("32 GB PC: starting with Windows is left alone", "startup_note" not in L.calm_startup({}, 32328, lk) and os.path.exists(lk))
+t("16 GB PC: starting with Windows is turned off and explained", "startup_note" in L.calm_startup({}, 16000, lk) and not os.path.exists(lk))
 real_em, calls = L.ensure_model, []
 def em(name, port, cmd, **k):
     calls.append("--device" in cmd)
