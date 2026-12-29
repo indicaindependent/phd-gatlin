@@ -7,11 +7,11 @@ PHD Gatlin is an offline local AI tool. Installers are on the [releases page](..
 - Answers appear live, step by step (choosing an expert, reading its brief, thinking, writing), and **Stop** ends one at any time.
 - The model keeps what it has already read, so follow-up questions to the same expert start sooner.
 - **Think longer** gives a hard question more thinking time. Long answers can go on with **Continue**.
-- Experts keep answers short unless you ask for detail, and always keep safety warnings.
+- Experts are told to keep answers short and to keep safety warnings; some answers still run long.
 - A new drum on the left: switch belts on and off, search them, and open a belt to see its 14 experts, what each covers and its sources. **Add belts** lives there.
 - A loading page shows while the model starts, instead of a browser error.
 - The two local model servers now need a private key kept on your PC.
-- A question on a new subject moves to a new expert.
+- A question on a new subject usually moves to a new expert.
 - **Test my graphics** now counts reading time as well as writing speed.
 - Two belts that share an expert ID: the second is refused when you add it, and skipped at start-up instead of stopping the app.
 - Numbered steps with sub-points are numbered correctly.

@@ -2,7 +2,7 @@
 
 ![PHD Gatlin: an offline local AI tool for your own Windows PC](docs/images/banner.svg)
 
-**An offline local AI tool for your own computer.** Use it for writing, code, design, planning, research and fixing things around the house. The model runs on your PC and your work stays on your PC. Setup needs the internet once, to download the model (about 13 GB). After that it works offline.
+**An offline local AI tool for your own computer.** Use it for writing, code, design, planning, research and fixing things around the house. The model runs on your PC and your work stays on your PC. Setup needs the internet once, to download the model (about 12 GB). After that it works offline.
 
 > PHD Gatlin is an AI program, not a person, and **not for emergencies**: in the US call 911, or call or text 988. A **Need help now** button is always on screen. It has no crisis detector. See [docs/SAFETY-AND-COMPLIANCE.md](docs/SAFETY-AND-COMPLIANCE.md).
 
@@ -49,7 +49,7 @@ Upgrading: install the new version over the old one. Your model, passphrase, not
 
 - Conversations are remembered for at most 12 hours.
 - Notes, documents, export and passphrase sign-in stay on your PC.
-- The two local model servers only accept requests carrying a private key kept on your PC, so other programs and web pages can't use them.
+- The two local model servers only accept requests carrying a private key kept on your PC, so web pages, and programs that don't have the key, can't use them.
 
 ## Expert belts (optional)
 
