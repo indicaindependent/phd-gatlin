@@ -165,6 +165,7 @@ $("quit").onclick = async () => {
 
 // ---------------------------------------------------------------- answers: a small, safe Markdown view (builds elements, never HTML from text)
 function inline(p, t) { for (const part of String(t).split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) { if (/^\*\*.+\*\*$/.test(part)) p.append(el("b", "", part.slice(2, -2))); else if (/^`.+`$/.test(part)) p.append(el("code", "", part.slice(1, -1))); else if (part) p.append(document.createTextNode(part)); } return p; }
+const isRule = (s) => { const t = String(s || "").trim(); return t.includes("-") && /^[\s:|-]+$/.test(t); };   // a table's divider line; one simple pattern, so a long run of spaces can't freeze the page
 function md(text) {
   const out = document.createDocumentFragment(); const L = String(text).split("\n"); let i = 0; let para = [];
   const flush = () => { if (para.length) { out.append(inline(el("p"), para.join("\n"))); para = []; } }; const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
@@ -174,7 +175,7 @@ function md(text) {
     if (!l.trim()) { flush(); i += 1; continue; }
     if ((m = l.match(/^\s*(#{1,6})\s+(.*)/))) { flush(); out.append(inline(el("h4"), m[2])); i += 1; continue; }
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { flush(); out.append(el("hr")); i += 1; continue; }
-    if (/^\s*\|.*\|/.test(l) && /^\s*\|?[\s:|-]+\|?\s*$/.test(L[i + 1] || "") && (L[i + 1] || "").includes("-")) { flush(); const w = el("div", "tw"); const t = el("table"); const h = el("tr"); for (const c of cells(l)) h.append(inline(el("th"), c)); t.append(h); i += 2; while (i < L.length && /^\s*\|/.test(L[i])) { const r = el("tr"); for (const c of cells(L[i])) r.append(inline(el("td"), c)); t.append(r); i += 1; } w.append(t); out.append(w); continue; }
+    if (/^\s*\|.*\|/.test(l) && isRule(L[i + 1])) { flush(); const w = el("div", "tw"); const t = el("table"); const h = el("tr"); for (const c of cells(l)) h.append(inline(el("th"), c)); t.append(h); i += 2; while (i < L.length && /^\s*\|/.test(L[i])) { const r = el("tr"); for (const c of cells(L[i])) r.append(inline(el("td"), c)); t.append(r); i += 1; } w.append(t); out.append(w); continue; }
     const re = /^(\s*)([-*•]|\d+[.)])\s+(.*)/;
     if ((m = l.match(re))) {   // lists, with sub-points kept inside their step so the step numbers stay right
       flush(); const num = (k) => /\d/.test(k[2]);
