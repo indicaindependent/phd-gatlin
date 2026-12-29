@@ -119,6 +119,9 @@ def wxs(root, version):
         </Directory>
       </Directory>
     </Directory>
+    <!-- An upgrade removes 0.2.0 before installing 0.3.0 (wixl places RemoveExistingProducts early). Files whose version did
+         not change would otherwise be counted as present, then deleted with the old product: "amus" copies every file again. -->
+    <Property Id="REINSTALLMODE" Value="amus"/>
     <Property Id="PHDPS" Value="powershell.exe"/>
     <CustomAction Id="StopRunningPHD" Property="PHDPS" ExeCommand="{stop_ps}" Execute="immediate" Return="ignore"/>
     <CustomAction Id="RemoveTrust" Property="PHDPS" ExeCommand="-NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;&amp; '[INSTALLDIR]python\\python.exe' '[INSTALLDIR]app\\windows\\phd_setup.py' admin-remove-all&quot;" Execute="deferred" Impersonate="no" Return="ignore"/>
