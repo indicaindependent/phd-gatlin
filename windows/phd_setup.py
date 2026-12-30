@@ -247,20 +247,45 @@ def _write_secret(path, data):
     except OSError: pass
 
 # ---------------------------------------------------------------- saving files safely
+def _access(path):
+    """A file's Windows permission list as text (SDDL), or None if it can't be read."""
+    import ctypes
+    from ctypes import wintypes as w
+    a = ctypes.WinDLL("advapi32", use_last_error=True); k = ctypes.WinDLL("kernel32"); DACL = 4
+    a.GetFileSecurityW.argtypes = [w.LPCWSTR, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.POINTER(w.DWORD)]; a.GetFileSecurityW.restype = w.BOOL
+    conv = a.ConvertSecurityDescriptorToStringSecurityDescriptorW
+    conv.argtypes = [ctypes.c_void_p, w.DWORD, w.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]; conv.restype = w.BOOL
+    k.LocalFree.argtypes = [ctypes.c_void_p]; k.LocalFree.restype = ctypes.c_void_p
+    n = w.DWORD(0); a.GetFileSecurityW(path, DACL, None, 0, ctypes.byref(n))
+    if not n.value: return None
+    sd = ctypes.create_string_buffer(n.value); out = ctypes.c_void_p()
+    if not a.GetFileSecurityW(path, DACL, sd, n, ctypes.byref(n)) or not conv(sd, 1, DACL, ctypes.byref(out), None): return None
+    try: return ctypes.wstring_at(out.value)
+    finally: k.LocalFree(out)
+
+def _same_access(a, b):
+    """True when two permission lists are the same, inherited marks included. AI and AR are bookkeeping flags, not permissions."""
+    def norm(s):
+        flags, sep, rest = s.partition("(")
+        return flags.replace("AI", "").replace("AR", ""), sep + rest
+    return bool(a) and bool(b) and norm(a) == norm(b)
+
 def _swap(tmp, path):
-    """Put tmp in path's place in one step. On Windows, ReplaceFileW also keeps the old file's permissions."""
-    if os.name == "nt" and os.path.exists(path):
+    """Put tmp in path's place in one step, keeping the old file's permissions. On Windows the copy beside it normally
+    inherits the same ones, so a plain swap keeps them inherited. If the old file has its own, ReplaceFileW carries them over."""
+    if os.name == "nt" and os.path.exists(path) and not _same_access(_access(path), _access(tmp)):
         import ctypes
         k = ctypes.WinDLL("kernel32", use_last_error=True); f = k.ReplaceFileW
         f.argtypes = [ctypes.c_wchar_p] * 3 + [ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]; f.restype = ctypes.c_int
         if not f(path, tmp, None, 0, None, None): raise ctypes.WinError(ctypes.get_last_error())
     else:
-        if os.path.exists(path): shutil.copymode(path, tmp)
+        if os.name != "nt" and os.path.exists(path): shutil.copymode(path, tmp)
         os.replace(tmp, path)
 
 def safe_write(path, data, swap=_swap, tries=5, wait=0.1):
-    """Save bytes so a crash or power cut leaves the old file or the new one, never half of one: write a copy beside it,
-    then swap. If something won't allow the swap, write in place, check it, and put the old bytes back if that fails."""
+    """Save bytes by writing a copy beside the file, then swapping it in, so a crash leaves the old file or the new one.
+    If something won't allow the swap, write in place, check it, and put the old bytes back if that fails. The in-place
+    way does not have the same protection against a crash or power cut."""
     path = os.path.realpath(path); tmp = f"{path}.phd-new-{os.getpid()}-{threading.get_ident()}"
     try: old = open(path, "rb").read()
     except FileNotFoundError: old = None

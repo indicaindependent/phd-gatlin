@@ -13,6 +13,9 @@ f = os.path.join(tmp, "f"); rd = lambda p=f: open(p, "rb").read(); left = lambda
 def no(*a): raise PermissionError("in use")
 open(f, "wb").write(b"old"); os.chmod(f, 0o640); S.safe_write(f, b"new")
 t("a file is replaced, keeps its permissions, and leaves no copy behind", rd() == b"new" and stat.S_IMODE(os.stat(f).st_mode) == 0o640 and not left(), (rd(), left()))
+I = "(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;0x1200a9;;;BU)"; X = I.replace(";ID;", ";;")
+t("Windows permissions: the same inherited list matches, whatever the bookkeeping flags", S._same_access("D:AI" + I, "D:" + I) and S._same_access("D:ARAI" + I, "D:AI" + I))
+t("Windows permissions: explicit, protected, extra or unreadable lists don't match", not any(S._same_access(a, "D:AI" + I) for a in ("D:" + X, "D:PAI" + I, "D:AI(A;;FR;;;BG)" + I, None, "")) and not S._same_access(None, None))
 n = []; S.safe_write(f, b"new", swap=lambda *a: n.append(1)); t("the same content is not written again", not n)
 def twice(a, b):
     n.append(1)
