@@ -151,9 +151,19 @@ def support_zip(data=None, extra=None):
     return buf.getvalue()
 
 
+def desktop_dir():
+    if os.name == "nt":
+        try:
+            import ctypes
+            b = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, b) == 0 and b.value: return b.value
+        except Exception: pass
+    return os.path.join(os.path.expanduser("~"), "Desktop")
+
+
 def save_support_zip(data=None, folder=None, extra=None):
     blob = support_zip(data, extra)
-    folder = folder or os.path.join(os.path.expanduser("~"), "Desktop")
+    folder = folder or desktop_dir()
     if not os.path.isdir(folder): folder = data or data_dir()
     path = os.path.join(folder, time.strftime("PHD-Gatlin-support-%Y%m%d-%H%M%S.zip"))
     open(path, "wb").write(blob)

@@ -2,6 +2,19 @@
 
 PHD Gatlin is an offline local AI tool. Installers are on the [releases page](../../releases).
 
+## 0.4.2
+
+Setup is easier to finish, and tells you what went wrong.
+
+- If the Windows admin step fails, setup now says why and shows the error code. Before, nearly every failure showed the same message.
+- Setup opens where you left off instead of starting again at step 1.
+- Setup tells you when the Windows permission window may be hidden, and where to look for it.
+- The first checkbox is larger, and the page says it turns on the Start button.
+- If PHD Gatlin or its setup can't open, you get a message instead of nothing. Opening it twice during setup shows the same setup page.
+- On PCs with less than 24 GB of memory, setup no longer offers to start PHD Gatlin with Windows.
+- The support log is saved to your real Desktop, including one kept in OneDrive, and now records setup steps.
+- An answer is no longer lost if the settings file can't be read as it finishes.
+
 ## 0.4.1
 
 Safer on AMD PCs. One installer for AMD, Intel and NVIDIA.

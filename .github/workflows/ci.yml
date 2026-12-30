@@ -25,6 +25,7 @@ jobs:
       - run: python3 tests/run_launch_offline.py
       - run: python3 tests/run_wizard_offline.py
       - run: python3 tests/run_operator_offline.py
+      - run: python3 tests/run_setup_recovery_offline.py
       - run: python3 tests/run_admin_offline.py
       - run: python3 tests/run_live_offline.py
   msi:
@@ -33,11 +34,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq wixl msitools >/dev/null
       - run: python3 windows/build-msi.py --version $(cat VERSION) --out dist
-      - name: Build the 0.4.0 installer from main 4bc023ce, for the upgrade test
+      - name: Build the 0.4.1 installer from main 86817b50, for the upgrade test
         run: |
-          git fetch --depth=1 origin 4bc023ce235d08ee0b1b617543ebeea25730476d
-          git worktree add ../base 4bc023ce235d08ee0b1b617543ebeea25730476d
-          python3 ../base/windows/build-msi.py --version 0.4.0 --out dist-base
+          git fetch --depth=1 origin 86817b509d9577d4b0aa6b964e1ee4989070b41f
+          git worktree add ../base 86817b509d9577d4b0aa6b964e1ee4989070b41f
+          python3 ../base/windows/build-msi.py --version 0.4.1 --out dist-base
       - name: The MSI holds Python, the cryptography binding and the app
         run: |
           mkdir x && cd x && msiextract ../dist/PHD-Gatlin-$(cat ../VERSION)-x64.msi >/dev/null
@@ -93,14 +94,14 @@ jobs:
         with: { name: msi, path: dist }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with: { name: msi-base, path: dist-base }
-      - name: Install 0.4.0, set it up and leave it running
+      - name: Install 0.4.1, set it up and leave it running
         shell: pwsh
         run: |
           $m = (Get-ChildItem dist-base\*.msi).FullName
           $p = Start-Process msiexec -ArgumentList "/i `"$m`" /qn OPERATOR_ACCEPTED=1 /l*v base.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content base.log -Tail 60; exit 1 }
           & "$env:ProgramFiles\PHD Gatlin\python\python.exe" tests\windows_upgrade_e2e.py old; exit $LASTEXITCODE
-      - name: Install the new version over the running 0.4.0
+      - name: Install the new version over the running 0.4.1
         shell: pwsh
         run: |
           $m = (Get-ChildItem dist\*.msi).FullName

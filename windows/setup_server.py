@@ -11,12 +11,25 @@ HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
 def _load(name, path):
     sp = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
 S = _load("phd_setup", os.path.join(HERE, "phd_setup.py"))
+L = _load("phd_log_setup", os.path.join(APP, "harness", "phd_log.py"))
 W = _load("phd_server_for_pass", os.path.join(APP, "web", "phd_server.py"))
 
 OPERATOR_TEXT = "I am installing PHD Gatlin on my own computer and I am the operator of this installation."
 def app_version():
     try: return open(os.path.join(APP, "VERSION")).read().strip()
     except OSError: return "unknown"
+
+LOW_RAM_MIB = 23 * 1024   # same line as the launcher: below a "24 GB" PC, PHD Gatlin doesn't start with Windows
+
+def elevate_error(code):
+    """Plain words for how the elevated step ended. code is the process exit code."""
+    code &= 0xFFFFFFFF
+    if code == 1223: return "The Windows permission request was closed or timed out. Press the button again and choose Yes. If you don't see the request, look for a flashing shield in the taskbar."
+    if code in S.ADMIN_ERRORS: return S.ADMIN_ERRORS[code]
+    if code >= 0xC0000000:
+        return (f"Windows could not run the admin step (error 0x{code:08x}). To see if this affects other programs too, right-click Windows PowerShell in the Start menu and choose "
+                "Run as administrator. If that fails as well, Windows itself needs fixing first, and reinstalling PHD Gatlin won't help.")
+    return f"Windows did not finish the admin step (code {code}). You can try again."
 
 def needs_operator(f):
     """No setup step runs until the operator statement is accepted, however it is called."""
@@ -50,9 +63,26 @@ class Wizard:
         json.dump(rec, open(os.path.join(self.data, "operator_acceptance.json"), "w"), indent=1); self.save(operator=rec); return {"ok": True}
     def accepted(self): return bool((self.settings().get("operator") or {}).get("accepted"))
 
+    def log(self, name, **facts):
+        try: L.step(L.get("setup", self.data), name, **facts)
+        except Exception: pass
+
+    def next_step(self):
+        """Where setup should open: the first step that isn't finished on this PC."""
+        s = self.settings()
+        if not self.accepted(): return 1
+        if not s.get("hardware_ok"): return 2
+        def there(key, f):
+            if key not in ("chat", "embed"): return True
+            p = os.path.join(self.data, "models", f["name"]); return os.path.isfile(p) and os.path.getsize(p) == f["size"]
+        if not s.get("llama_dir") or not os.path.isdir(s["llama_dir"]) or not all(there(k, f) for k, f in self.plan()): return 3
+        if not (s.get("elevated") and s.get("root_sha256")): return 4
+        if not s.get("passphrase_set"): return 5
+        return 6 if s.get("start_with_windows") is None else 7
+
     @needs_operator
     def hardware(self):
-        h = S.hardware(self.data, run=self.run); self.save(backend=h["backend"]); return h
+        h = S.hardware(self.data, run=self.run); self.save(backend=h["backend"], hardware_ok=bool(h.get("ok"))); self.log("hardware", backend=h["backend"], ok=bool(h.get("ok")), ram_mib=S._ram_mib()); return h
 
 
     def plan(self):
@@ -83,9 +113,9 @@ class Wizard:
                             if i.is_dir() or n.startswith("/") or ".." in n.replace("\\", "/").split("/"): continue
                             target = os.path.join(ldir, os.path.basename(n))     # llama.cpp zips are flat: exe + dlls
                             with open(target, "wb") as out: out.write(z.read(i))
-            self.save(llama_dir=ldir); self.progress["state"] = "done"
+            self.save(llama_dir=ldir); self.progress["state"] = "done"; self.log("downloads.done")
         except Exception as e:
-            self.progress.update(state="error", error=str(e))
+            self.log("downloads.failed", error=f"{type(e).__name__}: {e}"); self.progress.update(state="error", error=str(e))
 
     @needs_operator
     def certs(self):
@@ -96,12 +126,14 @@ class Wizard:
         """The ONE admin prompt: trust the root, add the hosts line, Firefox policy. Runs this same Python elevated."""
         cdir = os.path.join(self.data, "certs")
         if not self.win: return {"ok": False, "error": "This step runs on Windows."}
-        ps = ("$p = Start-Process -FilePath '{py}' -ArgumentList @('\"{script}\"','admin-apply','\"{cdir}\"') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; exit $p.ExitCode"
+        ps = ("try {{ $p = Start-Process -FilePath '{py}' -ArgumentList @('\"{script}\"','admin-apply','\"{cdir}\"') -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode }} "
+              "catch {{ $m = $_.Exception.Message; Write-Output $m; if ($m.Contains((New-Object ComponentModel.Win32Exception 1223).Message)) {{ exit 1223 }}; exit 1 }}"
               .format(py=sys.executable.replace("'", "''"), script=os.path.join(HERE, "phd_setup.py").replace("'", "''"), cdir=cdir.replace("'", "''")))
-        r = self.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True)
+        r = self.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True, errors="replace")
         if r.returncode != 0:
-            return {"ok": False, "error": "Windows did not finish the admin step (it may have been cancelled). You can try again."}
-        self.save(elevated=True); return {"ok": True}
+            self.log("admin_step.failed", code=r.returncode & 0xFFFFFFFF, hex=f"0x{r.returncode & 0xFFFFFFFF:08x}", windows_said=(r.stdout or r.stderr or "").strip()[:300])
+            return {"ok": False, "error": elevate_error(r.returncode)}
+        self.log("admin_step.done"); self.save(elevated=True); return {"ok": True}
 
     @needs_operator
     def passphrase(self, p):
@@ -126,7 +158,7 @@ class Wizard:
 
     def state(self):
         s = self.settings()
-        return {"operator_text": OPERATOR_TEXT, "operator_accepted": self.accepted(), "settings": {k: s.get(k) for k in ("backend", "belts", "llama_dir", "root_sha256", "elevated", "passphrase_set", "start_with_windows", "setup_complete")},
+        return {"operator_text": OPERATOR_TEXT, "operator_accepted": self.accepted(), "next_step": self.next_step(), "startup_advised": not (0 < S._ram_mib() < LOW_RAM_MIB), "settings": {k: s.get(k) for k in ("backend", "belts", "llama_dir", "root_sha256", "elevated", "passphrase_set", "start_with_windows", "setup_complete")},
                 "progress": self.progress}
 
     @needs_operator
@@ -134,7 +166,7 @@ class Wizard:
         s = self.settings(); missing = (["operator"] if not self.accepted() else []) + [k for k in ("backend", "llama_dir", "root_sha256", "passphrase_set") if not s.get(k)]
         if self.win and not s.get("elevated"): missing.append("elevated")
         if missing: raise ValueError("Not finished yet: " + ", ".join(missing))
-        self.save(setup_complete=True)
+        self.save(setup_complete=True); self.log("finished")
         if self.launch: self.launch()
         return {"ok": True}
 
