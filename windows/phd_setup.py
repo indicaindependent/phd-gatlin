@@ -306,21 +306,38 @@ def firefox_policy(ff_dir):
     cur.setdefault("policies", {}).setdefault("Certificates", {})["ImportEnterpriseRoots"] = True
     json.dump(cur, open(f, "w"), indent=2); return f
 
-def admin_apply(cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_dir=None):
+# Exit codes of the elevated step. Only a number crosses back, so the elevated process never writes into the user's folders.
+ADMIN_ERRORS = {20: "The certificate made in this step could not be read or did not pass its check. Press the button to make a new one.",
+                21: "Windows would not let the admin step create its protected folder (ProgramData\\PHD Gatlin).",
+                22: "Windows did not accept the local certificate. On a work or school PC, its administrator may block this.",
+                23: "Windows blocked the change to its hosts file, so the address could not be added. Security software often protects that file; check its history for a blocked change. Please don't turn it off.",
+                24: "The address and certificate are in place, but the Firefox setting could not be saved. Close Firefox and try again."}
+
+def admin_apply(cert_dir, **kw):
+    stage = [1]
+    try: return _admin_apply(stage, cert_dir, **kw)
+    except Exception as e: e.phd_stage = stage[0]; raise
+
+def _admin_apply(stage, cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_dir=None):
     if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
     # M1 and its follow-up: read the bytes ONCE, check those bytes, copy them into an admin-only folder, and hand certutil
     # that copy, so nothing running as the user can swap root.crt between the check and the trust.
+    stage[0] = 20
     raw = open(os.path.join(cert_dir, "root.crt"), "rb").read()
     check_root(raw)
+    stage[0] = 21
     tdir = trust_dir or os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin")
     os.makedirs(tdir, exist_ok=True)
     a = run(["icacls", tdir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"], capture_output=True, text=True)
     if a.returncode != 0: raise SetupError("could not lock the certificate folder to administrators")
     trusted = os.path.join(tdir, "root-trusted.crt")
     with open(trusted, "wb") as f: f.write(raw)
+    stage[0] = 22
     r = run(["certutil", "-addstore", "-f", "Root", trusted], capture_output=True, text=True)
     if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
+    stage[0] = 23
     hosts_add(hosts)
+    stage[0] = 24
     firefox_trust(run=run, ff_dirs=ff_dirs)
     return True
 # ---------------------------------------------------------------- Firefox
@@ -411,7 +428,9 @@ def data_dir():
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "hardware": print(json.dumps(hardware(), indent=1))
-    elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply": admin_apply(sys.argv[2]); print("ok")
+    elif len(sys.argv) > 2 and sys.argv[1] == "admin-apply":
+        try: admin_apply(sys.argv[2]); print("ok")
+        except Exception as e: print(f"{type(e).__name__}: {e}", file=sys.stderr); sys.exit(getattr(e, "phd_stage", 1))
     elif len(sys.argv) > 2 and sys.argv[1] == "admin-remove": admin_remove(sys.argv[2]); print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-all": admin_remove_all(); print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "firefox-trust":   # installer, every install and upgrade: only where setup already added our certificate

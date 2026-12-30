@@ -51,6 +51,8 @@ exe = os.path.join(DATA, "llama", "llama-server.exe")
 r = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=120) if os.path.exists(exe) else None
 t("llama-server.exe runs (its DLLs load)", r is not None and r.returncode == 0, r and (r.returncode, r.stderr[-300:]))
 
+wz.certs(); open(os.path.join(DATA, "certs", "root.crt"), "wb").write(b"not a certificate"); e = wz.elevate()
+t("a failed admin step reports its own reason through the real PowerShell", not e.get("ok") and "certificate made in this step" in e.get("error", ""), e)
 c = wz.certs(); e = wz.elevate(); t("the one admin step succeeds (certutil + hosts)", e.get("ok"), e)
 thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))
 st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)

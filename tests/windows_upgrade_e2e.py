@@ -17,7 +17,7 @@ INST = os.path.join(os.environ["ProgramFiles"], "PHD Gatlin"); APP = os.path.joi
 DATA = os.path.join(os.environ["LOCALAPPDATA"], "PHD Gatlin"); HOSTS = os.path.join(os.environ["SystemRoot"], "System32", "drivers", "etc", "hosts")
 PASS = "a long enough passphrase for the upgrade test"; QUESTION = "PLANTED-QUESTION what torque for lug nuts"
 ROOT_CN = "PHD Gatlin Local Root (phd.home.arpa only)"; SNAP = os.path.join(os.environ.get("RUNNER_TEMP", DATA), "phd-snap.json")
-NEWV = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip(); BASEV = "0.4.0"
+NEWV = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip(); BASEV = "0.4.1"
 ok = bad = 0
 def t(name, cond, info=""):
     global ok, bad

@@ -123,7 +123,10 @@ class GraphicsGuard:
     def __exit__(self, *a):
         with self.lock:
             self.n -= 1
-            if self.n == 0 and settings().get("backend") == "vulkan": clear_graphics()
+            if self.n == 0:
+                try:
+                    if settings().get("backend") == "vulkan": clear_graphics()
+                except Exception: pass   # never lose the finished answer; a marker left behind only means the processor next time
         return False
 
 LOW_RAM_MIB = 23 * 1024   # below a "24 GB" PC the 12 GB model takes most of the memory
@@ -482,6 +485,13 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
         except OSError: pass
         lock.release(); raise
 
+def show_message(msg):
+    """A window when there is no console (the Start menu uses pythonw), otherwise the console."""
+    if sys.stderr: print(msg, file=sys.stderr)
+    if os.name == "nt" and sys.executable.lower().endswith("pythonw.exe"):
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, msg, "PHD Gatlin", 0x10)
+
 def report_failure(e):
     """The Start menu uses pythonw (no console), so a start-up problem must be shown in a window and logged."""
     msg = f"PHD Gatlin could not start: {e}\n\nTo get help: Start menu > PHD Gatlin - save log for support, then send that file."
@@ -489,15 +499,36 @@ def report_failure(e):
         os.makedirs(DATA, exist_ok=True); _plog().fail(LOG(), "launch.failed", e)
     except Exception:
         pass
-    if sys.stderr: print(msg, file=sys.stderr)
-    if os.name == "nt" and sys.executable.lower().endswith("pythonw.exe"):
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, msg, "PHD Gatlin", 0x10)
+    show_message(msg)
 
-def first_run():
+def open_setup(url, opener=None):
+    """Open the setup page; if Windows can't open a browser, say so and show the address."""
+    try: ok = (opener or webbrowser.open)(url)
+    except Exception: ok = False
+    if not ok: show_message("Setup is running, but no browser opened. Keep this address private, and open it in your browser on this PC:\n\n" + url)
+    return bool(ok)
+
+def first_run(opener=None):
     """No finished setup yet: open the setup wizard instead (it starts PHD Gatlin itself at the end)."""
     sw = _load("setup_server", os.path.join(HERE, "setup_server.py"))
-    wz = sw.Wizard(DATA); srv, url = sw.serve(wz); webbrowser.open(url); srv.serve_forever()
+    os.makedirs(DATA, exist_ok=True); lock = Lock(os.path.join(DATA, "setup.lock")); info = os.path.join(DATA, "setup.json")
+    if not lock.acquire():   # setup is already running: show that page again, so two copies never write the same download
+        try: url = json.load(open(info))["url"]; urllib.request.urlopen(url, timeout=5).read(1)
+        except (OSError, ValueError, KeyError): raise LaunchError("Setup is already running but isn't answering. Restart the PC, then open PHD Gatlin again. Your progress is kept.")
+        return open_setup(url, opener)
+    try:
+        wz = sw.Wizard(DATA); srv, url = sw.serve(wz); json.dump({"url": url}, open(info, "w"))
+        try: _plog().step(LOG(), "setup.opened", next_step=wz.next_step())
+        except Exception: pass
+        start = wz.launch
+        def done():
+            start(); t = threading.Timer(60, srv.shutdown); t.daemon = True; t.start()   # setup closes itself once PHD Gatlin is starting
+        wz.launch = done
+        threading.Thread(target=open_setup, args=(url, opener), daemon=True).start(); srv.serve_forever()
+    finally:
+        try: os.remove(info)
+        except OSError: pass
+        lock.release()
 
 def silent_acceptance(cfg, reg=None):
     """A silent MSI install only goes ahead when OPERATOR_ACCEPTED=1 is passed; the installer stores it in the registry.
@@ -522,14 +553,14 @@ OPERATOR_TEXT = "I am installing PHD Gatlin on my own computer and I am the oper
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--support-zip":   # Start menu: works even when PHD Gatlin will not start
-        path = _plog().save_support_zip(DATA)
+        try: path = _plog().save_support_zip(DATA)
+        except Exception as e: show_message(f"The support log could not be saved: {type(e).__name__}: {e}"); sys.exit(1)
         if os.name == "nt": subprocess.run(["explorer", "/select,", path])
         else: print(path)
         sys.exit(0)
-    cfg = silent_acceptance(settings())
-    if not cfg.get("setup_complete") or not (cfg.get("operator") or {}).get("accepted"):
-        first_run(); sys.exit(0)
     try:
-        r = launch(); print(r["status"], r["url"])
+        cfg = silent_acceptance(settings())
+        if not cfg.get("setup_complete") or not (cfg.get("operator") or {}).get("accepted"): first_run()
+        else: r = launch(); print(r["status"], r["url"])
     except Exception as e:
         report_failure(e); sys.exit(1)

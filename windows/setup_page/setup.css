@@ -17,3 +17,6 @@ input[type=password]{display:block;width:100%;margin-top:.25rem;background:var(-
 .dlrow{margin:16px 0}.dlrow span{display:block;font-size:.9rem}progress{width:100%;height:1rem;accent-color:var(--grn)}
 code{font-family:var(--font-mono)}
 [hidden]{display:none!important}
+label.check{display:flex;gap:.8rem;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:8px;cursor:pointer}
+label.check[hidden]{display:none}
+label.check input{flex:none;width:28px;height:28px;margin:0;accent-color:var(--grn)}

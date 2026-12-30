@@ -97,7 +97,7 @@ python3 windows/build-msi.py --out dist
 python3 tests/run_universal_offline.py   # and the other tests/run_*_offline.py
 ```
 
-The installer bundles the official Python 3.12.10 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.4.0 to the new version.
+The installer bundles the official Python 3.12.10 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.4.1 to the new version.
 
 The research and testing behind each version, including what failed and what wasn't tested, is in [docs/research-and-testing.md](docs/research-and-testing.md).
 
