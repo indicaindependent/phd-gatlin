@@ -144,7 +144,8 @@ def support_zip(data=None, extra=None):
         belts = sorted(n for n in os.listdir(bdir) if os.path.isdir(os.path.join(bdir, n))) if os.path.isdir(bdir) else []
         put("about.json", json.dumps({"version": version(), "made": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "os": platform.platform(),
                                       "python": sys.version.split()[0], "belt_folders": belts, **(extra or {})}, indent=1, default=str))
-        put("README.txt", "PHD Gatlin support log. Made on this PC by you; nothing was sent anywhere.\n"
+        put("README.txt", "PHD Gatlin support log. Made on this PC by you; PHD Gatlin sent it nowhere.\n"
+            "If your Desktop is kept in OneDrive or another cloud folder, this file is also in your own cloud storage. Delete it when you are done.\n"
                           "Included: " + ", ".join(listed) + "\n"
                           "Never included: your questions and answers, notes, documents, passphrase, cookies, tokens, keys, certificates, belt contents.\n"
                           "Your Windows user name is replaced with <user>.\n")

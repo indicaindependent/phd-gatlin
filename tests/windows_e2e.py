@@ -53,10 +53,14 @@ t("llama-server.exe runs (its DLLs load)", r is not None and r.returncode == 0, 
 
 wz.certs(); open(os.path.join(DATA, "certs", "root.crt"), "wb").write(b"not a certificate"); e = wz.elevate()
 t("a failed admin step reports its own reason through the real PowerShell", not e.get("ok") and "certificate made in this step" in e.get("error", ""), e)
+def acl(): return subprocess.run(["icacls", HOSTS], capture_output=True, text=True).stdout
+def etc(): return sorted(f for f in os.listdir(os.path.dirname(HOSTS)) if "phd-new" in f)
+acl0 = acl(); t("the bundled Python is 3.14", sys.version_info[:2] == (3, 14) and "PHD Gatlin" in sys.executable, sys.version)
 c = wz.certs(); e = wz.elevate(); t("the one admin step succeeds (certutil + hosts)", e.get("ok"), e)
 thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))
 st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)
 t("the local root is in the Windows trust store", st.returncode == 0 and "PHD Gatlin" in st.stdout, st.stdout[-300:])
+t("the hosts file keeps its Windows permissions, and no temporary copy is left", bool(acl0) and acl() == acl0 and not etc(), (acl0, acl(), etc()))
 t("the hosts file has phd.home.arpa", "127.0.0.1 phd.home.arpa" in open(HOSTS).read())
 wz.passphrase("a long enough passphrase"); s = wz.startup(True)
 lnk = os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")

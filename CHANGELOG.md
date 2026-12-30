@@ -2,6 +2,16 @@
 
 PHD Gatlin is an offline local AI tool. Installers are on the [releases page](../../releases).
 
+## 0.4.3
+
+Safer saving, and a newer Python inside.
+
+- PHD Gatlin now saves the Windows hosts file, its settings and its passphrase file in one step. A crash or power cut leaves the old file or the new one, never half of one.
+- If another program edits the hosts file at the same moment, its change is kept. If the change can't be saved, the file is put back as it was.
+- If Firefox already has a policy file PHD Gatlin can't read, that file is left alone. Before, it could be replaced, or stop setup.
+- The bundled Python is now 3.14.11 (it was 3.12.10).
+- The help text says that a support log on a Desktop kept in OneDrive is also uploaded to your own cloud storage.
+
 ## 0.4.2
 
 Setup is easier to finish, and tells you what went wrong.

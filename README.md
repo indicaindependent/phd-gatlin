@@ -77,7 +77,9 @@ If your PC has Intel or AMD graphics, **Menu > Test my graphics** measures both 
 
 ## If something goes wrong
 
-**Menu > Save log for support** makes a file you can send. It's built to leave out your questions, answers and passphrase, but have a look before sending it. If the app won't open, use the Start menu item **PHD Gatlin - save log for support**.
+**Menu > Save log for support** makes a file you can send. It's built to leave out your questions, answers and passphrase, but have a look before sending it. If the app won't open, use the Start menu item **PHD Gatlin - save log for support**, which puts the file on your Desktop.
+
+If your Desktop is kept in OneDrive or another cloud folder, that file is also uploaded to your own cloud storage. Delete it when you no longer need it. PHD Gatlin itself sends it nowhere.
 
 The installer isn't code-signed yet, so Windows may show an "unknown publisher" warning. Check the file against the SHA-256 on the release page.
 
@@ -97,7 +99,7 @@ python3 windows/build-msi.py --out dist
 python3 tests/run_universal_offline.py   # and the other tests/run_*_offline.py
 ```
 
-The installer bundles the official Python 3.12.10 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.4.1 to the new version.
+The installer bundles the official Python 3.14.11 embeddable package for Windows x64, checked against a recorded SHA-256 at build time. Every pull request runs the offline tests, builds the MSI, installs it on a real Windows runner, and upgrades a running 0.4.2 to the new version.
 
 The research and testing behind each version, including what failed and what wasn't tested, is in [docs/research-and-testing.md](docs/research-and-testing.md).
 

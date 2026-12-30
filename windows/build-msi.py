@@ -2,7 +2,7 @@
 """Build the PHD Gatlin Windows installer (MSI) on Linux with msitools' wixl.
 
 What goes in (about 30 MB; the AI models are NOT in the MSI, the setup wizard downloads them, SHA-256 pinned):
-  python\   the official Python 3.12.10 embeddable package for Windows x64, checked against the SHA-256 recorded below
+  python\   the official Python 3.14.11 embeddable package for Windows x64, checked against the SHA-256 recorded below
   python\Lib\site-packages\   cryptography (+ cffi, pycparser) wheels for win_amd64, checked against PyPI's own digests
   app\      harness\, web\, windows\ (the PHD Gatlin code), LICENSE, NOTICE
 Start menu: "PHD Gatlin" (runs the setup wizard the first time, then opens PHD Gatlin) and
@@ -13,10 +13,10 @@ Usage: python3 windows/build-msi.py [--version 0.1.0] [--out dist/]
 import argparse, hashlib, io, json, os, shutil, subprocess, sys, tempfile, urllib.request, uuid, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
-PY_URL = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
-PY_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"   # measured 2026-12-25 from python.org (HTTPS)
+PY_URL = "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip"
+PY_SHA256 = "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"   # published on python.org for 3.14.11, and measured 2026-12-30
 WHEELS = [("cryptography", "50.0.1", "cryptography-50.0.1-cp311-abi3-win_amd64.whl"),
-          ("cffi", "2.1.1", "cffi-2.1.1-cp312-cp312-win_amd64.whl"),
+          ("cffi", "2.1.1", "cffi-2.1.1-cp314-cp314-win_amd64.whl"),
           ("pycparser", "3.12", "pycparser-3.12-py3-none-any.whl")]
 APP_DIRS = ["harness", "web", "windows", "belts"]
 SKIP = {"build-msi.py", "__pycache__", "dist"}
@@ -52,7 +52,7 @@ def stage(root):
         if os.path.exists(os.path.join(APP, f)): shutil.copy2(os.path.join(APP, f), os.path.join(app, f))
     open(os.path.join(root, "NOTICE.txt"), "w", newline="\r\n").write(
         "PHD Gatlin. Code: Apache-2.0 (app\\LICENSE).\n\n"
-        "Bundled: Python 3.12.10 embeddable package (PSF License, python\\LICENSE.txt); cryptography 50.0.1 (Apache-2.0 or BSD-3-Clause); "
+        "Bundled: Python 3.14.11 embeddable package (PSF License, python\\LICENSE.txt); cryptography 50.0.1 (Apache-2.0 or BSD-3-Clause); "
         "cffi 2.1.1 (MIT); pycparser 3.12 (BSD-3-Clause). Their license files are inside python\\Lib\\site-packages.\n\n"
         "Downloaded by the setup wizard on your PC, not included here: llama.cpp (MIT), gpt-oss-20b (Apache-2.0), "
         "EmbeddingGemma 300M (Gemma Terms of Use, https://ai.google.dev/gemma/terms).\n")

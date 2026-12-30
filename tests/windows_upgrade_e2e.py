@@ -17,7 +17,7 @@ INST = os.path.join(os.environ["ProgramFiles"], "PHD Gatlin"); APP = os.path.joi
 DATA = os.path.join(os.environ["LOCALAPPDATA"], "PHD Gatlin"); HOSTS = os.path.join(os.environ["SystemRoot"], "System32", "drivers", "etc", "hosts")
 PASS = "a long enough passphrase for the upgrade test"; QUESTION = "PLANTED-QUESTION what torque for lug nuts"
 ROOT_CN = "PHD Gatlin Local Root (phd.home.arpa only)"; SNAP = os.path.join(os.environ.get("RUNNER_TEMP", DATA), "phd-snap.json")
-NEWV = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip(); BASEV = "0.4.1"
+NEWV = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip(); BASEV = "0.4.2"
 ok = bad = 0
 def t(name, cond, info=""):
     global ok, bad
@@ -81,6 +81,7 @@ if phase == "old":
 
 elif phase == "new":
     snap = json.load(open(SNAP))
+    pyf = os.listdir(os.path.join(INST, "python")); t("the new Python is in place and the old one is gone", "python314.dll" in pyf and "python312.dll" not in pyf and "python312._pth" not in pyf and "python312.zip" not in pyf and sys.version_info[:2] == (3, 14), pyf)
     t(NEWV + " is installed over the top", open(os.path.join(APP, "VERSION")).read().strip() == NEWV)
     t("the installer stopped the old copy that was still running", not any("phd_launch" in str(p.get("CommandLine")) for p in ours()), ours())
     t("data kept: passphrase, settings, document and engine folder", hashlib.sha256(open(os.path.join(DATA, "pass.json"), "rb").read()).hexdigest() == snap["pass"]

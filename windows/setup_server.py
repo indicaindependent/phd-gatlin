@@ -50,17 +50,18 @@ class Wizard:
         os.makedirs(data, exist_ok=True)
 
     # settings.json is shared with the launcher
+    _saving = threading.RLock()
     def settings(self):
-        try: return json.load(open(os.path.join(self.data, "settings.json")))
-        except (OSError, ValueError): return {}
+        with self._saving: return S.load_json(os.path.join(self.data, "settings.json"))
     def save(self, **kw):
-        s = self.settings(); s.update(kw); json.dump(s, open(os.path.join(self.data, "settings.json"), "w"), indent=1); return s
+        with self._saving:   # a download thread and the page can save at the same moment
+            s = self.settings(); s.update(kw); S.save_json(os.path.join(self.data, "settings.json"), s); return s
 
     def operator(self, accepted, text):
         """Required before anything else. Recorded on this computer with date, time and app version."""
         if accepted is not True or text != OPERATOR_TEXT: raise ValueError("Tick the operator statement to continue.")
         rec = {"accepted": True, "text": OPERATOR_TEXT, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "version": app_version(), "via": "setup"}
-        json.dump(rec, open(os.path.join(self.data, "operator_acceptance.json"), "w"), indent=1); self.save(operator=rec); return {"ok": True}
+        S.save_json(os.path.join(self.data, "operator_acceptance.json"), rec); self.save(operator=rec); return {"ok": True}
     def accepted(self): return bool((self.settings().get("operator") or {}).get("accepted"))
 
     def log(self, name, **facts):
@@ -138,7 +139,7 @@ class Wizard:
     @needs_operator
     def passphrase(self, p):
         if len(p) < 12: raise ValueError("Use at least 12 characters.")
-        f = os.path.join(self.data, "pass.json"); json.dump(W.hash_pass(p), open(f, "w"))
+        f = os.path.join(self.data, "pass.json"); S.save_json(f, W.hash_pass(p))
         try: os.chmod(f, 0o600)
         except OSError: pass
         self.save(passphrase_set=True); return {"ok": True}
