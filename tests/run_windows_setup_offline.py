@@ -158,6 +158,7 @@ sr = os.environ.get("SystemRoot"); os.environ["SystemRoot"] = "/planted"
 try: where = S.hosts_path(); S.system_run(["certutil", "-x"], text=True)
 finally: S.os, S.subprocess, S.known_folder = keep; os.environ.pop("SystemRoot") if sr is None else os.environ.__setitem__("SystemRoot", sr)
 t("the hosts file is found through Windows, not the SystemRoot variable", where == "/real/System/drivers/etc/hosts", where)
+t("the Windows folder IDs match Microsoft's published list", {k: v.upper() for k, v in S.KNOWN.items()} == {"ProgramFiles": "905E63B6-C1BF-494E-B29C-65B732D3D21A", "ProgramFiles(x86)": "7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E", "ProgramData": "62AB5D82-FDC1-4DC3-A9DD-070D1D495D97", "System": "1AC14E77-02E7-4E5D-B744-2EB1AE5198B7"}, S.KNOWN)
 t("Windows tools are started from System32 by full path", ran == [(["/real/System/certutil.exe", "-x"], {"text": True, "cwd": "/real/System"})], ran)
 def removed(d):
     c = []; S.admin_remove_local(d, run=lambda a, **k: c.append(a) or R(""), hosts=hr); return [a[-1] for a in c if a[:2] == ["certutil", "-delstore"]]

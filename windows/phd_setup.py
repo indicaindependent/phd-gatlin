@@ -331,7 +331,7 @@ def save_json(path, obj, indent=1):
 
 # ---------------------------------------------------------------- Windows folders and tools, for the administrator step
 KNOWN = {"ProgramFiles": "905e63b6-c1bf-494e-b29c-65b732d3d21a", "ProgramFiles(x86)": "7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e",
-         "ProgramData": "62ab5d82-fdc1-4dc3-a9dd-070d1d495d97", "System": "1ac14e77-02e7-4e5d-b744-2eb1af5198b7"}
+         "ProgramData": "62ab5d82-fdc1-4dc3-a9dd-070d1d495d97", "System": "1ac14e77-02e7-4e5d-b744-2eb1ae5198b7"}
 def known_folder(name):
     """A Windows folder, asked from Windows itself: the environment can be changed by the user, and this is used as administrator."""
     if os.name != "nt": return os.environ.get(name)
