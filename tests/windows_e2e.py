@@ -65,8 +65,18 @@ t("planted links are not followed by the admin step", planted == [0, 0] and os.l
 t("no certificate copy is left in ProgramData", not [x for x in os.listdir(os.environ["ProgramData"]) if x.startswith("PHD Gatlin-")])
 pol = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates", "/v", "ImportEnterpriseRoots"], capture_output=True, text=True)
 t("the Firefox policy for the whole PC is set", pol.returncode == 0 and "0x1" in pol.stdout, pol.stdout + pol.stderr)
-KF = load("phd_setup_kf", os.path.join(APP, "windows", "phd_setup.py")); kf = {n: KF.known_folder(n) for n in KF.KNOWN}
+KF = load("phd_setup_kf", os.path.join(APP, "windows", "phd_setup.py")); kf = {n: KF.known_folder(n) for n in KF.KNOWN if n != "System"}
 t("Windows names its own folders", all(os.path.normcase(v) == os.path.normcase(os.environ[n]) for n, v in kf.items()), kf)
+# a changed SystemRoot, and a planted certutil.exe in the current folder and first on PATH
+import shutil, tempfile
+real32 = os.path.dirname(os.path.dirname(os.path.dirname(HOSTS))); pl = tempfile.mkdtemp(); shutil.copy(os.path.join(real32, "whoami.exe"), os.path.join(pl, "certutil.exe"))
+was = (os.getcwd(), os.environ["SystemRoot"], os.environ["PATH"]); os.chdir(pl); os.environ["PATH"] = pl + ";" + was[2]
+try:
+    out = KF.system_run(["certutil", "-store", "Root", KF.ROOT_CN], capture_output=True, text=True).stdout or ""; os.environ["SystemRoot"] = pl; hp = KF.hosts_path()
+finally: os.chdir(was[0]); os.environ["SystemRoot"] = was[1]; os.environ["PATH"] = was[2]
+t("a planted certutil.exe is not used", KF.ROOT_CN in out, out)
+t("a changed SystemRoot doesn't move the hosts file", os.path.normcase(hp) == os.path.normcase(HOSTS), hp)
+shutil.rmtree(pl, ignore_errors=True)
 for p in (os.path.join(uff, "distribution"), oldpd): os.rmdir(p)   # removes the link only
 subprocess.run(["reg", "delete", hk.rsplit("\\", 1)[0], "/f"], capture_output=True); os.rmdir(trap)
 thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))

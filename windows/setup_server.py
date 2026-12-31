@@ -127,9 +127,9 @@ class Wizard:
         """The ONE admin prompt: trust the root, add the hosts line, Firefox policy. Runs this same Python elevated."""
         cdir = os.path.join(self.data, "certs")
         if not self.win: return {"ok": False, "error": "This step runs on Windows."}
-        ps = ("try {{ $p = Start-Process -FilePath '{py}' -ArgumentList @('\"{script}\"','admin-apply','\"{cdir}\"') -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode }} "
+        ps = ("try {{ $p = Start-Process -FilePath '{py}' -ArgumentList @('\"{script}\"','admin-apply','\"{cdir}\"') -WorkingDirectory '{wd}' -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode }} "
               "catch {{ $m = $_.Exception.Message; Write-Output $m; if ($m.Contains((New-Object ComponentModel.Win32Exception 1223).Message)) {{ exit 1223 }}; exit 1 }}"
-              .format(py=sys.executable.replace("'", "''"), script=os.path.join(HERE, "phd_setup.py").replace("'", "''"), cdir=cdir.replace("'", "''")))
+              .format(py=sys.executable.replace("'", "''"), wd=os.path.dirname(sys.executable).replace("'", "''"), script=os.path.join(HERE, "phd_setup.py").replace("'", "''"), cdir=cdir.replace("'", "''")))
         r = self.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True, errors="replace")
         if r.returncode != 0:
             self.log("admin_step.failed", code=r.returncode & 0xFFFFFFFF, hex=f"0x{r.returncode & 0xFFFFFFFF:08x}", windows_said=(r.stdout or r.stderr or "").strip()[:300])

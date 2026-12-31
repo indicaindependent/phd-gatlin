@@ -329,9 +329,30 @@ def load_json(path):
 def save_json(path, obj, indent=1):
     return safe_write(path, json.dumps(obj, indent=indent).encode("utf-8"))
 
+# ---------------------------------------------------------------- Windows folders and tools, for the administrator step
+KNOWN = {"ProgramFiles": "905e63b6-c1bf-494e-b29c-65b732d3d21a", "ProgramFiles(x86)": "7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e",
+         "ProgramData": "62ab5d82-fdc1-4dc3-a9dd-070d1d495d97", "System": "1ac14e77-02e7-4e5d-b744-2eb1af5198b7"}
+def known_folder(name):
+    """A Windows folder, asked from Windows itself: the environment can be changed by the user, and this is used as administrator."""
+    if os.name != "nt": return os.environ.get(name)
+    import ctypes, uuid
+    f = ctypes.WinDLL("shell32").SHGetKnownFolderPath; free = ctypes.WinDLL("ole32").CoTaskMemFree
+    f.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]; f.restype = ctypes.c_long
+    free.argtypes = [ctypes.c_void_p]; free.restype = None; out = ctypes.c_void_p()
+    try:
+        if f(uuid.UUID(KNOWN[name]).bytes_le, 0, None, ctypes.byref(out)) != 0: raise OSError(f"Windows did not say where {name} is")
+        return ctypes.wstring_at(out.value)
+    finally: free(out)
+
+def system_run(args, **kw):
+    """Run one of Windows' own tools (certutil, icacls, reg) from System32 by its full path, so a program with the same name
+    in the current folder or on the user's PATH is never started as administrator."""
+    if os.name == "nt": d = known_folder("System"); args = [os.path.join(d, args[0] + ".exe"), *args[1:]]; kw.setdefault("cwd", d)
+    return subprocess.run(args, **kw)
+
 # ---------------------------------------------------------------- hosts file
 def hosts_path():
-    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
+    return os.path.join(known_folder("System"), "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
 
 def _read_hosts(path):
     """Every byte is kept as it is (latin-1 maps each byte to one character), so comments in any language survive."""
@@ -411,8 +432,8 @@ def admin_apply(cert_dir, **kw):
     try: return _admin_apply(stage, cert_dir, **kw)
     except Exception as e: e.phd_stage = stage[0]; raise
 
-def _admin_apply(stage, cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_dir=None):
-    if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
+def _admin_apply(stage, cert_dir, run=system_run, hosts=None, ff_dirs=None, trust_dir=None):
+    if os.name != "nt" and run is system_run: raise SetupError("admin_apply runs on Windows")
     # M1 and its follow-up: read the bytes ONCE, check those bytes, copy them into an admin-only folder, and hand certutil
     # that copy, so nothing running as the user can swap root.crt between the check and the trust.
     stage[0] = 20
@@ -448,20 +469,6 @@ MARK_KEY = r"HKLM\SOFTWARE\Indica Independent Media\PHD Gatlin"
 def _reg_query(run, key, name):
     r = run(["reg", "query", key, "/v", name], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
-KNOWN = {"ProgramFiles": "905e63b6-c1bf-494e-b29c-65b732d3d21a", "ProgramFiles(x86)": "7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e",
-         "ProgramData": "62ab5d82-fdc1-4dc3-a9dd-070d1d495d97"}
-def known_folder(name):
-    """A Windows folder, asked from Windows itself: the environment can be changed by the user, and this is used as administrator."""
-    if os.name != "nt": return os.environ.get(name)
-    import ctypes, uuid
-    f = ctypes.WinDLL("shell32").SHGetKnownFolderPath; free = ctypes.WinDLL("ole32").CoTaskMemFree
-    f.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]; f.restype = ctypes.c_long
-    free.argtypes = [ctypes.c_void_p]; free.restype = None; out = ctypes.c_void_p()
-    try:
-        if f(uuid.UUID(KNOWN[name]).bytes_le, 0, None, ctypes.byref(out)) != 0: raise OSError(f"Windows did not say where {name} is")
-        return ctypes.wstring_at(out.value)
-    finally: free(out)
-
 def program_files():
     return [d for d in (known_folder("ProgramFiles"), known_folder("ProgramFiles(x86)")) if d]
 
@@ -470,7 +477,7 @@ def _inside(d, roots):
     real = os.path.normcase(os.path.realpath(d))
     return any(real.startswith(os.path.normcase(os.path.realpath(r)).rstrip("\\/") + os.sep) for r in roots)
 
-def firefox_dirs(run=subprocess.run):
+def firefox_dirs(run=system_run):
     """Firefox folders the administrator step may write to: the machine's own list and the usual places, and only under
     Program Files. A Firefox anywhere else (per user, another drive) is covered by the registry policy."""
     found, roots = [], program_files()
@@ -484,13 +491,13 @@ def firefox_dirs(run=subprocess.run):
     for d in map(os.path.realpath, found):   # the real folder, so a link can't be changed after the check
         if os.path.isdir(d) and _inside(d, roots) and os.path.normcase(d) not in [os.path.normcase(x) for x in out]: out.append(d)
     return out
-def root_trusted(run=subprocess.run):
+def root_trusted(run=system_run):
     """True when setup has put our certificate in the Windows store. Without it there is nothing for Firefox to trust, so its setting is left alone."""
     try: return ROOT_CN in (run(["certutil", "-store", "Root", ROOT_CN], capture_output=True, text=True).stdout or "")
     except OSError: return False
 
-def firefox_trust(run=subprocess.run, ff_dirs=None):
-    if os.name == "nt" or run is not subprocess.run:
+def firefox_trust(run=system_run, ff_dirs=None):
+    if os.name == "nt" or run is not system_run:
         if _reg_query(run, FF_POLICY_KEY, "ImportEnterpriseRoots") is None:
             run(["reg", "add", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
             run(["reg", "add", MARK_KEY, "/v", "firefox_policy_added", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
@@ -503,7 +510,7 @@ def firefox_trust(run=subprocess.run, ff_dirs=None):
             if not had: open(os.path.join(ff, "distribution", "phd-gatlin-added.txt"), "w").write("PHD Gatlin added ImportEnterpriseRoots to policies.json; its uninstaller removes it.\n")
             done.append(ff)
     return done
-def firefox_untrust(run=subprocess.run, ff_dirs=None):
+def firefox_untrust(run=system_run, ff_dirs=None):
     if _reg_query(run, MARK_KEY, "firefox_policy_added") is not None:
         run(["reg", "delete", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/f"], capture_output=True, text=True)
         run(["reg", "delete", MARK_KEY, "/v", "firefox_policy_added", "/f"], capture_output=True, text=True)
@@ -525,7 +532,7 @@ def _remove_old_copy():
         if os.path.normcase(os.path.realpath(d)) == os.path.normcase(os.path.join(os.path.realpath(base), "PHD Gatlin")): os.remove(os.path.join(d, "root-trusted.crt")); os.rmdir(d)
     except (OSError, TypeError): pass
 
-def admin_remove_all(run=subprocess.run, hosts=None, ff_dirs=None):
+def admin_remove_all(run=system_run, hosts=None, ff_dirs=None):
     """Uninstall (runs as the installer, not as the user): remove the trusted root by its name, the hosts line and the
     Firefox setting we added. The user's data folder is kept."""
     run(["certutil", "-delstore", "Root", ROOT_CN], capture_output=True, text=True)
@@ -540,13 +547,23 @@ def root_thumbprint(cert_dir):
     c = x509.load_pem_x509_certificate(open(os.path.join(cert_dir, "root.crt"), "rb").read())
     return c.fingerprint(hashes.SHA1()).hex()
 
-def admin_remove(thumbprint, run=subprocess.run, hosts=None):
+def admin_remove(thumbprint, run=system_run, hosts=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint or ""): raise SetupError("expected a 40-character certificate thumbprint")
     run(["certutil", "-delstore", "Root", thumbprint], capture_output=True, text=True)
     hosts_remove(hosts)
     try: firefox_untrust(run=run)
     except Exception: pass
     _remove_old_copy()
+
+def admin_remove_local(cert_dir, run=system_run, hosts=None):
+    """The Start menu's "remove address and certificate", as administrator. root.crt is in the user's folder, so another program
+    could have swapped it: its thumbprint is used only when it passes the same check as setup. Otherwise remove ours by name."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    try: raw = open(os.path.join(cert_dir, "root.crt"), "rb").read(); check_root(raw); thumb = x509.load_pem_x509_certificate(raw).fingerprint(hashes.SHA1()).hex()
+    except (OSError, SetupError): thumb = None
+    if thumb: admin_remove(thumb, run=run, hosts=hosts)
+    else: admin_remove_all(run=run, hosts=hosts)
 
 def data_dir():
     return os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
@@ -564,8 +581,6 @@ if __name__ == "__main__":
         if root_trusted(): firefox_trust()
         print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":
-        cdir = os.path.join(data_dir(), "certs")
-        if os.path.exists(os.path.join(cdir, "root.crt")): admin_remove(root_thumbprint(cdir))
-        else: hosts_remove()
+        admin_remove_local(os.path.join(data_dir(), "certs"))
         print("ok")
     else: sys.exit("usage: phd_setup.py hardware | admin-apply <cert dir> | admin-remove <sha1 thumbprint> | admin-remove-local")

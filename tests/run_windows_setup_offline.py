@@ -148,6 +148,23 @@ try: S.admin_apply(cdir, run=reg, hosts=hq, ff_dirs=[], trust_dir=taken); err = 
 except FileExistsError as x: err = x
 t("a trust folder someone else made first is refused before certutil runs", err is not None and err.phd_stage == 21 and asked == [], (err, asked))
 for k, v in real_env.items(): os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+# ---- as administrator, nothing comes from the user's environment, current folder or files unchecked
+class As:   # a module that says it is Windows, everything else real
+    def __init__(self, m, **k): self.__dict__.update(k, _m=m)
+    def __getattr__(self, n): return getattr(self._m, n)
+ran = []; keep = (S.os, S.subprocess, S.known_folder)
+S.os = As(os, name="nt"); S.subprocess = As(subprocess, run=lambda a, **k: ran.append((a, k)) or R("")); S.known_folder = lambda n: "/real/" + n
+sr = os.environ.get("SystemRoot"); os.environ["SystemRoot"] = "/planted"
+try: where = S.hosts_path(); S.system_run(["certutil", "-x"], text=True)
+finally: S.os, S.subprocess, S.known_folder = keep; os.environ.pop("SystemRoot") if sr is None else os.environ.__setitem__("SystemRoot", sr)
+t("the hosts file is found through Windows, not the SystemRoot variable", where == "/real/System/drivers/etc/hosts", where)
+t("Windows tools are started from System32 by full path", ran == [(["/real/System/certutil.exe", "-x"], {"text": True, "cwd": "/real/System"})], ran)
+def removed(d):
+    c = []; S.admin_remove_local(d, run=lambda a, **k: c.append(a) or R(""), hosts=hr); return [a[-1] for a in c if a[:2] == ["certutil", "-delstore"]]
+hr = os.path.join(tmp, "hosts-remove"); open(hr, "w").write("127.0.0.1 localhost\n"); S.hosts_add(hr)
+t("remove from the Start menu uses our certificate's thumbprint, and clears the address", removed(cdir) == [S.root_thumbprint(cdir)] and "phd.home.arpa" not in open(hr).read())
+sw = os.path.join(tmp, "swapped"); os.makedirs(sw); shutil.copy(os.path.join(cdir, "leaf.crt"), os.path.join(sw, "root.crt"))
+t("a swapped or missing root.crt can't get another certificate removed", removed(sw) == [S.ROOT_CN] and removed(os.path.join(tmp, "none")) == [S.ROOT_CN], removed(sw))
 try: S.admin_remove("not-a-thumbprint", run=rec, hosts=hp); t("a malformed thumbprint is refused", False)
 except S.SetupError: t("a malformed thumbprint is refused", True)
 
