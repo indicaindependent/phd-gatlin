@@ -56,7 +56,19 @@ t("a failed admin step reports its own reason through the real PowerShell", not 
 def acl(): return subprocess.run(["icacls", HOSTS], capture_output=True, text=True).stdout
 def etc(): return sorted(f for f in os.listdir(os.path.dirname(HOSTS)) if "phd-new" in f)
 acl0 = acl(); t("the bundled Python is 3.14", sys.version_info[:2] == (3, 14) and "PHD Gatlin" in sys.executable, sys.version)
+# what a program running as the user could plant before setup: links (junctions need no admin rights) to a folder it can't write
+trap = os.path.join(os.environ["ProgramFiles"], "phd-trap"); uff = os.path.join(os.environ["LOCALAPPDATA"], "Mozilla Firefox"); oldpd = os.path.join(os.environ["ProgramData"], "PHD Gatlin")
+os.makedirs(trap); os.makedirs(uff, exist_ok=True); planted = [subprocess.run(["cmd", "/c", "mklink", "/J", p, trap], capture_output=True, text=True).returncode for p in (os.path.join(uff, "distribution"), oldpd)]
+hk = r"HKCU\SOFTWARE\Mozilla\Mozilla Firefox\0.0 (test)\Main"; subprocess.run(["reg", "add", hk, "/v", "Install Directory", "/d", uff, "/f"], capture_output=True)
 c = wz.certs(); e = wz.elevate(); t("the one admin step succeeds (certutil + hosts)", e.get("ok"), e)
+t("planted links are not followed by the admin step", planted == [0, 0] and os.listdir(trap) == [], (planted, os.listdir(trap)))
+t("no certificate copy is left in ProgramData", not [x for x in os.listdir(os.environ["ProgramData"]) if x.startswith("PHD Gatlin-")])
+pol = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates", "/v", "ImportEnterpriseRoots"], capture_output=True, text=True)
+t("the Firefox policy for the whole PC is set", pol.returncode == 0 and "0x1" in pol.stdout, pol.stdout + pol.stderr)
+KF = load("phd_setup_kf", os.path.join(APP, "windows", "phd_setup.py")); kf = {n: KF.known_folder(n) for n in KF.KNOWN}
+t("Windows names its own folders", all(os.path.normcase(v) == os.path.normcase(os.environ[n]) for n, v in kf.items()), kf)
+for p in (os.path.join(uff, "distribution"), oldpd): os.rmdir(p)   # removes the link only
+subprocess.run(["reg", "delete", hk.rsplit("\\", 1)[0], "/f"], capture_output=True); os.rmdir(trap)
 thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))
 st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)
 t("the local root is in the Windows trust store", st.returncode == 0 and "PHD Gatlin" in st.stdout, st.stdout[-300:])

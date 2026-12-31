@@ -100,14 +100,18 @@ t("hosts: a one-time backup is taken", open(hp + ".phd-backup").read().count("ph
 S.hosts_remove(hp); t("hosts: uninstall removes only our block", "phd.home.arpa" not in open(hp).read() and "localhost" in open(hp).read())
 
 # ---- the elevated step, with a recorded certutil
-calls = []
-def rec(args, **k): calls.append(args); return R("CertUtil: -addstore command completed successfully.")
+calls = []; seen = []
+def rec(args, **k):
+    calls.append(args)
+    if args[:2] == ["certutil", "-addstore"]: seen.append(open(args[-1], "rb").read())
+    return R("CertUtil: -addstore command completed successfully.")
 ff = os.path.join(tmp, "Mozilla Firefox"); os.makedirs(os.path.join(ff, "distribution"))
 json.dump({"policies": {"DisableTelemetry": True}}, open(os.path.join(ff, "distribution", "policies.json"), "w"))
 tdir = os.path.join(tmp, "programdata-phd"); S.admin_apply(cdir, run=rec, hosts=hp, ff_dirs=[ff], trust_dir=tdir)
 ic = [c for c in calls if c[0] == "icacls"]; cu = [c for c in calls if c[0] == "certutil"]
 t("the trust copy goes to an admin-only folder first (icacls: no inheritance, Administrators and SYSTEM only)", len(ic) == 1 and ic[0][1] == tdir and "/inheritance:r" in ic[0] and calls.index(ic[0]) < calls.index(cu[0]), calls)
-t("certutil trusts the checked copy, byte-identical to root.crt, never the user-writable file", cu[0][-1] == os.path.join(tdir, "root-trusted.crt") and open(cu[0][-1], "rb").read() == open(os.path.join(cdir, "root.crt"), "rb").read(), cu)
+t("certutil trusts the checked copy, byte-identical to root.crt, never the user-writable file", cu[0][-1] == os.path.join(tdir, "root-trusted.crt") and seen == [open(os.path.join(cdir, "root.crt"), "rb").read()], cu)
+t("the trust copy is removed again afterwards", not os.path.exists(tdir))
 calls[:] = cu + [c for c in calls if c[0] not in ("icacls", "certutil")]
 pol = json.load(open(os.path.join(ff, "distribution", "policies.json")))
 t("elevated step: certutil adds the root to the machine Root store", calls and calls[0][:4] == ["certutil", "-addstore", "-f", "Root"], calls)
@@ -115,6 +119,35 @@ t("elevated step: Firefox trusts Windows roots, its other policies kept", pol["p
 t("elevated step: hosts line added", "phd.home.arpa" in open(hp).read())
 tp = S.root_thumbprint(cdir); calls.clear(); S.admin_remove(tp, run=rec, hosts=hp)
 t("uninstall step: certutil removes the root by its SHA-1 thumbprint, hosts line removed", len(tp) == 40 and calls[0] == ["certutil", "-delstore", "Root", tp] and "phd.home.arpa" not in open(hp).read(), calls)
+# ---- as administrator, never write where the user can (a planted link would send the write somewhere else)
+W_ = os.path.join(tmp, "win"); PF, LA, PD, SAFE = (os.path.join(W_, x) for x in ("Program Files", "Local", "ProgramData", "protected"))
+for d in (os.path.join(PF, "Mozilla Firefox"), os.path.join(PF, "Firefox ESR"), os.path.join(LA, "Mozilla Firefox"), os.path.join(W_, "Program Files Fake", "Firefox"), PD, SAFE): os.makedirs(d)
+os.symlink(SAFE, os.path.join(LA, "Mozilla Firefox", "distribution")); os.symlink(os.path.join(LA, "Mozilla Firefox"), os.path.join(PF, "Linked Firefox")); os.symlink(SAFE, os.path.join(PD, "PHD Gatlin"))
+real_env = {k: os.environ.get(k) for k in ("ProgramFiles", "ProgramFiles(x86)", "ProgramData", "LOCALAPPDATA")}; os.environ.update({"ProgramFiles": PF, "ProgramData": PD, "LOCALAPPDATA": LA}); os.environ.pop("ProgramFiles(x86)", None)
+listed = {"HKLM": [os.path.join(PF, "Firefox ESR"), os.path.join(PF, "Linked Firefox"), os.path.join(W_, "Program Files Fake", "Firefox"), os.path.join(PF, "..", "Local", "Mozilla Firefox")], "HKCU": [os.path.join(LA, "Mozilla Firefox")]}
+asked = []
+def reg(args, **k):
+    asked.append(args)
+    if args[:2] == ["certutil", "-addstore"]: seen.append(open(args[-1], "rb").read())
+    if args[:2] == ["reg", "query"] and "Install Directory" in args: return R("".join(f"    Install Directory    REG_SZ    {d}\n" for d in listed[args[2][:4]]))
+    if args[:2] == ["reg", "query"]: r = R(""); r.returncode = 1; return r
+    return R("")
+hq = os.path.join(tmp, "hosts-links"); open(hq, "w").write("127.0.0.1 localhost\n"); seen.clear()
+S.admin_apply(cdir, run=reg, hosts=hq); wrote = sorted(os.path.relpath(os.path.join(a, x), W_) for a, _, n in os.walk(W_) for x in n)
+want = sorted(os.path.join("Program Files", f, "distribution", x) for f in ("Mozilla Firefox", "Firefox ESR") for x in ("policies.json", "phd-gatlin-added.txt"))
+t("the elevated step writes Firefox files only under Program Files, links and look-alike names included", wrote == want, wrote)
+t("the per-user Firefox list is not even read, and the policy for every Firefox is still set", not any("HKCU" in str(a) for a in asked) and any(a[:3] == ["reg", "add", S.FF_POLICY_KEY] for a in asked), asked)
+t("a link planted at ProgramData\\PHD Gatlin is not followed, and no certificate copy is left", os.listdir(SAFE) == [] and os.listdir(PD) == ["PHD Gatlin"] and len(seen) == 1, (os.listdir(SAFE), os.listdir(PD)))
+open(os.path.join(SAFE, "root-trusted.crt"), "w").write("someone else's"); m = os.path.join(LA, "Mozilla Firefox", "distribution"); open(os.path.join(m, "policies.json"), "w").write("{}"); open(os.path.join(m, "phd-gatlin-added.txt"), "w").write("x")
+S.admin_remove_all(run=reg, hosts=hq); left = sorted(os.listdir(SAFE))
+t("uninstall removes ours and deletes nothing through a planted link", left == ["phd-gatlin-added.txt", "policies.json", "root-trusted.crt"] and not any(os.listdir(os.path.join(PF, f, "distribution")) for f in ("Mozilla Firefox", "Firefox ESR")), left)
+os.remove(os.path.join(PD, "PHD Gatlin")); os.makedirs(os.path.join(PD, "PHD Gatlin")); open(os.path.join(PD, "PHD Gatlin", "root-trusted.crt"), "w").write("old"); S.admin_remove_all(run=reg, hosts=hq)
+t("uninstall removes the copy an older version left", os.listdir(PD) == [], os.listdir(PD))
+taken = os.path.join(tmp, "taken"); os.makedirs(taken); asked.clear()
+try: S.admin_apply(cdir, run=reg, hosts=hq, ff_dirs=[], trust_dir=taken); err = None
+except FileExistsError as x: err = x
+t("a trust folder someone else made first is refused before certutil runs", err is not None and err.phd_stage == 21 and asked == [], (err, asked))
+for k, v in real_env.items(): os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 try: S.admin_remove("not-a-thumbprint", run=rec, hosts=hp); t("a malformed thumbprint is refused", False)
 except S.SetupError: t("a malformed thumbprint is refused", True)
 
