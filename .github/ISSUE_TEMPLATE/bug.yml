@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: input
     id: version
-    attributes: {label: Version, description: "The installer name (for example PHD-Gatlin-0.4.2-x64.msi)."}
+    attributes: {label: Version, description: "The installer name (for example PHD-Gatlin-0.4.3-x64.msi)."}
     validations: {required: true}
   - type: dropdown
     id: graphics

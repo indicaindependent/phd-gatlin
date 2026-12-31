@@ -9,7 +9,7 @@ Steps, each safe to re-run:
   admin_apply(...)  the ONE elevated step: trust the root (certutil), add the hosts line, Firefox enterprise roots
 Nothing here sends data anywhere except the pinned downloads in components.json.
 """
-import datetime, hashlib, http.client, json, time, os, platform, re, shutil, subprocess, sys, urllib.request
+import datetime, hashlib, http.client, json, time, os, platform, re, secrets, shutil, subprocess, sys, urllib.request, threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "phd.home.arpa"
@@ -246,16 +246,126 @@ def _write_secret(path, data):
     try: os.chmod(path, 0o600)
     except OSError: pass
 
+# ---------------------------------------------------------------- saving files safely
+def _access(path):
+    """A file's Windows permission list as text (SDDL), or None if it can't be read."""
+    import ctypes
+    from ctypes import wintypes as w
+    a = ctypes.WinDLL("advapi32", use_last_error=True); k = ctypes.WinDLL("kernel32"); DACL = 4
+    a.GetFileSecurityW.argtypes = [w.LPCWSTR, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.POINTER(w.DWORD)]; a.GetFileSecurityW.restype = w.BOOL
+    conv = a.ConvertSecurityDescriptorToStringSecurityDescriptorW
+    conv.argtypes = [ctypes.c_void_p, w.DWORD, w.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]; conv.restype = w.BOOL
+    k.LocalFree.argtypes = [ctypes.c_void_p]; k.LocalFree.restype = ctypes.c_void_p
+    n = w.DWORD(0); a.GetFileSecurityW(path, DACL, None, 0, ctypes.byref(n))
+    if not n.value: return None
+    sd = ctypes.create_string_buffer(n.value); out = ctypes.c_void_p()
+    if not a.GetFileSecurityW(path, DACL, sd, n, ctypes.byref(n)) or not conv(sd, 1, DACL, ctypes.byref(out), None): return None
+    try: return ctypes.wstring_at(out.value)
+    finally: k.LocalFree(out)
+
+def _same_access(a, b):
+    """True when two permission lists are the same, inherited marks included. AI and AR are bookkeeping flags, not permissions."""
+    def norm(s):
+        flags, sep, rest = s.partition("(")
+        return flags.replace("AI", "").replace("AR", ""), sep + rest
+    return bool(a) and bool(b) and norm(a) == norm(b)
+
+def _swap(tmp, path):
+    """Put tmp in path's place in one step, keeping the old file's permissions. On Windows the copy beside it normally
+    inherits the same ones, so a plain swap keeps them inherited. If the old file has its own, ReplaceFileW carries them over."""
+    if os.name == "nt" and os.path.exists(path) and not _same_access(_access(path), _access(tmp)):
+        import ctypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True); f = k.ReplaceFileW
+        f.argtypes = [ctypes.c_wchar_p] * 3 + [ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]; f.restype = ctypes.c_int
+        if not f(path, tmp, None, 0, None, None): raise ctypes.WinError(ctypes.get_last_error())
+    else:
+        if os.name != "nt" and os.path.exists(path): shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+
+def safe_write(path, data, swap=_swap, tries=5, wait=0.1):
+    """Save bytes by writing a copy beside the file, then swapping it in, so a crash leaves the old file or the new one.
+    If something won't allow the swap, write in place, check it, and put the old bytes back if that fails. The in-place
+    way does not have the same protection against a crash or power cut."""
+    path = os.path.realpath(path); tmp = f"{path}.phd-new-{secrets.token_hex(8)}"
+    try: old = open(path, "rb").read()
+    except FileNotFoundError: old = None
+    if old == data: return path
+    try:
+        with open(tmp, "xb") as f: f.write(data); f.flush(); os.fsync(f.fileno())   # x: a new file, never one (or a link) already there
+        for n in range(tries):
+            try: swap(tmp, path); break
+            except OSError:   # another program may have the file open for a moment
+                if n == tries - 1: raise
+                time.sleep(wait)
+        if open(path, "rb").read() == data: return path
+        raise OSError("the saved file did not read back as written")
+    except OSError:
+        try:
+            with open(path, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
+            if open(path, "rb").read() != data: raise OSError("the saved file did not read back as written")
+        except OSError:
+            if old is not None:
+                try:
+                    if open(path, "rb").read() != old:
+                        with open(path, "wb") as f: f.write(old)
+                except OSError: pass
+            raise
+        return path
+    finally:
+        try: os.remove(tmp)
+        except OSError: pass
+
+def load_json(path):
+    """A saved dict, or {} when there is none. A file that is being swapped at this moment is tried again, not read as empty."""
+    for n in range(5):
+        try: return json.loads(open(path, "rb").read().decode("utf-8"))
+        except FileNotFoundError:
+            if n: return {}
+        except PermissionError: pass
+        except (OSError, ValueError): return {}
+        time.sleep(0.05)
+    return {}
+
+def save_json(path, obj, indent=1):
+    return safe_write(path, json.dumps(obj, indent=indent).encode("utf-8"))
+
+# ---------------------------------------------------------------- Windows folders and tools, for the administrator step
+KNOWN = {"ProgramFiles": "905e63b6-c1bf-494e-b29c-65b732d3d21a", "ProgramFiles(x86)": "7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e",
+         "ProgramData": "62ab5d82-fdc1-4dc3-a9dd-070d1d495d97", "System": "1ac14e77-02e7-4e5d-b744-2eb1ae5198b7"}
+def known_folder(name):
+    """A Windows folder, asked from Windows itself: the environment can be changed by the user, and this is used as administrator."""
+    if os.name != "nt": return os.environ.get(name)
+    import ctypes, uuid
+    f = ctypes.WinDLL("shell32").SHGetKnownFolderPath; free = ctypes.WinDLL("ole32").CoTaskMemFree
+    f.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]; f.restype = ctypes.c_long
+    free.argtypes = [ctypes.c_void_p]; free.restype = None; out = ctypes.c_void_p()
+    try:
+        if f(uuid.UUID(KNOWN[name]).bytes_le, 0, None, ctypes.byref(out)) != 0: raise OSError(f"Windows did not say where {name} is")
+        return ctypes.wstring_at(out.value)
+    finally: free(out)
+
+def system_run(args, **kw):
+    """Run one of Windows' own tools (certutil, icacls, reg) from System32 by its full path, so a program with the same name
+    in the current folder or on the user's PATH is never started as administrator."""
+    if os.name == "nt": d = known_folder("System"); args = [os.path.join(d, args[0] + ".exe"), *args[1:]]; kw.setdefault("cwd", d)
+    return subprocess.run(args, **kw)
+
 # ---------------------------------------------------------------- hosts file
 def hosts_path():
-    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
+    return os.path.join(known_folder("System"), "drivers", "etc", "hosts") if os.name == "nt" else "/etc/hosts"
 
 def _read_hosts(path):
     """Every byte is kept as it is (latin-1 maps each byte to one character), so comments in any language survive."""
     with open(path, encoding="latin-1", newline="") as f: return f.read()
 
-def _write_hosts(path, text):
-    with open(path, "w", encoding="latin-1", newline="") as f: f.write(text)
+def _write_hosts(path, text): safe_write(path, text.encode("latin-1"))
+
+def _change_hosts(path, change):
+    """Read, change and save the hosts file. If another program edits it in between, start again from its version."""
+    for _ in range(5):
+        text = _read_hosts(path) if os.path.exists(path) else ""; new = change(text)
+        if (_read_hosts(path) if os.path.exists(path) else "") == text: _write_hosts(path, new); return path
+    raise OSError("another program keeps changing the hosts file")
 
 def hosts_repair(path=None):
     """0.2.0 to 0.4.0 could replace letters such as accents in the hosts file with a placeholder. Put those lines back
@@ -272,45 +382,49 @@ def hosts_repair(path=None):
         if good is not None: l = good + l[len(body):]; n += 1
         out.append(l)
     if n:
-        with open(path, "wb") as f: f.write(b"".join(out))
+        safe_write(path, b"".join(out))
     return n
 
 def _strip_block(text):
     return re.sub(r"\r?\n?" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\r?\n?", "\n", text, flags=re.S)
 
 def hosts_add(path=None, name=NAME, ip="127.0.0.1"):
-    path = path or hosts_path(); text = _read_hosts(path) if os.path.exists(path) else ""
-    bak = path + ".phd-backup"
-    if not os.path.exists(bak): shutil.copy2(path, bak) if os.path.exists(path) else open(bak, "w").close()
-    nl = "\r\n" if "\r\n" in text or os.name == "nt" else "\n"
-    body = _strip_block(text).rstrip("\r\n")
-    new = (body + nl if body else "") + BEGIN + nl + f"{ip} {name}" + nl + END + nl
-    _write_hosts(path, new)
-    return path
+    path = path or hosts_path(); bak = path + ".phd-backup"
+    if not os.path.exists(bak): safe_write(bak, open(path, "rb").read() if os.path.exists(path) else b"")
+    def add(text):
+        nl = "\r\n" if "\r\n" in text or os.name == "nt" else "\n"; body = _strip_block(text).rstrip("\r\n")
+        return (body + nl if body else "") + BEGIN + nl + f"{ip} {name}" + nl + END + nl
+    return _change_hosts(path, add)
 
 def hosts_remove(path=None):
     path = path or hosts_path()
     if not os.path.exists(path): return path
-    hosts_repair(path); text = _read_hosts(path)
-    _write_hosts(path, _strip_block(text).rstrip("\r\n") + ("\r\n" if "\r\n" in text else "\n"))
-    return path
+    hosts_repair(path)
+    return _change_hosts(path, lambda text: _strip_block(text).rstrip("\r\n") + ("\r\n" if "\r\n" in text else "\n") if BEGIN in text else text)
 
 # ---------------------------------------------------------------- the one elevated step (Windows)
 FIREFOX_POLICY = {"policies": {"Certificates": {"ImportEnterpriseRoots": True}}}
 
+def _policies(f):
+    """Firefox's policies.json as a dict, {} when there is none, None when it can't be read."""
+    if not os.path.exists(f): return {}
+    try: d = json.loads(open(f, "rb").read().decode("utf-8-sig"))
+    except (OSError, ValueError): return None
+    return d if isinstance(d, dict) and isinstance(d.get("policies", {}), dict) and isinstance(d.get("policies", {}).get("Certificates", {}), dict) else None
+
 def firefox_policy(ff_dir):
     """Merge ImportEnterpriseRoots into Firefox's policies.json so Firefox trusts the Windows store (it keeps its own)."""
     d = os.path.join(ff_dir, "distribution"); os.makedirs(d, exist_ok=True); f = os.path.join(d, "policies.json")
-    try: cur = json.load(open(f))
-    except (OSError, ValueError): cur = {}
+    cur = _policies(f)
+    if cur is None: return None   # there is a file, but it isn't one we can read: it belongs to someone else, so leave it
     cur.setdefault("policies", {}).setdefault("Certificates", {})["ImportEnterpriseRoots"] = True
-    json.dump(cur, open(f, "w"), indent=2); return f
+    save_json(f, cur, 2); return f
 
 # Exit codes of the elevated step. Only a number crosses back, so the elevated process never writes into the user's folders.
 ADMIN_ERRORS = {20: "The certificate made in this step could not be read or did not pass its check. Press the button to make a new one.",
-                21: "Windows would not let the admin step create its protected folder (ProgramData\\PHD Gatlin).",
+                21: "Windows would not let the admin step create its protected folder in ProgramData.",
                 22: "Windows did not accept the local certificate. On a work or school PC, its administrator may block this.",
-                23: "Windows blocked the change to its hosts file, so the address could not be added. Security software often protects that file; check its history for a blocked change. Please don't turn it off.",
+                23: "Windows blocked the change to its hosts file, so the address could not be added. Security software often protects that file; check its history for a blocked change. Please don't turn it off. The file can also be marked read-only.",
                 24: "The address and certificate are in place, but the Firefox setting could not be saved. Close Firefox and try again."}
 
 def admin_apply(cert_dir, **kw):
@@ -318,23 +432,27 @@ def admin_apply(cert_dir, **kw):
     try: return _admin_apply(stage, cert_dir, **kw)
     except Exception as e: e.phd_stage = stage[0]; raise
 
-def _admin_apply(stage, cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, trust_dir=None):
-    if os.name != "nt" and run is subprocess.run: raise SetupError("admin_apply runs on Windows")
+def _admin_apply(stage, cert_dir, run=system_run, hosts=None, ff_dirs=None, trust_dir=None):
+    if os.name != "nt" and run is system_run: raise SetupError("admin_apply runs on Windows")
     # M1 and its follow-up: read the bytes ONCE, check those bytes, copy them into an admin-only folder, and hand certutil
     # that copy, so nothing running as the user can swap root.crt between the check and the trust.
     stage[0] = 20
     raw = open(os.path.join(cert_dir, "root.crt"), "rb").read()
     check_root(raw)
     stage[0] = 21
-    tdir = trust_dir or os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin")
-    os.makedirs(tdir, exist_ok=True)
-    a = run(["icacls", tdir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"], capture_output=True, text=True)
-    if a.returncode != 0: raise SetupError("could not lock the certificate folder to administrators")
-    trusted = os.path.join(tdir, "root-trusted.crt")
-    with open(trusted, "wb") as f: f.write(raw)
-    stage[0] = 22
-    r = run(["certutil", "-addstore", "-f", "Root", trusted], capture_output=True, text=True)
-    if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
+    # Any program can make folders in ProgramData, so one with a known name could be a link, or belong to someone else.
+    # Make a new one each time (mkdir fails if the name is taken) and remove it again afterwards.
+    tdir = trust_dir or os.path.join(known_folder("ProgramData"), "PHD Gatlin-" + secrets.token_hex(8))
+    os.mkdir(tdir, 0o700)
+    try:
+        a = run(["icacls", tdir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"], capture_output=True, text=True)
+        if a.returncode != 0: raise SetupError("could not lock the certificate folder to administrators")
+        trusted = os.path.join(tdir, "root-trusted.crt")
+        with open(trusted, "xb") as f: f.write(raw)
+        stage[0] = 22
+        r = run(["certutil", "-addstore", "-f", "Root", trusted], capture_output=True, text=True)
+        if r.returncode != 0: raise SetupError("Windows did not accept the local certificate: " + (r.stdout or r.stderr)[-200:])
+    finally: shutil.rmtree(tdir, ignore_errors=True)
     stage[0] = 23
     hosts_add(hosts)
     stage[0] = 24
@@ -343,34 +461,43 @@ def _admin_apply(stage, cert_dir, run=subprocess.run, hosts=None, ff_dirs=None, 
 # ---------------------------------------------------------------- Firefox
 # Firefox keeps its own certificate list. It trusts the Windows store only with the ImportEnterpriseRoots policy, and it
 # reads policies ONLY when it starts. Setting the policy in the registry covers every Firefox on the PC (per-machine,
-# per-user and Store installs); policies.json is also written into every install folder we can find. We never overwrite a
-# policy someone else set: a marker records what we added, and uninstall removes only that.
+# per-user and Store installs). policies.json is also written, but only for Firefox under Program Files: this code runs as
+# administrator, and in a folder the user can write, any program could plant a link that sends the write somewhere else.
+# We never overwrite a policy someone else set: a marker records what we added, and uninstall removes only that.
 FF_POLICY_KEY = r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates"
 MARK_KEY = r"HKLM\SOFTWARE\Indica Independent Media\PHD Gatlin"
 def _reg_query(run, key, name):
     r = run(["reg", "query", key, "/v", name], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
-def firefox_dirs(run=subprocess.run):
-    """Firefox install folders from the registry (machine, 32-bit and per-user) plus the usual places."""
-    found = []
-    for root in (r"HKLM\SOFTWARE\Mozilla\Mozilla Firefox", r"HKLM\SOFTWARE\WOW6432Node\Mozilla\Mozilla Firefox", r"HKCU\SOFTWARE\Mozilla\Mozilla Firefox"):
-        r = run(["reg", "query", root, "/s", "/v", "Install Directory"], capture_output=True, text=True)
+def program_files():
+    return [d for d in (known_folder("ProgramFiles"), known_folder("ProgramFiles(x86)")) if d]
+
+def _inside(d, roots):
+    """True when d, with every link followed, is a folder below one of roots."""
+    real = os.path.normcase(os.path.realpath(d))
+    return any(real.startswith(os.path.normcase(os.path.realpath(r)).rstrip("\\/") + os.sep) for r in roots)
+
+def firefox_dirs(run=system_run):
+    """Firefox folders the administrator step may write to: the machine's own list and the usual places, and only under
+    Program Files. A Firefox anywhere else (per user, another drive) is covered by the registry policy."""
+    found, roots = [], program_files()
+    for key in (r"HKLM\SOFTWARE\Mozilla\Mozilla Firefox", r"HKLM\SOFTWARE\WOW6432Node\Mozilla\Mozilla Firefox"):
+        r = run(["reg", "query", key, "/s", "/v", "Install Directory"], capture_output=True, text=True)
         for line in (r.stdout or "").splitlines() if r.returncode == 0 else []:
             m = re.match(r"\s*Install Directory\s+REG_SZ\s+(.+?)\s*$", line)
             if m: found.append(m.group(1))
-    for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
-        if os.environ.get(v): found.append(os.path.join(os.environ[v], "Mozilla Firefox"))
+    found += [os.path.join(d, "Mozilla Firefox") for d in roots]
     out = []
-    for d in found:
-        if d and os.path.isdir(d) and os.path.normcase(d) not in [os.path.normcase(x) for x in out]: out.append(d)
+    for d in map(os.path.realpath, found):   # the real folder, so a link can't be changed after the check
+        if os.path.isdir(d) and _inside(d, roots) and os.path.normcase(d) not in [os.path.normcase(x) for x in out]: out.append(d)
     return out
-def root_trusted(run=subprocess.run):
+def root_trusted(run=system_run):
     """True when setup has put our certificate in the Windows store. Without it there is nothing for Firefox to trust, so its setting is left alone."""
     try: return ROOT_CN in (run(["certutil", "-store", "Root", ROOT_CN], capture_output=True, text=True).stdout or "")
     except OSError: return False
 
-def firefox_trust(run=subprocess.run, ff_dirs=None):
-    if os.name == "nt" or run is not subprocess.run:
+def firefox_trust(run=system_run, ff_dirs=None):
+    if os.name == "nt" or run is not system_run:
         if _reg_query(run, FF_POLICY_KEY, "ImportEnterpriseRoots") is None:
             run(["reg", "add", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
             run(["reg", "add", MARK_KEY, "/v", "firefox_policy_added", "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, text=True)
@@ -378,12 +505,12 @@ def firefox_trust(run=subprocess.run, ff_dirs=None):
     for ff in ff_dirs if ff_dirs is not None else firefox_dirs(run):
         if ff and os.path.isdir(ff):
             f = os.path.join(ff, "distribution", "policies.json")
-            had = os.path.exists(f) and (json.load(open(f)).get("policies", {}).get("Certificates", {}).get("ImportEnterpriseRoots") is not None)
-            firefox_policy(ff)
+            had = ((_policies(f) or {}).get("policies", {}).get("Certificates", {}).get("ImportEnterpriseRoots") is not None)
+            if firefox_policy(ff) is None: continue   # the registry setting above still covers this Firefox
             if not had: open(os.path.join(ff, "distribution", "phd-gatlin-added.txt"), "w").write("PHD Gatlin added ImportEnterpriseRoots to policies.json; its uninstaller removes it.\n")
             done.append(ff)
     return done
-def firefox_untrust(run=subprocess.run, ff_dirs=None):
+def firefox_untrust(run=system_run, ff_dirs=None):
     if _reg_query(run, MARK_KEY, "firefox_policy_added") is not None:
         run(["reg", "delete", FF_POLICY_KEY, "/v", "ImportEnterpriseRoots", "/f"], capture_output=True, text=True)
         run(["reg", "delete", MARK_KEY, "/v", "firefox_policy_added", "/f"], capture_output=True, text=True)
@@ -393,18 +520,24 @@ def firefox_untrust(run=subprocess.run, ff_dirs=None):
         try:
             cur = json.load(open(f)); cur.get("policies", {}).get("Certificates", {}).pop("ImportEnterpriseRoots", None)
             if not cur.get("policies", {}).get("Certificates"): cur.get("policies", {}).pop("Certificates", None)
-            if cur.get("policies"): json.dump(cur, open(f, "w"), indent=2)
+            if cur.get("policies"): save_json(f, cur, 2)
             else: os.remove(f)
         except (OSError, ValueError):
             pass
         os.remove(mark)
-def admin_remove_all(run=subprocess.run, hosts=None, ff_dirs=None):
+def _remove_old_copy():
+    """0.4.2 and older left their copy of the certificate in ProgramData\\PHD Gatlin. Remove it, unless that folder is a link."""
+    try:
+        base = known_folder("ProgramData"); d = os.path.join(base, "PHD Gatlin")
+        if os.path.normcase(os.path.realpath(d)) == os.path.normcase(os.path.join(os.path.realpath(base), "PHD Gatlin")): os.remove(os.path.join(d, "root-trusted.crt")); os.rmdir(d)
+    except (OSError, TypeError): pass
+
+def admin_remove_all(run=system_run, hosts=None, ff_dirs=None):
     """Uninstall (runs as the installer, not as the user): remove the trusted root by its name, the hosts line and the
     Firefox setting we added. The user's data folder is kept."""
     run(["certutil", "-delstore", "Root", ROOT_CN], capture_output=True, text=True)
     hosts_remove(hosts)
-    try: os.remove(os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin", "root-trusted.crt"))
-    except OSError: pass
+    _remove_old_copy()
     firefox_untrust(run=run, ff_dirs=ff_dirs)
 
 def root_thumbprint(cert_dir):
@@ -414,14 +547,23 @@ def root_thumbprint(cert_dir):
     c = x509.load_pem_x509_certificate(open(os.path.join(cert_dir, "root.crt"), "rb").read())
     return c.fingerprint(hashes.SHA1()).hex()
 
-def admin_remove(thumbprint, run=subprocess.run, hosts=None):
+def admin_remove(thumbprint, run=system_run, hosts=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint or ""): raise SetupError("expected a 40-character certificate thumbprint")
     run(["certutil", "-delstore", "Root", thumbprint], capture_output=True, text=True)
     hosts_remove(hosts)
     try: firefox_untrust(run=run)
     except Exception: pass
-    try: os.remove(os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PHD Gatlin", "root-trusted.crt"))
-    except OSError: pass
+    _remove_old_copy()
+
+def admin_remove_local(cert_dir, run=system_run, hosts=None):
+    """The Start menu's "remove address and certificate", as administrator. root.crt is in the user's folder, so another program
+    could have swapped it: its thumbprint is used only when it passes the same check as setup. Otherwise remove ours by name."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    try: raw = open(os.path.join(cert_dir, "root.crt"), "rb").read(); check_root(raw); thumb = x509.load_pem_x509_certificate(raw).fingerprint(hashes.SHA1()).hex()
+    except (OSError, SetupError): thumb = None
+    if thumb: admin_remove(thumb, run=run, hosts=hosts)
+    else: admin_remove_all(run=run, hosts=hosts)
 
 def data_dir():
     return os.environ.get("PHD_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "PHD Gatlin")
@@ -439,8 +581,6 @@ if __name__ == "__main__":
         if root_trusted(): firefox_trust()
         print("ok")
     elif len(sys.argv) > 1 and sys.argv[1] == "admin-remove-local":
-        cdir = os.path.join(data_dir(), "certs")
-        if os.path.exists(os.path.join(cdir, "root.crt")): admin_remove(root_thumbprint(cdir))
-        else: hosts_remove()
+        admin_remove_local(os.path.join(data_dir(), "certs"))
         print("ok")
     else: sys.exit("usage: phd_setup.py hardware | admin-apply <cert dir> | admin-remove <sha1 thumbprint> | admin-remove-local")

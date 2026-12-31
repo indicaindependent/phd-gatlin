@@ -53,10 +53,41 @@ t("llama-server.exe runs (its DLLs load)", r is not None and r.returncode == 0, 
 
 wz.certs(); open(os.path.join(DATA, "certs", "root.crt"), "wb").write(b"not a certificate"); e = wz.elevate()
 t("a failed admin step reports its own reason through the real PowerShell", not e.get("ok") and "certificate made in this step" in e.get("error", ""), e)
+def acl(): return subprocess.run(["icacls", HOSTS], capture_output=True, text=True).stdout
+def etc(): return sorted(f for f in os.listdir(os.path.dirname(HOSTS)) if "phd-new" in f)
+acl0 = acl(); t("the bundled Python is 3.14", sys.version_info[:2] == (3, 14) and "PHD Gatlin" in sys.executable, sys.version)
+# what a program running as the user could plant before setup: links (junctions need no admin rights) to a folder it can't write
+trap = os.path.join(os.environ["ProgramFiles"], "phd-trap"); uff = os.path.join(os.environ["LOCALAPPDATA"], "Mozilla Firefox"); oldpd = os.path.join(os.environ["ProgramData"], "PHD Gatlin")
+os.makedirs(trap); os.makedirs(uff, exist_ok=True); planted = [subprocess.run(["cmd", "/c", "mklink", "/J", p, trap], capture_output=True, text=True).returncode for p in (os.path.join(uff, "distribution"), oldpd)]
+hk = r"HKCU\SOFTWARE\Mozilla\Mozilla Firefox\0.0 (test)\Main"; subprocess.run(["reg", "add", hk, "/v", "Install Directory", "/d", uff, "/f"], capture_output=True)
 c = wz.certs(); e = wz.elevate(); t("the one admin step succeeds (certutil + hosts)", e.get("ok"), e)
+t("planted links are not followed by the admin step", planted == [0, 0] and os.listdir(trap) == [], (planted, os.listdir(trap)))
+t("no certificate copy is left in ProgramData", not [x for x in os.listdir(os.environ["ProgramData"]) if x.startswith("PHD Gatlin-")])
+pol = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\Certificates", "/v", "ImportEnterpriseRoots"], capture_output=True, text=True)
+t("the Firefox policy for the whole PC is set", pol.returncode == 0 and "0x1" in pol.stdout, pol.stdout + pol.stderr)
+KF = load("phd_setup_kf", os.path.join(APP, "windows", "phd_setup.py")); kf = {n: KF.known_folder(n) for n in KF.KNOWN if n != "System"}
+t("Windows names its own folders", all(os.path.normcase(v) == os.path.normcase(os.environ[n]) for n, v in kf.items()), kf)
+# a changed SystemRoot, and a planted certutil.exe in the current folder and first on PATH
+import shutil, tempfile
+real32 = os.path.dirname(os.path.dirname(os.path.dirname(HOSTS))); pl = tempfile.mkdtemp(); shutil.copy(os.path.join(real32, "whoami.exe"), os.path.join(pl, "certutil.exe"))
+was = (os.getcwd(), os.environ["SystemRoot"], os.environ["PATH"]); os.chdir(pl); os.environ["PATH"] = pl + ";" + was[2]
+try:
+    out = KF.system_run(["certutil", "-store", "Root", KF.ROOT_CN], capture_output=True, text=True).stdout or ""; os.environ["SystemRoot"] = pl; hp = KF.hosts_path()
+finally: os.chdir(was[0]); os.environ["SystemRoot"] = was[1]; os.environ["PATH"] = was[2]
+t("a planted certutil.exe is not used", KF.ROOT_CN in out, out)
+t("a changed SystemRoot doesn't move the hosts file", os.path.normcase(hp) == os.path.normcase(HOSTS), hp)
+shutil.rmtree(pl, ignore_errors=True)
+for p in (os.path.join(uff, "distribution"), oldpd): os.rmdir(p)   # removes the link only
+subprocess.run(["reg", "delete", hk.rsplit("\\", 1)[0], "/f"], capture_output=True); os.rmdir(trap)
 thumb = wz_thumb = load("phd_setup", os.path.join(APP, "windows", "phd_setup.py")).root_thumbprint(os.path.join(DATA, "certs"))
 st = subprocess.run(["certutil", "-store", "Root", thumb], capture_output=True, text=True)
 t("the local root is in the Windows trust store", st.returncode == 0 and "PHD Gatlin" in st.stdout, st.stdout[-300:])
+acl1 = acl(); t("the hosts file keeps its Windows permissions, inherited as before", bool(acl0) and acl1 == acl0, [x.strip() for x in acl1.splitlines() if x not in acl0.splitlines()])
+t("no temporary copy is left beside the hosts file", not etc(), etc())
+SW = load("phd_setup_acl", os.path.join(APP, "windows", "phd_setup.py")); own = os.path.join(DATA, "acl-test.txt"); open(own, "wb").write(b"one")
+g = subprocess.run(["icacls", own, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(F)", "*S-1-5-32-546:(R)"], capture_output=True, text=True); own0 = SW._access(own)
+SW.safe_write(own, b"two"); own1 = SW._access(own)
+t("a file with its own permissions keeps exactly those", g.returncode == 0 and bool(own0) and SW._same_access(own0, own1) and open(own, "rb").read() == b"two", (g.stdout, g.stderr, own0, own1)); os.remove(own)
 t("the hosts file has phd.home.arpa", "127.0.0.1 phd.home.arpa" in open(HOSTS).read())
 wz.passphrase("a long enough passphrase"); s = wz.startup(True)
 lnk = os.path.join(os.environ["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "PHD Gatlin.lnk")

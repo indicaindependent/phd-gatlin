@@ -28,9 +28,13 @@ def LOG():
 def _load(name, path):
     sp = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
 
+_SAFE = _load("phd_setup_files", os.path.join(HERE, "phd_setup.py"))
+def _save_json(path, obj):
+    """Saved in one step, so a crash or power cut can't leave half a settings file (which would look like a new install)."""
+    return _SAFE.save_json(path, obj)
+
 def settings():
-    try: return json.load(open(os.path.join(DATA, "settings.json")))
-    except (OSError, ValueError): return {}
+    return _SAFE.load_json(os.path.join(DATA, "settings.json"))
 
 def model_key():
     """A random key for the two model servers, kept on this PC, so other programs and web pages can't use them."""
@@ -157,7 +161,7 @@ def recover_graphics(cfg):
     c["engine_result"] = {"tested": True, "ok": False, "message": c["graphics_note"]}   # keeps the "Test my graphics again" button
     try: _plog().step(LOG(), "graphics.recovered_after_crash", was=cfg.get("backend"))
     except Exception: pass
-    json.dump(c, open(os.path.join(DATA, "settings.json"), "w"), indent=1); clear_graphics()
+    _save_json(os.path.join(DATA, "settings.json"), c); clear_graphics()
     return c
 
 def ensure_model(name, port, cmd, wait=600, popen=subprocess.Popen):
@@ -354,7 +358,7 @@ def engine_check(progress=lambda **k: None, setup=None, run=subprocess.run, pope
         c = settings(); c.pop("engine_offer", None); c.pop("graphics_note", None); c["engine_result"] = dict(res, ok=ok, message=msg, **kw)
         if ok: c.update(kw.get("switch", {})); c.pop("graphics_crashed", None)
         c["engine_result"].pop("switch", None)
-        json.dump(c, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        _save_json(os.path.join(DATA, "settings.json"), c)
         _plog().step(lg, "engine.check_done", ok=ok, **{k: v for k, v in res.items() if k != "at"})
         progress(step="done", ok=ok, message=msg); return c["engine_result"]
     try:
@@ -448,7 +452,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
         cfg["notices"] = notices
         os.environ["PHD_HOME"] = DATA; os.environ["PHD_TLS_CERT"] = os.path.join(cdir, "leaf.crt"); os.environ["PHD_TLS_KEY"] = os.path.join(cdir, "leaf.key")
         os.environ["PHD_CHAT_PORT"], os.environ["PHD_EMBED_PORT"] = str(CHAT_PORT), str(EMBED_PORT); os.environ["PHD_REQUIRE_EMBED"] = "1"
-        json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        _save_json(os.path.join(DATA, "settings.json"), cfg)
         web = _load("phd_server", os.path.join(APP, "web", "phd_server.py"))
         web.ON_QUIT = lambda: quit_app(lock); web.host.GRAPHICS_GUARD = GraphicsGuard()
         def start_embed():
@@ -464,7 +468,7 @@ def launch(open_browser=webbrowser.open, popen=subprocess.Popen, web_ports=(443,
             except OSError: continue
         if srv is None: raise LaunchError("No free port for the PHD Gatlin page (tried " + ", ".join(map(str, web_ports)) + ").")
         u = url_for(srv.server_address[1]); cfg["url"] = u
-        json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        _save_json(os.path.join(DATA, "settings.json"), cfg)
         json.dump({"pid": os.getpid(), "version": _version(), "url": u, "children": [getattr(p, "pid", None) for p in STARTED.values() if getattr(p, "pid", None)]},
                   open(os.path.join(DATA, "running.json"), "w"))
         try: _plog().step(LOG(), "launch.ready", seconds=round(time.time() - t_start, 1), engine=cfg.get("backend"), models=states, url_port=srv.server_address[1])
@@ -537,8 +541,8 @@ def silent_acceptance(cfg, reg=None):
     v = reg() if reg else _reg_flag()
     if v == "1":
         rec = {"accepted": True, "text": OPERATOR_TEXT, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "version": _version(), "via": "silent install (OPERATOR_ACCEPTED=1)"}
-        os.makedirs(DATA, exist_ok=True); json.dump(rec, open(os.path.join(DATA, "operator_acceptance.json"), "w"), indent=1)
-        cfg["operator"] = rec; json.dump(cfg, open(os.path.join(DATA, "settings.json"), "w"), indent=1)
+        os.makedirs(DATA, exist_ok=True); _save_json(os.path.join(DATA, "operator_acceptance.json"), rec)
+        cfg["operator"] = rec; _save_json(os.path.join(DATA, "settings.json"), cfg)
     return cfg
 def _reg_flag():
     if os.name != "nt": return None
