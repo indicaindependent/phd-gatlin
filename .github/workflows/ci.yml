@@ -29,6 +29,29 @@ jobs:
       - run: python3 tests/run_safe_save_offline.py
       - run: python3 tests/run_admin_offline.py
       - run: python3 tests/run_live_offline.py
+  test-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - run: python3 -m pip install --quiet -r windows/requirements-windows.txt
+      - run: python3 tests/run_admin_offline.py
+      - run: python3 tests/run_belts_offline.py
+      - run: python3 tests/run_compliance_offline.py
+      - run: python3 tests/run_host_offline.py
+      - run: python3 tests/run_launch_offline.py
+      - run: python3 tests/run_live_offline.py
+      - run: python3 tests/run_operator_offline.py
+      - run: python3 tests/run_safe_save_offline.py
+      - run: python3 tests/run_server_offline.py
+      - run: python3 tests/run_setup_recovery_offline.py
+      - run: python3 tests/run_universal_offline.py
+      - run: python3 tests/run_update_offline.py
+      - run: python3 tests/run_windows_setup_offline.py
+      - run: python3 tests/run_wizard_offline.py
+
   msi:
     runs-on: ubuntu-latest
     steps:
